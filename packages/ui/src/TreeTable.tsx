@@ -57,16 +57,17 @@ interface ActiveCell {
 
 type Editing = ActiveCell & { typedChar?: string };
 
-const ROW_HEIGHT = 28;
+const ROW_HEIGHT = 30;
 const DEFAULT_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value'];
 const SCHEMA_COLUMNS: readonly SchemaColumnId[] = ['required', 'format', 'enum', 'default'];
 /** Колонки, которые можно выделить клавишей Tab. */
 const FOCUSABLE: readonly ColumnId[] = ['key', 'type', 'value', 'required', 'format', 'enum', 'default'];
 
 const COLUMN_WIDTH: Record<ColumnId, string> = {
-  key: 'minmax(150px, 1fr)',
-  type: '108px',
-  value: 'minmax(200px, 2fr)',
+  // Type — фиксированная ширина по слову «integer» в моноширинном 11px.
+  key: 'minmax(180px, 1fr)',
+  type: '84px',
+  value: 'minmax(220px, 2fr)',
   required: '64px',
   format: '110px',
   enum: 'minmax(140px, 1fr)',
@@ -533,7 +534,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     if (column === 'key') {
       return (
         <div className={classes} data-column="key" onDoubleClick={edit}>
-          <span className="jte-indent" style={{ width: node.depth * 16 }} />
+          {node.depth > 0 ? (
+            <span className="jte-indent-guides" style={{ width: node.depth * 16 }} aria-hidden="true" />
+          ) : (
+            <span className="jte-indent" style={{ width: 0 }} />
+          )}
           {inline ?? (
             <>
               <span className="jte-key-text" title={node.meta.commentBefore || node.meta.comment}>
@@ -609,7 +614,13 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       <div className={classes} data-column="value" onDoubleClick={edit}>
         {inline ?? (
           <>
-            <span className={`jte-value${node.kind !== 'value' ? ' jte-value-preview' : ''}`}>{text}</span>
+            <span
+              className={`jte-value jte-value-${node.valueType}${
+                node.kind !== 'value' ? ' jte-value-preview' : ''
+              }${node.kind === 'value' && node.value === null ? ' jte-value-null' : ''}`}
+            >
+              {text}
+            </span>
             {node.kind === 'array' && (
               <span
                 className="jte-mode"
@@ -661,7 +672,9 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                 aria-level={node.depth + 1}
                 aria-selected={isActive}
                 aria-expanded={node.children.length > 0 ? node.expanded : undefined}
-                className={`jte-row${isActive ? ' jte-row-active' : ''}${node.readonly ? ' jte-row-readonly' : ''}`}
+                className={`jte-row${isActive ? ' jte-row-active' : ''}${node.readonly ? ' jte-row-readonly' : ''}${
+                  node.parent === null ? ' jte-row-root' : ''
+                }`}
                 style={{
                   display: 'grid',
                   gridTemplateColumns: gridTemplate,

@@ -40,6 +40,15 @@
   --jte-type-null: #6a707c;
   --jte-type-object: #183daa;
   --jte-type-array: #608613;
+  --jte-type-string-bg: #e3f4ef;
+  --jte-type-number-bg: #f6efdc;
+  --jte-type-integer-bg: #fbe4e6;
+  --jte-type-boolean-bg: #f0e6f8;
+  --jte-type-null-bg: #eceef1;
+  --jte-type-object-bg: #e3e9fb;
+  --jte-type-array-bg: #eef3da;
+  --jte-zebra: #fafbfc;
+  --jte-guide: #e6e9ed;
   --jte-shadow: 0 18px 48px rgb(15 23 42 / 28%);
   --jte-backdrop: rgb(15 23 42 / 45%);
   --jte-radius: 6px;
