@@ -1,0 +1,104 @@
+// Copyright 2026 Muratov Dmitry
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import { describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { extensionFor, formatFromPath, readDocument, writeDocument } from '../electron/files';
+import { DEFAULT_SETTINGS, readSettings, settingsPath, writeSettings } from '../electron/settings';
+import { buildMenuTemplate } from '../electron/menu';
+
+describe('files', () => {
+  it('detects the format from the extension', () => {
+    expect(formatFromPath('a.json')).toBe('json');
+    expect(formatFromPath('a.JSONC')).toBe('json');
+    expect(formatFromPath('a.yaml')).toBe('yaml');
+    expect(formatFromPath('a.yml')).toBe('yaml');
+    expect(formatFromPath('a.txt')).toBeNull();
+  });
+
+  it('suggests an extension for the format', () => {
+    expect(extensionFor('json')).toBe('.json');
+    expect(extensionFor('yaml')).toBe('.yaml');
+  });
+
+  it('reads and writes documents as UTF-8', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'jte-files-'));
+    const file = join(dir, 'doc.yaml');
+    const text = 'name: "üñï😀"\n';
+    const saved = await writeDocument(file, text);
+    expect(saved.name).toBe('doc.yaml');
+    expect(readFileSync(file, 'utf8')).toBe(text);
+    const read = await readDocument(file);
+    expect(read).toEqual({ path: file, name: 'doc.yaml', text });
+  });
+});
+
+describe('settings', () => {
+  it('returns defaults when the file is missing or broken', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'jte-settings-'));
+    expect(readSettings(dir)).toEqual(DEFAULT_SETTINGS);
+    writeFileSync(settingsPath(dir), '{ broken', 'utf8');
+    expect(readSettings(dir)).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('writes and reads settings', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'jte-settings-'));
+    const saved = writeSettings(dir, { yamlParser: 'yaml' });
+    expect(saved).toEqual({ yamlParser: 'yaml' });
+    expect(existsSync(settingsPath(dir))).toBe(true);
+    expect(readSettings(dir)).toEqual({ yamlParser: 'yaml' });
+    // Значение 'ast' сохраняется, но при чтении остаётся как есть (парсер появится позже).
+    writeSettings(dir, { yamlParser: 'ast' });
+    expect(readSettings(dir)).toEqual({ yamlParser: 'ast' });
+  });
+});
+
+describe('menu', () => {
+  const options = {
+    send: () => undefined,
+    about: () => undefined,
+    quit: () => undefined,
+    reload: () => undefined,
+    devTools: () => undefined,
+    isMac: false,
+  };
+
+  it('builds File, Edit, View and Help menus with accelerators', () => {
+    const template = buildMenuTemplate(options);
+    const labels = template.map(item => item.label);
+    expect(labels).toEqual(['File', 'Edit', 'View', 'Help']);
+    const file = template.find(item => item.label === 'File')!.submenu as { label?: string; accelerator?: string }[];
+    expect(file.map(item => item.label).filter(Boolean)).toEqual(['Open…', 'Save', 'Save As…', 'Settings…', 'Exit']);
+    expect(file.find(item => item.label === 'Save')!.accelerator).toBe('CmdOrCtrl+S');
+    const view = template.find(item => item.label === 'View')!.submenu as { label?: string }[];
+    expect(view.map(item => item.label).filter(Boolean)).toEqual(['Grid', 'Text', 'Split', 'Reload', 'Developer Tools']);
+  });
+
+  it('sends menu commands through the callback', () => {
+    const sent: string[] = [];
+    const template = buildMenuTemplate({ ...options, send: command => sent.push(command) });
+    const file = template.find(item => item.label === 'File')!.submenu as { label?: string; click?: () => void }[];
+    file.find(item => item.label === 'Open…')!.click!();
+    file.find(item => item.label === 'Settings…')!.click!();
+    expect(sent).toEqual(['file:open', 'file:settings']);
+  });
+
+  it('adds the app menu on macOS', () => {
+    const template = buildMenuTemplate({ ...options, isMac: true });
+    expect(template[0]).toMatchObject({ role: 'appMenu' });
+  });
+});

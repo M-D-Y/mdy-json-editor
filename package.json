@@ -1,0 +1,34 @@
+{
+  "name": "mdy-json-editor",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "build:core": "cd packages/core && npx tsc",
+    "build:ui": "cd packages/ui && npx tsc",
+    "build:mui": "cd packages/mui && npx tsc && node scripts/bundle.mjs",
+    "build:web": "cd examples/web && npx tsc --noEmit && npx vite build",
+    "build:app": "cd packages/app && npx vite build",
+    "build": "npm run licenses:check && npm run build:core && npm run build:ui && npm run build:mui && npm run build:web && npm run build:app",
+    "dev:core": "cd packages/core && npx tsc --watch",
+    "dev:ui": "cd packages/ui && npx tsc --watch",
+    "dev:web": "cd examples/web && npx vite",
+    "dev:app": "cd packages/app && npx vite dev",
+    "test:core": "cd packages/core && npx vitest run",
+    "test:ui": "cd packages/ui && npx vitest run",
+    "test:mui": "cd packages/mui && npx vitest run",
+    "test:app": "cd packages/app && npx vitest run",
+    "test": "npm run test:core && npm run test:ui && npm run test:mui && npm run test:app",
+    "licenses:collect": "node scripts/collect-licenses.mjs",
+    "licenses:check": "node scripts/collect-licenses.mjs --check && node scripts/add-license-headers.mjs --check && license-checker --production --excludePrivatePackages --onlyAllow \"MIT;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;BlueOak-1.0.0;Python-2.0;CC0-1.0;CC-BY-4.0;WTFPL;0BSD;Unlicense\" --start .",
+    "licenses:headers": "node scripts/add-license-headers.mjs"
+  },
+  "devDependencies": {
+    "license-checker": "^25.0.1",
+    "typescript": "^5.4.0"
+  }
+}

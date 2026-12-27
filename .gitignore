@@ -1,0 +1,26 @@
+AGENTS.md
+GEMINI.md
+license-list.txt
+
+# зависимости
+node_modules/
+
+# результаты сборки
+packages/*/dist/
+packages/*/dist-electron/
+packages/*/release/
+examples/*/dist/
+
+# служебные файлы
+*.log
+.DS_Store
+
+# временные файлы разработки
+*.tmp.*
+.tmp/
+
+# рабочие материалы пакетов доработок (постановки, планы, исходные документы)
+TODO/
+
+# посторонние данные, случайно скопированные в корень
+/1.json

@@ -1,0 +1,40 @@
+# Сборка установщика (§9): Windows NSIS + portable в MVP; конфигурации macOS/Linux присутствуют.
+appId: com.mdy-json-editor.app
+productName: JSON Table Editor
+copyright: Copyright 2026 Muratov Dmitry
+electronVersion: 33.4.11
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+extraResources:
+  - from: ../../LICENSE
+    to: LICENSE
+  - from: ../../NOTICE
+    to: NOTICE
+  - from: ../../THIRD_PARTY_LICENSES
+    to: THIRD_PARTY_LICENSES
+win:
+  target:
+    - nsis
+    - portable
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  artifactName: ${productName}-${version}-${arch}-setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+portable:
+  artifactName: ${productName}-${version}-${arch}-portable.${ext}
+mac:
+  target:
+    - dmg
+  category: public.app-category.developer-tools
+linux:
+  target:
+    - AppImage
+  category: Development
