@@ -1,7 +1,7 @@
 {
   "name": "@mdy-json-editor/app",
   "version": "0.1.0",
-  "description": "JSON Table Editor — a table editor for JSON, JSON Schema and OpenAPI in YAML",
+  "description": "MDY JSON Editor — a table editor for JSON, JSON Schema and OpenAPI in YAML",
   "author": "Muratov Dmitry",
   "private": true,
   "license": "Apache-2.0",

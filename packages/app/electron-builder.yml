@@ -1,6 +1,6 @@
 # Сборка установщика (§9): Windows NSIS + portable в MVP; конфигурации macOS/Linux присутствуют.
 appId: com.mdy-json-editor.app
-productName: JSON Table Editor
+productName: MDY JSON Editor
 copyright: Copyright 2026 Muratov Dmitry
 electronVersion: 33.4.11
 directories:

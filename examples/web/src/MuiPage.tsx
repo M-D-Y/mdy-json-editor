@@ -1,17 +1,8 @@
 // Copyright 2026 Muratov Dmitry
 // SPDX-License-Identifier: Apache-2.0
-//
 // Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// see the LICENSE file for the full text.
+
 
 import { useState } from 'react';
 import Box from '@mui/material/Box';
@@ -21,6 +12,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
+import { JsonFieldTrigger } from '@mdy-json-editor/ui';
 import { JsonInputDialog, JsonTextField } from '@mdy-json-editor/mui';
 import { configYaml, petstoreYaml } from './data/documents';
 
@@ -40,7 +32,7 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
   return (
     <Box sx={{ p: 3, maxWidth: 900 }}>
       <Typography variant="h5" gutterBottom>
-        JSON Table Editor — MUI adapter
+        MDY JSON Editor — MUI adapter
       </Typography>
       <Typography variant="body2" color="text.secondary" gutterBottom>
         <code>JsonTextField</code> from <code>@mdy-json-editor/mui</code>: looks like a theme TextField and opens the
@@ -79,6 +71,18 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           buttonLabel="Open config dialog"
           readOnly={readOnly}
         />
+        <Box>
+          <Typography variant="subtitle2" gutterBottom>
+            Field with a button — inline (example 1)
+          </Typography>
+          <JsonFieldTrigger
+            mode="inline"
+            value={config}
+            onChange={setConfig}
+            label="Config"
+            readOnly={readOnly}
+          />
+        </Box>
       </Stack>
 
       <Drawer anchor="right" open={drawerOpen} onClose={() => setDrawerOpen(false)}>

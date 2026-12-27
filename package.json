@@ -11,7 +11,7 @@
     "build:core": "cd packages/core && npx tsc",
     "build:ui": "cd packages/ui && npx tsc",
     "build:mui": "cd packages/mui && npx tsc && node scripts/bundle.mjs",
-    "build:web": "cd examples/web && npx tsc --noEmit && npx vite build",
+    "build:web": "cd examples/web && npx tsc --noEmit && node build-examples.mjs",
     "build:app": "cd packages/app && npx vite build",
     "build": "npm run licenses:check && npm run build:core && npm run build:ui && npm run build:mui && npm run build:web && npm run build:app",
     "dev:core": "cd packages/core && npx tsc --watch",

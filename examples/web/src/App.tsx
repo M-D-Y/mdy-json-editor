@@ -1,21 +1,12 @@
 // Copyright 2026 Muratov Dmitry
 // SPDX-License-Identifier: Apache-2.0
-//
 // Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// see the LICENSE file for the full text.
+
 
 import { useMemo, useRef, useState } from 'react';
 import { createEditor } from '@mdy-json-editor/core';
-import { JsonField, JsonFieldDialog } from '@mdy-json-editor/ui';
+import { JsonField, JsonFieldDialog, JsonFieldTrigger } from '@mdy-json-editor/ui';
 import { configYaml, petstoreJson, petstoreYaml, usersJson } from './data/documents';
 
 const SAMPLES = [
@@ -53,12 +44,13 @@ export default function App() {
   return (
     <div className="page" data-jte-theme={theme}>
       <header className="page-head">
-        <h1>JSON Table Editor — web embedding</h1>
+        <h1>MDY JSON Editor — web embedding</h1>
         <p className="page-note">
           The same <code>JsonField</code> from <code>@mdy-json-editor/ui</code>, embedded in a plain web page: no Electron, no MUI.
-          {' '}
-          <a href="/mui.html">MUI example →</a>
         </p>
+        <a className="mui-link" href="./mui.html">
+          MUI example <span aria-hidden="true">→</span>
+        </a>
         <div className="page-controls">
           <label>
             Sample{' '}
@@ -93,6 +85,37 @@ export default function App() {
       </header>
 
       <main className="page-main">
+        <section className="panel">
+          <h2 className="panel-title">Field with a button — inline (example 1)</h2>
+          <p className="panel-note">
+            <code>&lt;JsonFieldTrigger mode="inline" /&gt;</code> — the field shows the document summary; the ⋯ button
+            opens the editor inline right below.
+          </p>
+          <JsonFieldTrigger
+            mode="inline"
+            value={controlledText}
+            onChange={setControlledText}
+            label="Document"
+            readOnly={readOnly}
+          />
+        </section>
+
+        <section className="panel">
+          <h2 className="panel-title">Field with a button — dialog (example 2)</h2>
+          <p className="panel-note">
+            <code>&lt;JsonFieldTrigger mode="dialog" /&gt;</code> — the same field; the ⋯ button opens the editor in a
+            modal dialog.
+          </p>
+          <JsonFieldTrigger
+            mode="dialog"
+            value={controlledText}
+            onChange={setControlledText}
+            label="Document"
+            readOnly={readOnly}
+            title="Edit document"
+          />
+        </section>
+
         <section className="panel">
           <h2 className="panel-title">Controlled</h2>
           <p className="panel-note">

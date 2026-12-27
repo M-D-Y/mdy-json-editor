@@ -1,22 +1,13 @@
 /*
  * Copyright 2026 Muratov Dmitry
  * SPDX-License-Identifier: Apache-2.0
- *
  * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * see the LICENSE file for the full text.
  */
 
+
 /*
- * JSON Table Editor — стили поля.
+ * MDY JSON Editor — стили поля.
  *
  * Тема задаётся только переменными --jte-*: цвета в правилах не задаются напрямую.
  * По умолчанию тема светлая. Тема выбирается атрибутом на контейнере:
@@ -699,4 +690,79 @@
 
 .jte-dialog-primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--jte-accent) 85%, var(--jte-fg));
+}
+
+/* ─── Поле с кнопкой (JsonFieldTrigger) ───────────────────────────────────── */
+
+.jte-trigger {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Поле ввода со сводкой содержимого и кнопкой «⋯» внутри, справа. */
+.jte-trigger-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  min-height: 30px;
+}
+
+.jte-trigger-input:focus-within {
+  border-color: var(--jte-active-border);
+}
+
+.jte-trigger-input-disabled {
+  opacity: 0.6;
+}
+
+.jte-trigger-text {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--jte-fg);
+  font: inherit;
+  font-family: var(--jte-mono);
+  font-size: 12px;
+  padding: 4px 0;
+}
+
+.jte-trigger-dots {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--jte-muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jte-trigger-dots:hover:not(:disabled) {
+  background: var(--jte-hover);
+  color: var(--jte-fg);
+}
+
+.jte-trigger-dots:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.jte-trigger-body {
+  width: 100%;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  padding: 6px;
 }

@@ -1,19 +1,10 @@
 /*
  * Copyright 2026 Muratov Dmitry
  * SPDX-License-Identifier: Apache-2.0
- *
  * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * see the LICENSE file for the full text.
  */
+
 
 :root {
   color-scheme: light;
@@ -55,6 +46,36 @@ body {
   font-size: 12px;
 }
 
+/* Плашка-ссылка на соседний пример (MUI). */
+.mui-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 1px solid #4c8bf5;
+  border-radius: 6px;
+  background: #e8f0fe;
+  color: #0550ae;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mui-link:hover {
+  background: #d2e3fc;
+}
+
+.page[data-jte-theme='dark'] .mui-link {
+  background: #1f3a5f;
+  border-color: #4493f8;
+  color: #e6edf3;
+}
+
+.page[data-jte-theme='dark'] .mui-link:hover {
+  background: #263d5c;
+}
+
 .page-controls {
   display: flex;
   align-items: center;
@@ -79,9 +100,16 @@ body {
 .page-main {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  /* Две колонки: в первой строке — поля с кнопкой, во второй — Controlled и Uncontrolled. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   padding: 14px 18px;
+}
+
+@media (max-width: 900px) {
+  .page-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .panel {
