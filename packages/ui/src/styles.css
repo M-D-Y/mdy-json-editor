@@ -1,0 +1,702 @@
+/*
+ * Copyright 2026 Muratov Dmitry
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * JSON Table Editor — стили поля.
+ *
+ * Тема задаётся только переменными --jte-*: цвета в правилах не задаются напрямую.
+ * По умолчанию тема светлая. Тема выбирается атрибутом на контейнере:
+ *   data-jte-theme="light" | "dark" | "<своё имя>"
+ * Своя тема — это свой CSS с теми же переменными (см. styles/dark.css как пример).
+ * Системная тёмная тема включается только опцией autoDark у поля (класс jte-auto-dark).
+ */
+
+/*
+ * Светлая тема — значения по умолчанию.
+ * Объявлены на :root, а не на .jte-field: иначе они перекрыли бы переменные,
+ * заданные темой на контейнере (data-jte-theme, .jte-theme-dark, своя тема),
+ * и поле не унаследовало бы тёмные значения.
+ */
+:root {
+  --jte-font: inherit;
+  --jte-font-size: 13px;
+  --jte-fg: #1f2328;
+  --jte-muted: #656d76;
+  --jte-border: #d0d7de;
+  --jte-bg: #ffffff;
+  --jte-head-bg: #f6f8fa;
+  --jte-hover: #f3f4f6;
+  --jte-active: #e8f0fe;
+  --jte-active-border: #4c8bf5;
+  --jte-accent: #0969da;
+  --jte-on-accent: #ffffff;
+  --jte-error: #cf222e;
+  --jte-error-bg: #ffebe9;
+  --jte-warning: #9a6700;
+  --jte-warning-bg: #fff8c5;
+  --jte-warning-border: #d4a72c;
+  /* Каждый тип — свой цвет, отличный от остальных. */
+  --jte-type-string: #157960;
+  --jte-type-number: #a17317;
+  --jte-type-integer: #bf222f;
+  --jte-type-boolean: #812bab;
+  --jte-type-null: #6a707c;
+  --jte-type-object: #183daa;
+  --jte-type-array: #608613;
+  --jte-shadow: 0 18px 48px rgb(15 23 42 / 28%);
+  --jte-backdrop: rgb(15 23 42 / 45%);
+  --jte-radius: 6px;
+  --jte-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* Тёмная тема: явный выбор атрибутом или классом. */
+[data-jte-theme='dark'],
+.jte-theme-dark {
+  --jte-fg: #e6edf3;
+  --jte-muted: #9198a1;
+  --jte-border: #3d444d;
+  --jte-bg: #0d1117;
+  --jte-head-bg: #161b22;
+  --jte-hover: #1c2128;
+  --jte-active: #1f3a5f;
+  --jte-active-border: #4493f8;
+  --jte-accent: #4493f8;
+  --jte-on-accent: #0d1117;
+  --jte-error: #f85149;
+  --jte-error-bg: #3d1d1d;
+  --jte-warning: #d29922;
+  --jte-warning-bg: #3d2f0d;
+  --jte-warning-border: #9e6a03;
+  --jte-type-string: #5ec9b4;
+  --jte-type-number: #e0b652;
+  --jte-type-integer: #ee8b93;
+  --jte-type-boolean: #cda0e3;
+  --jte-type-null: #9da3af;
+  --jte-type-object: #7d98e8;
+  --jte-type-array: #bfe689;
+  --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
+  --jte-backdrop: rgb(0 0 0 / 60%);
+}
+
+/* Системная тёмная тема — только при явной опции autoDark (класс jte-auto-dark). */
+@media (prefers-color-scheme: dark) {
+  .jte-auto-dark:not([data-jte-theme='light']) {
+    --jte-fg: #e6edf3;
+    --jte-muted: #9198a1;
+    --jte-border: #3d444d;
+    --jte-bg: #0d1117;
+    --jte-head-bg: #161b22;
+    --jte-hover: #1c2128;
+    --jte-active: #1f3a5f;
+    --jte-active-border: #4493f8;
+    --jte-accent: #4493f8;
+    --jte-on-accent: #0d1117;
+    --jte-error: #f85149;
+    --jte-error-bg: #3d1d1d;
+    --jte-warning: #d29922;
+    --jte-warning-bg: #3d2f0d;
+    --jte-warning-border: #9e6a03;
+    --jte-type-string: #5ec9b4;
+    --jte-type-number: #e0b652;
+    --jte-type-integer: #ee8b93;
+    --jte-type-boolean: #cda0e3;
+    --jte-type-null: #9da3af;
+    --jte-type-object: #7d98e8;
+    --jte-type-array: #bfe689;
+    --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
+    --jte-backdrop: rgb(0 0 0 / 60%);
+  }
+}
+
+.jte-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: var(--jte-font-size) / 1.4 var(--jte-font);
+  color: var(--jte-fg);
+}
+
+.jte-field-head,
+.jte-toolbar,
+.jte-field-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jte-field-head {
+  justify-content: space-between;
+}
+
+.jte-label {
+  font-weight: 600;
+}
+
+.jte-required {
+  color: var(--jte-error);
+}
+
+.jte-kind {
+  color: var(--jte-muted);
+  font-size: 12px;
+}
+
+.jte-tool {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  cursor: pointer;
+}
+
+.jte-tool:hover:not(:disabled) {
+  background: var(--jte-hover);
+}
+
+.jte-tool:disabled {
+  color: var(--jte-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.jte-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--jte-radius);
+  background: var(--jte-error-bg);
+  color: var(--jte-error);
+}
+
+.jte-toolbar-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--jte-border);
+}
+
+.jte-help {
+  color: var(--jte-muted);
+  font-size: 12px;
+}
+
+.jte-help-error,
+.jte-field-error .jte-label {
+  color: var(--jte-error);
+}
+
+.jte-field-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ─── Таблица ─────────────────────────────────────────────────────────────── */
+
+.jte-table {
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  overflow: hidden;
+}
+
+.jte-field-error .jte-table {
+  border-color: var(--jte-error);
+}
+
+.jte-tree {
+  outline: none;
+}
+
+.jte-tree:focus-visible {
+  box-shadow: 0 0 0 2px var(--jte-active-border);
+}
+
+.jte-header {
+  background: var(--jte-head-bg);
+  border-bottom: 1px solid var(--jte-border);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--jte-muted);
+  text-transform: capitalize;
+}
+
+.jte-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.jte-header .jte-cell {
+  border-right: 1px solid var(--jte-border);
+}
+
+.jte-header .jte-cell:last-child {
+  border-right: none;
+}
+
+.jte-row {
+  border-bottom: 1px solid transparent;
+  font-family: var(--jte-mono);
+}
+
+.jte-row:hover {
+  background: var(--jte-hover);
+}
+
+.jte-row-active {
+  background: var(--jte-active);
+}
+
+.jte-cell-active {
+  box-shadow: inset 0 0 0 2px var(--jte-active-border);
+  border-radius: 3px;
+}
+
+.jte-row-readonly .jte-key-text {
+  color: var(--jte-muted);
+  font-style: italic;
+}
+
+.jte-indent {
+  flex: none;
+}
+
+.jte-key-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jte-type {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--jte-muted);
+}
+
+.jte-type-string { color: var(--jte-type-string); }
+.jte-type-number { color: var(--jte-type-number); }
+.jte-type-integer { color: var(--jte-type-integer); }
+.jte-type-boolean { color: var(--jte-type-boolean); }
+.jte-type-null { color: var(--jte-type-null); }
+.jte-type-object { color: var(--jte-type-object); }
+.jte-type-array { color: var(--jte-type-array); }
+
+.jte-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jte-value-preview {
+  color: var(--jte-muted);
+}
+
+.jte-badge {
+  flex: none;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  border: 1px solid var(--jte-warning-border);
+}
+
+.jte-toggle {
+  font: inherit;
+  line-height: 1;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--jte-muted);
+  cursor: pointer;
+}
+
+.jte-toggle:hover {
+  background: var(--jte-active-border);
+  color: var(--jte-fg);
+}
+
+.jte-cell-expand {
+  justify-content: center;
+  padding: 0;
+}
+
+.jte-empty {
+  padding: 16px;
+  color: var(--jte-muted);
+  text-align: center;
+}
+
+/* ─── Сообщения ───────────────────────────────────────────────────────────── */
+
+.jte-messages {
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.jte-msg {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.jte-msg:last-child {
+  border-bottom: none;
+}
+
+.jte-msg-button {
+  cursor: pointer;
+}
+
+.jte-msg-button:hover {
+  background: var(--jte-hover);
+}
+
+.jte-msg-sev {
+  flex: none;
+  font-weight: 600;
+}
+
+.jte-msg-error { color: var(--jte-error); }
+.jte-msg-warning { color: var(--jte-warning); }
+
+.jte-msg-pos {
+  flex: none;
+  color: var(--jte-muted);
+  font-family: var(--jte-mono);
+}
+
+/* ─── Редактор ячейки ────────────────────────────────────────────────────── */
+
+.jte-editor-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.jte-editor {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  font: inherit;
+  color: inherit;
+  padding: 0 4px;
+  border: 1px solid var(--jte-active-border);
+  border-radius: 3px;
+  background: var(--jte-bg);
+  outline: none;
+}
+
+.jte-input-error {
+  border-color: var(--jte-error);
+}
+
+.jte-type-select {
+  width: auto;
+  font-size: 11px;
+}
+
+.jte-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+/* ─── Массив объектов в виде таблицы ─────────────────────────────────────── */
+
+.jte-mode {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.jte-mode-btn[aria-pressed="true"] {
+  background: var(--jte-active);
+  border-color: var(--jte-active-border);
+}
+
+.jte-block-table > .jte-row:hover {
+  background: transparent;
+}
+
+.jte-array {
+  overflow-x: auto;
+  border-bottom: 1px solid var(--jte-border);
+}
+
+.jte-array-inner {
+  font-family: var(--jte-mono);
+}
+
+.jte-array-row {
+  display: grid;
+  align-items: center;
+  height: 28px;
+}
+
+.jte-array-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--jte-head-bg);
+  border-bottom: 1px solid var(--jte-border);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--jte-muted);
+}
+
+.jte-array-row:hover {
+  background: var(--jte-hover);
+}
+
+.jte-array-cell,
+.jte-array-index {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-right: 1px solid var(--jte-border);
+}
+
+.jte-array-cell:last-child {
+  border-right: none;
+}
+
+.jte-array-cell-editable {
+  cursor: text;
+}
+
+.jte-array-index {
+  justify-content: flex-end;
+  color: var(--jte-muted);
+  cursor: default;
+  user-select: none;
+}
+
+.jte-array-missing {
+  width: 100%;
+  border-bottom: 1px dashed var(--jte-border);
+}
+
+.jte-array-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--jte-border);
+}
+
+/* ─── Вложенное дерево значения под строкой таблицы массива ──────────────── */
+
+.jte-array-row {
+  min-height: 28px;
+}
+
+.jte-array-item {
+  height: auto;
+}
+
+.jte-nested-btn {
+  flex: none;
+  padding: 0 5px;
+  line-height: 18px;
+}
+
+.jte-nested-wrap {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px dashed var(--jte-border);
+  background: var(--jte-head-bg);
+}
+
+.jte-nested {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.jte-nested-tree {
+  outline: none;
+  font-family: var(--jte-mono);
+}
+
+.jte-nested-row {
+  border-bottom: 1px solid transparent;
+  font-size: 12px;
+}
+
+.jte-nested-cell {
+  height: 26px;
+  padding: 0 6px;
+}
+
+.jte-nested-row .jte-key-text {
+  white-space: nowrap;
+}
+
+/* ─── Колонка Required ───────────────────────────────────────────────────── */
+
+.jte-required-check {
+  margin: 0;
+  cursor: pointer;
+}
+
+.jte-required-check:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* ─── Текстовый вид (entry ./text, CodeMirror) ────────────────────────────── */
+
+.jte-code {
+  height: 100%;
+  min-height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+}
+
+.jte-code .cm-editor {
+  height: 100%;
+}
+
+/* ─── Модальное окно поля (JsonFieldDialog) ───────────────────────────────── */
+
+.jte-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2vh 3vw;
+  background: var(--jte-backdrop);
+}
+
+.jte-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: 100%;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  border: 1px solid var(--jte-border);
+  border-radius: calc(var(--jte-radius) + 2px);
+  box-shadow: var(--jte-shadow);
+  outline: none;
+  font: var(--jte-font-size) / 1.4 var(--jte-font);
+}
+
+.jte-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--jte-border);
+}
+
+.jte-dialog-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.jte-dialog-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  overflow: auto;
+}
+
+.jte-dialog-field {
+  flex: 1;
+  min-height: 0;
+}
+
+.jte-dialog-field .jte-table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.jte-dialog-field .jte-tree {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.jte-dialog-field .jte-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.jte-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--jte-border);
+}
+
+.jte-dialog-note {
+  margin-right: auto;
+  color: var(--jte-error);
+  font-size: 12px;
+}
+
+.jte-dialog-primary {
+  background: var(--jte-accent);
+  border-color: var(--jte-accent);
+  color: var(--jte-on-accent);
+}
+
+.jte-dialog-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--jte-accent) 85%, var(--jte-fg));
+}

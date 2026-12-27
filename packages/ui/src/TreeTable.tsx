@@ -1,0 +1,767 @@
+// Copyright 2026 Muratov Dmitry
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { scalarToken, type DocNode, type EditorModel, type SchemaPropertyInfo } from '@mdy-json-editor/core';
+import { applyEdit, uniqueKey } from './editing.js';
+import { ArrayTable, arrayFields, type ArrayTableHandle } from './ArrayTable.js';
+import { CellEditor } from './CellEditor.js';
+import { displayKey, displayType, displayValue, previewOf } from './format.js';
+import { useEditor } from './useEditor.js';
+
+export type ColumnId = 'key' | 'type' | 'value' | 'required' | 'format' | 'enum' | 'default';
+/** Колонки свойств схемы (этап 5). */
+export type SchemaColumnId = 'required' | 'format' | 'enum' | 'default';
+
+/** Структурные действия над активной строкой — для кнопок панели. */
+export interface TreeTableHandle {
+  /** Добавить поле или элемент: в активный контейнер либо рядом с активным узлом. */
+  add: () => void;
+  remove: () => void;
+  moveUp: () => void;
+  moveDown: () => void;
+}
+
+export interface TreeTableProps {
+  editor: EditorModel;
+  /** Отображаемые колонки. */
+  columns?: readonly ColumnId[];
+  /** Высота прокручиваемой области. */
+  maxHeight?: number | string;
+  emptyText?: string;
+  className?: string;
+  ariaLabel?: string;
+  /** Только просмотр: правки, добавление, удаление и перемещение недоступны. */
+  readOnly?: boolean;
+  /** Вопрос пользователю перед потерей данных; по умолчанию window.confirm. */
+  confirm?: (message: string) => boolean;
+  /** Правка не выполнена: текст ошибки. */
+  onError?: (message: string) => void;
+  /** Сменилась активная строка (null — ничего не активно). */
+  onActiveChange?: (nodeId: string | null) => void;
+  /**
+   * Пользователь начал правку ячейки: Enter, F2, двойной щелчок или ввод символа (третий аргумент).
+   * Без обработчика правка открывается встроенным редактором ячейки.
+   */
+  onEditStart?: (nodeId: string, column: ColumnId, typedChar?: string) => void;
+}
+
+interface ActiveCell {
+  rowId: string;
+  column: ColumnId;
+}
+
+type Editing = ActiveCell & { typedChar?: string };
+
+const ROW_HEIGHT = 28;
+const DEFAULT_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value'];
+const SCHEMA_COLUMNS: readonly SchemaColumnId[] = ['required', 'format', 'enum', 'default'];
+/** Колонки, которые можно выделить клавишей Tab. */
+const FOCUSABLE: readonly ColumnId[] = ['key', 'type', 'value', 'required', 'format', 'enum', 'default'];
+
+const COLUMN_WIDTH: Record<ColumnId, string> = {
+  key: 'minmax(150px, 1fr)',
+  type: '108px',
+  value: 'minmax(200px, 2fr)',
+  required: '64px',
+  format: '110px',
+  enum: 'minmax(140px, 1fr)',
+  default: 'minmax(140px, 1fr)',
+};
+
+export const isSchemaColumn = (column: ColumnId): column is SchemaColumnId =>
+  column === 'required' || column === 'format' || column === 'enum' || column === 'default';
+
+/** Текст ячейки свойства схемы. */
+function schemaCellText(column: SchemaColumnId, info: SchemaPropertyInfo): string {
+  if (column === 'required') return info.required ? 'yes' : '';
+  if (column === 'format') return info.format ?? '';
+  if (column === 'enum') return info.enumItems.map(scalarToken).join(', ');
+  return info.hasDefault ? scalarToken(info.default) : '';
+}
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
+const browserConfirm = (message: string): boolean => typeof window !== 'undefined' && window.confirm(message);
+
+const editBlockReason = (node: DocNode): string => (node.parent ? 'This node is read-only' : 'The root node cannot be edited here');
+
+/** Можно ли править узел в модели (не корень, не только чтение, документ без ошибок). */
+const canEditNode = (editor: EditorModel, node: DocNode): boolean => Boolean(node.parent) && !node.readonly && editor.valid;
+
+/**
+ * Дерево-таблица: видимые строки модели с виртуализацией прокрутки.
+ * Состояние документа хранится в модели; таблица держит только активную ячейку и открытый редактор.
+ */
+export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function TreeTable(
+  {
+    editor,
+    columns: columnsProp,
+    maxHeight = 360,
+    emptyText = 'No data',
+    className,
+    ariaLabel = 'Document tree',
+    readOnly = false,
+    confirm = browserConfirm,
+    onError,
+    onActiveChange,
+    onEditStart,
+  },
+  ref,
+) {
+  const { rows } = useEditor(editor);
+  // Колонки Format/Enum/Default появляются, когда среди видимых строк есть свойства схемы;
+  // явно переданные columns учитываются как есть.
+  const columns = useMemo<readonly ColumnId[]>(() => {
+    const base = columnsProp ?? DEFAULT_COLUMNS;
+    if (columnsProp !== undefined) return base;
+    const hasSchema = rows.some(row => editor.getPropertyInfo(row.id) !== null);
+    return hasSchema ? [...base, ...SCHEMA_COLUMNS] : base;
+  }, [columnsProp, rows, editor]);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [active, setActive] = useState<ActiveCell | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const editable = !readOnly && editor.valid;
+
+  // ─── Массив объектов в виде таблицы ────────────────────────────────────────
+  // Режим запоминается по пути узла и переживает пересборку строк.
+  const [tableMode, setTableMode] = useState<ReadonlySet<string>>(() => new Set());
+  const [tableLimit, setTableLimit] = useState<Map<string, number>>(() => new Map());
+  /** Развёрнутые вложенные значения в ячейках таблицы массива (по id узла). */
+  const [nestedOpen, setNestedOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [activeField, setActiveField] = useState<string | null>(null);
+  const controllers = useRef(new Map<string, ArrayTableHandle>());
+  const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
+  const observer = useRef<ResizeObserver | null>(null);
+
+  const isTable = useCallback(
+    (node: DocNode): boolean => node.kind === 'array' && tableMode.has(node.pathKey) && arrayFields(node).length > 0,
+    [tableMode],
+  );
+
+  // Таблица массива показывается блоком под узлом; сами элементы из списка строк исключены.
+  const viewRows = useMemo(() => {
+    const out: DocNode[] = [];
+    let skipDepth = -1;
+    for (const node of rows) {
+      if (skipDepth >= 0) {
+        if (node.depth > skipDepth) continue;
+        skipDepth = -1;
+      }
+      out.push(node);
+      if (isTable(node)) skipDepth = node.depth;
+    }
+    return out;
+  }, [rows, isTable]);
+
+  // Высота блока строки измеряется: блок с таблицей массива выше одной строки.
+  const observeBlock = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    if (!observer.current) {
+      observer.current = new ResizeObserver(entries => {
+        setHeights(prev => {
+          const next = new Map(prev);
+          let changed = false;
+          for (const entry of entries) {
+            const id = (entry.target as HTMLElement).dataset.rowId;
+            const box = entry.borderBoxSize?.[0];
+            const h = box ? box.blockSize : (entry.target as HTMLElement).getBoundingClientRect().height;
+            if (id && h > 0 && next.get(id) !== h) {
+              next.set(id, h);
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+      });
+    }
+    observer.current.observe(el);
+  }, []);
+  useEffect(() => () => observer.current?.disconnect(), []);
+
+  const activeRef = useRef<ActiveCell | null>(null);
+  activeRef.current = active;
+
+  const virtualizer = useVirtualizer({
+    count: viewRows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: index => heights.get(viewRows[index]?.id) ?? ROW_HEIGHT,
+    overscan: 12,
+  });
+  useEffect(() => {
+    virtualizer.measure();
+  }, [heights, virtualizer]);
+
+  const gridTemplate = useMemo(() => `30px ${columns.map(c => COLUMN_WIDTH[c]).join(' ')}`, [columns]);
+  const focusable = useMemo(() => FOCUSABLE.filter(c => columns.includes(c)), [columns]);
+
+  const indexOf = useCallback((rowId: string) => viewRows.findIndex(r => r.id === rowId), [viewRows]);
+  const activeIndex = active ? indexOf(active.rowId) : -1;
+
+  // Активная строка исчезла из документа — выделение сбрасывается, открытый редактор закрывается.
+  // Строка таблицы массива в общий список строк не входит и считается существующей.
+  useEffect(() => {
+    if (!active) return;
+    const node = editor.getNode(active.rowId);
+    const inArrayTable = Boolean(node?.parent && isTable(node.parent));
+    if ((activeIndex < 0 && !inArrayTable) || !columns.includes(active.column)) setActive(null);
+    if (editing && !editor.getNode(editing.rowId)) setEditing(null);
+  }, [active, activeIndex, columns, editing, editor, isTable]);
+
+  // Активная строка держится в поле зрения.
+  useEffect(() => {
+    if (activeIndex >= 0) virtualizer.scrollToIndex(activeIndex, { align: 'auto' });
+  }, [activeIndex, virtualizer]);
+
+  const move = useCallback((rowId: string, column: ColumnId) => {
+    setActive({ rowId, column });
+    setActiveField(null);
+  }, []);
+
+  /** Выделить элемент таблицы массива; field — активное поле (null — колонка «#»). */
+  const moveTableCell = (itemId: string, field: string | null) => {
+    setActive({ rowId: itemId, column: 'value' });
+    setActiveField(field);
+  };
+
+  const setArrayMode = (node: DocNode, table: boolean) => {
+    setTableMode(prev => {
+      const next = new Set(prev);
+      if (table) next.add(node.pathKey);
+      else next.delete(node.pathKey);
+      return next;
+    });
+  };
+
+  const toggleNested = useCallback((id: string) => {
+    setNestedOpen(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const activeChangeRef = useRef(onActiveChange);
+  activeChangeRef.current = onActiveChange;
+  useEffect(() => {
+    activeChangeRef.current?.(active?.rowId ?? null);
+  }, [active]);
+
+  // ─── Правки ────────────────────────────────────────────────────────────────
+
+  const report = useCallback((message: string) => onError?.(message), [onError]);
+
+  const startEdit = (node: DocNode, column: ColumnId, typedChar?: string) => {
+    if (readOnly || editing) return;
+    if (onEditStart) {
+      onEditStart(node.id, column, typedChar);
+      return;
+    }
+    if (isSchemaColumn(column)) {
+      const info = editor.getPropertyInfo(node.id);
+      if (!info) {
+        report('Not a schema property');
+        return;
+      }
+      if (column === 'default' && info.defaultType === null) {
+        report('Default can be edited only for scalar-typed properties');
+        return;
+      }
+      if (!canEditNode(editor, node)) {
+        report(editBlockReason(node));
+        return;
+      }
+      setEditing({ rowId: node.id, column, typedChar });
+      return;
+    }
+    if (column === 'value' && node.kind !== 'value') {
+      // Контейнер в колонке значения разворачивается и сворачивается.
+      editor.toggle(node.id);
+      return;
+    }
+    if (!canEditNode(editor, node)) {
+      report(editBlockReason(node));
+      return;
+    }
+    if (column === 'key' && node.key === null) {
+      report('Array items do not have keys');
+      return;
+    }
+    if (column === 'value' && node.valueType === 'null') {
+      report('null has nothing to edit: choose another value type');
+      return;
+    }
+    setEditing({ rowId: node.id, column, typedChar });
+  };
+
+  /** После переименования выделение следует за узлом. */
+  const moveKey = (id: string) => setActive({ rowId: id, column: 'key' });
+
+  const activeNode = (): DocNode | undefined => (active ? rows.find(r => r.id === active.rowId) : undefined);
+
+  /** Добавляет поле объекту или элемент массиву; для скаляра — рядом с ним. */
+  const add = () => {
+    const node = activeNode();
+    if (!node || !editable) return;
+    const target = node.kind === 'value' ? node.parent : node;
+    if (!target) return;
+    // Скаляр: новый элемент встаёт сразу после него; контейнер: ребёнком в конец.
+    const isSibling = node.kind === 'value';
+    const isMap = target.kind !== 'array';
+    const key = isMap ? uniqueKey(target, 'field') : undefined;
+    const next = isSibling ? target.children[(node.index ?? -1) + 1] : undefined;
+    const result = editor.insertChild(
+      target.id,
+      { key, value: { kind: 'value', valueType: 'null', value: null } },
+      next ? { beforeId: next.id } : {},
+    );
+    if (!result.ok) {
+      report(result.error);
+      return;
+    }
+    // Новое поле сразу получает имя: для него открывается редактор ключа.
+    setActive({ rowId: result.value.id, column: isMap ? 'key' : 'value' });
+    if (isMap) setEditing({ rowId: result.value.id, column: 'key' });
+  };
+
+  const remove = () => {
+    const node = activeNode();
+    if (!node || !editable) return;
+    if (!canEditNode(editor, node)) return report(editBlockReason(node));
+    if (node.children.length > 0 && !confirm(`Delete "${displayKey(node)}" with ${node.children.length} item(s) inside?`)) return;
+    // Выделение переходит к соседу на том же месте, иначе к родителю.
+    const siblings = node.parent?.children ?? [];
+    const neighbour = siblings[(node.index ?? 0) + 1]?.id ?? siblings[(node.index ?? 0) - 1]?.id ?? node.parent?.id;
+    if (applyEdit(editor.remove(node.id), report) && neighbour) setActive({ rowId: neighbour, column: active?.column ?? 'key' });
+  };
+
+  const shift = (direction: 'up' | 'down') => {
+    const node = activeNode();
+    if (!node || !editable) return;
+    if (!canEditNode(editor, node)) return report(editBlockReason(node));
+    const result = editor.move(node.id, direction);
+    if (result.ok) setActive({ rowId: result.value.id, column: active?.column ?? 'value' });
+    else report(result.error);
+  };
+
+  useImperativeHandle(ref, () => ({ add, remove, moveUp: () => shift('up'), moveDown: () => shift('down') }));
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    // Клавиатура открытого редактора обрабатывается им самим.
+    if ((event.target as HTMLElement).closest('.jte-editor')) return;
+    // Строка таблицы массива не входит в общий список строк — берём её узел из модели.
+    const tableItem = active ? (editor.getNode(active.rowId)?.parent?.id ?? '') : '';
+    const inTable = Boolean(active && activeIndex < 0 && tableItem && isTable(editor.getNode(tableItem) as DocNode));
+    if (!active || (activeIndex < 0 && !inTable)) {
+      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && viewRows.length > 0) {
+        event.preventDefault();
+        move(viewRows[0].id, focusable[0]);
+      }
+      return;
+    }
+    const node = inTable ? (editor.getNode(active.rowId) as DocNode) : viewRows[activeIndex];
+    const colPos = focusable.indexOf(active.column);
+    const mod = isMac ? event.metaKey : event.ctrlKey;
+    const owner = node.parent && isTable(node.parent) ? node.parent : null;
+
+    // Элемент таблицы массива: стрелки ходят по строкам его массива, Tab — по полям.
+    if (owner) {
+      const limit = tableLimit.get(owner.id) ?? 100;
+      const fields = controllers.current.get(owner.id)?.fields ?? [];
+      const index = node.index ?? 0;
+      const isChar = event.key.length === 1 && !mod && !event.altKey && !event.metaKey;
+      // Alt+стрелки — перемещение узла, оно обработано ниже общим кодом.
+      if (!event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        const down = event.key === 'ArrowDown';
+        const sibling = owner.children[down ? index + 1 : index - 1];
+        if (sibling && (!down || index + 1 < limit)) move(sibling.id, 'value');
+        else if (down) {
+          const after = viewRows[viewRows.findIndex(r => r.id === owner.id) + 1];
+          if (after) move(after.id, focusable[0]);
+        } else move(owner.id, 'value');
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        move(owner.id, 'value');
+        return;
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === 'Tab' && fields.length > 0) {
+        event.preventDefault();
+        const back = event.shiftKey;
+        const pos = fields.indexOf(activeField ?? '') + (back ? -1 : 1);
+        if (pos >= 0 && pos < fields.length) setActiveField(fields[pos]);
+        else {
+          // За краем строки — крайнее поле у соседнего элемента.
+          const sibling = owner.children[back ? index - 1 : index + 1];
+          if (sibling && (back || index + 1 < limit)) moveTableCell(sibling.id, back ? fields[fields.length - 1] : fields[0]);
+        }
+        return;
+      }
+      if ((event.key === 'Enter' || event.key === 'F2' || isChar) && fields.length > 0) {
+        event.preventDefault();
+        controllers.current.get(owner.id)?.startEdit(activeField ?? fields[0], 'value', isChar ? event.key : undefined);
+        return;
+      }
+    }
+
+    if (mod && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (readOnly) return;
+      if (event.shiftKey) editor.redo();
+      else editor.undo();
+      return;
+    }
+    if (mod && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      if (!readOnly) editor.redo();
+      return;
+    }
+    if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+      shift(event.key === 'ArrowUp' ? 'up' : 'down');
+      return;
+    }
+    if (event.key === 'Delete' || event.key === 'Insert') {
+      event.preventDefault();
+      if (event.key === 'Delete') remove();
+      else add();
+      return;
+    }
+
+    switch (event.key) {
+      case 'ArrowDown': {
+        event.preventDefault();
+        const next = viewRows[activeIndex + 1];
+        if (next) move(next.id, active.column);
+        return;
+      }
+      case 'ArrowUp': {
+        event.preventDefault();
+        const prev = viewRows[activeIndex - 1];
+        if (prev) move(prev.id, active.column);
+        return;
+      }
+      case 'ArrowLeft': {
+        event.preventDefault();
+        if (node.children.length > 0 && node.expanded) editor.collapse(node.id);
+        else if (node.parent) move(node.parent.id, active.column);
+        return;
+      }
+      case 'ArrowRight': {
+        event.preventDefault();
+        if (node.children.length === 0) return;
+        if (!node.expanded) {
+          editor.expand(node.id);
+          return;
+        }
+        // Развёрнутый массив-таблица: вниз — к его первой строке.
+        const firstChild = isTable(node) ? node.children[0] : viewRows[activeIndex + 1];
+        if (firstChild && firstChild.parent === node) move(firstChild.id, active.column);
+        return;
+      }
+      case 'Home':
+        event.preventDefault();
+        if (viewRows[0]) move(viewRows[0].id, active.column);
+        return;
+      case 'End':
+        event.preventDefault();
+        if (viewRows.length > 0) move(viewRows[viewRows.length - 1].id, active.column);
+        return;
+      case 'Tab': {
+        event.preventDefault();
+        const delta = event.shiftKey ? -1 : 1;
+        const nextPos = colPos + delta;
+        if (nextPos >= 0 && nextPos < focusable.length) move(node.id, focusable[nextPos]);
+        else if (event.shiftKey) {
+          const prev = viewRows[activeIndex - 1];
+          if (prev) move(prev.id, focusable[focusable.length - 1]);
+        } else {
+          const next = viewRows[activeIndex + 1];
+          if (next) move(next.id, focusable[0]);
+        }
+        return;
+      }
+      case 'Enter':
+      case 'F2':
+        event.preventDefault();
+        startEdit(node, active.column);
+        return;
+      default: {
+        if (event.key.length === 1 && !mod && !event.altKey && !event.metaKey) {
+          event.preventDefault();
+          startEdit(node, active.column, event.key);
+        }
+      }
+    }
+  };
+
+  const onToggleClick = (event: React.MouseEvent, node: DocNode) => {
+    event.stopPropagation();
+    if (event.shiftKey) editor.collapseDeep(node.id);
+    else if (event.ctrlKey || event.metaKey) editor.expandDeep(node.id);
+    else editor.toggle(node.id);
+  };
+
+  const renderCell = (node: DocNode, column: ColumnId) => {
+    const isActive = active?.rowId === node.id && active.column === column;
+    const classes = `jte-cell jte-cell-${column}${isActive ? ' jte-cell-active' : ''}`;
+    const inEdit = editing?.rowId === node.id && editing.column === column;
+    const inline = inEdit ? (
+      <CellEditor
+        editor={editor}
+        node={node}
+        column={column}
+        schemaInfo={isSchemaColumn(column) ? editor.getPropertyInfo(node.id) : null}
+        typedChar={editing?.typedChar}
+        onCancel={() => setEditing(null)}
+        onRenamed={moveKey}
+        onError={report}
+        confirm={confirm}
+      />
+    ) : null;
+    const edit = () => startEdit(node, column);
+    if (column === 'key') {
+      return (
+        <div className={classes} data-column="key" onDoubleClick={edit}>
+          <span className="jte-indent" style={{ width: node.depth * 16 }} />
+          {inline ?? (
+            <>
+              <span className="jte-key-text" title={node.meta.commentBefore || node.meta.comment}>
+                {displayKey(node)}
+              </span>
+              {node.meta.alias && <span className="jte-badge" title={'Alias of ' + node.meta.alias}>alias</span>}
+              {node.meta.anchor && (
+                <span className="jte-badge" title={'Anchor &' + node.meta.anchor}>
+                  &
+                </span>
+              )}
+              {node.readonly && !node.meta.alias && <span className="jte-badge" title="Read-only">ro</span>}
+            </>
+          )}
+        </div>
+      );
+    }
+    if (column === 'type') {
+      return (
+        <div className={classes} data-column="type" onDoubleClick={edit}>
+          {inline ?? <span className={`jte-type jte-type-${node.valueType}`}>{displayType(node)}</span>}
+        </div>
+      );
+    }
+    if (isSchemaColumn(column)) {
+      const info = editor.getPropertyInfo(node.id);
+      // Required — флажок: клик сразу меняет required[] родительской схемы (§7.4).
+      if (column === 'required') {
+        const editable = Boolean(info) && !readOnly && editor.valid && canEditNode(editor, node);
+        return (
+          <div className={classes} data-column="required">
+            {info ? (
+              <input
+                type="checkbox"
+                className="jte-required-check"
+                aria-label={`Required ${node.key ?? ''}`.trim()}
+                checked={info.required}
+                disabled={!editable}
+                tabIndex={-1}
+                onMouseDown={event => event.stopPropagation()}
+                onChange={event => {
+                  const result = editor.setRequired(node.id, event.target.checked);
+                  if (!result.ok) report(result.error);
+                }}
+              />
+            ) : null}
+          </div>
+        );
+      }
+      const text = info ? schemaCellText(column, info) : '';
+      return (
+        <div className={classes} data-column={column} onDoubleClick={info ? edit : undefined}>
+          {inline ?? <span className="jte-value jte-schema-value">{text}</span>}
+        </div>
+      );
+    }
+    const text = node.kind === 'value' ? displayValue(node.value) : node.expanded ? '' : previewOf(node);
+    // Массив с объектами показывается списком (дерево) или таблицей.
+    const tableAvailable = node.kind === 'array' && arrayFields(node).length > 0;
+    const mode = (table: boolean) => (
+      <button
+        type="button"
+        className="jte-tool jte-mode-btn"
+        aria-pressed={isTable(node) === table}
+        disabled={!tableAvailable}
+        tabIndex={-1}
+        onClick={() => setArrayMode(node, table)}
+      >
+        {table ? 'Table' : 'List'}
+      </button>
+    );
+    return (
+      <div className={classes} data-column="value" onDoubleClick={edit}>
+        {inline ?? (
+          <>
+            <span className={`jte-value${node.kind !== 'value' ? ' jte-value-preview' : ''}`}>{text}</span>
+            {node.kind === 'array' && (
+              <span
+                className="jte-mode"
+                role="group"
+                aria-label="Show the array as"
+                title={tableAvailable ? undefined : 'The table view needs at least one object item'}
+                onMouseDown={event => event.stopPropagation()}
+              >
+                {mode(false)}
+                {mode(true)}
+              </span>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const body = (
+    <div
+      className="jte-scroll"
+      ref={scrollRef}
+      style={{ maxHeight, overflowY: 'auto' }}
+      role="rowgroup"
+    >
+      <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+        {virtualizer.getVirtualItems().map(virtualRow => {
+          const node = viewRows[virtualRow.index];
+          const isActive = active?.rowId === node.id;
+          const asTable = isTable(node);
+          // Активная строка — элемент этого массива-таблицы.
+          const activeItem = asTable && active !== null && node.children.some(c => c.id === active.rowId);
+          return (
+            <div
+              key={node.id}
+              data-row-id={node.id}
+              ref={observeBlock}
+              className={`jte-block${asTable ? ' jte-block-table' : ''}`}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                transform: `translateY(${virtualRow.start}px)`,
+              }}
+            >
+              <div
+                role="row"
+                aria-level={node.depth + 1}
+                aria-selected={isActive}
+                aria-expanded={node.children.length > 0 ? node.expanded : undefined}
+                className={`jte-row${isActive ? ' jte-row-active' : ''}${node.readonly ? ' jte-row-readonly' : ''}`}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: gridTemplate,
+                  height: ROW_HEIGHT,
+                }}
+              onMouseDown={event => {
+                // Клик по ячейке переносит выделение; двойной щелчок начинает правку.
+                if (event.button !== 0) return;
+                const column = (event.target as HTMLElement).closest<HTMLElement>('[data-column]')?.dataset.column as
+                  | ColumnId
+                  | undefined;
+                move(node.id, column && FOCUSABLE.includes(column) ? column : active?.rowId === node.id ? active.column : focusable[0]);
+              }}
+            >
+              <div className="jte-cell jte-cell-expand" data-column="expand">
+                {node.children.length > 0 && (
+                  <button
+                    type="button"
+                    className="jte-toggle"
+                    aria-label={node.expanded ? 'Collapse' : 'Expand'}
+                    onClick={event => onToggleClick(event, node)}
+                    tabIndex={-1}
+                  >
+                    {node.expanded ? '▾' : '▸'}
+                  </button>
+                )}
+              </div>
+              {columns.map(column => (
+                <div key={column} role="gridcell" className="jte-gridcell" style={{ display: 'contents' }}>
+                  {renderCell(node, column)}
+                </div>
+              ))}
+              </div>
+              {asTable && node.expanded && (
+                <ArrayTable
+                  editor={editor}
+                  owner={node}
+                  limit={tableLimit.get(node.id) ?? 100}
+                  activeId={activeItem ? active.rowId : null}
+                  activeField={activeItem ? activeField : null}
+                  readOnly={readOnly}
+                  confirm={confirm}
+                  onError={report}
+                  onActivate={moveTableCell}
+                  onLimitChange={limit => setTableLimit(prev => new Map(prev).set(node.id, limit))}
+                  nestedExpanded={nestedOpen}
+                  onNestedToggle={toggleNested}
+                  onController={controller => {
+                    if (controller) controllers.current.set(node.id, controller);
+                    else controllers.current.delete(node.id);
+                  }}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className={`jte-table${className ? ` ${className}` : ''}`}>
+      <div
+        className="jte-tree"
+        role="treegrid"
+        aria-label={ariaLabel}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onFocus={event => {
+          // Фокус пришёл извне: выделяем первую строку, чтобы клавиатура работала сразу.
+          if (!active && rows.length > 0 && !event.currentTarget.contains(event.relatedTarget as Node)) {
+            move(viewRows[0].id, focusable[0]);
+          }
+        }}
+      >
+        <div className="jte-header" style={{ display: 'grid', gridTemplateColumns: gridTemplate }} role="row">
+          <div className="jte-cell jte-cell-expand" />
+          {columns.map(column => (
+            <div key={column} role="columnheader" className={`jte-cell jte-cell-${column} jte-header-cell`}>
+              {column}
+            </div>
+          ))}
+        </div>
+        {viewRows.length === 0 ? (
+          <div className="jte-empty" style={{ maxHeight }}>
+            {emptyText}
+          </div>
+        ) : (
+          body
+        )}
+      </div>
+    </div>
+  );
+});

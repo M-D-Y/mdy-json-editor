@@ -1,0 +1,36 @@
+{
+  "name": "@mdy-json-editor/app",
+  "version": "0.1.0",
+  "description": "JSON Table Editor — a table editor for JSON, JSON Schema and OpenAPI in YAML",
+  "author": "Muratov Dmitry",
+  "private": true,
+  "license": "Apache-2.0",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && electron-builder",
+    "build:dir": "tsc && vite build && electron-builder --dir",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mdy-json-editor/core": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@mdy-json-editor/ui": "*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "typescript": "^5.4.0",
+    "vite": "^6.0.0",
+    "vite-plugin-electron": "^0.28.0",
+    "vite-plugin-electron-renderer": "^0.14.0",
+    "vitest": "^1.6.1",
+    "jsdom": "^31.3.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/dom": "^10.4.2"
+  }
+}

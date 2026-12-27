@@ -1,0 +1,35 @@
+JSON Table Editor
+Copyright 2026 Muratov Dmitry
+
+This product includes software developed by third parties.
+
+The library is distributed under the Apache License, Version 2.0 (see LICENSE).
+The full text of the third-party licenses and the copyright notices of the
+dependencies listed below are reproduced in the THIRD_PARTY_LICENSES file.
+
+Third-party dependencies distributed with the library
+-----------------------------------------------------
+MIT (100 packages)
+  @babel/*, @codemirror/*, @emotion/*, @lezer/*, @mui/*, @popperjs/core,
+  @tanstack/react-virtual, @tanstack/virtual-core, clsx, codemirror, crelt,
+  csstype, dom-helpers, hoist-non-react-statics, jsonc-parser, prop-types,
+  react, react-dom, react-is, react-transition-group, scheduler, style-mod,
+  stylis, w3c-keyname, …
+
+ISC (3 packages)
+  picocolors, yaml, yaml@1
+
+BSD-3-Clause (3 packages)
+  hoist-non-react-statics, react-transition-group, source-map
+
+The exact list of packages and versions is in the Summary section of
+THIRD_PARTY_LICENSES, generated from the production dependencies of the
+packages in this repository (scripts/collect-licenses.mjs).
+
+React and React DOM are peer dependencies: the application that embeds the
+library provides them and keeps their own license notices. MUI and Emotion are
+optional peer dependencies of @mdy-json-editor/mui: they are used only when the
+MUI adapter is used, and the application provides them.
+
+Development-only tools (build, test and packaging) are not distributed with the
+library and are not listed here.

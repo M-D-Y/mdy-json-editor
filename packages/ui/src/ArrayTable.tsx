@@ -1,0 +1,290 @@
+// Copyright 2026 Muratov Dmitry
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { DocNode, EditorModel } from '@mdy-json-editor/core';
+import { CellEditor } from './CellEditor.js';
+import { displayValue, previewOf } from './format.js';
+import { NestedTree } from './NestedTree.js';
+
+export type ArrayColumn = 'value' | 'type';
+
+/** Доступ редактора дерева к таблице массива: поля и открытие правки ячейки. */
+export interface ArrayTableHandle {
+  fields: string[];
+  startEdit: (field: string, column: ArrayColumn, typedChar?: string) => void;
+}
+
+export interface ArrayTableProps {
+  editor: EditorModel;
+  /** Узел-массив, элементы которого показаны строками. */
+  owner: DocNode;
+  /** Показано не более этого числа элементов. */
+  limit: number;
+  /** Идентификатор активного элемента и активное поле (null — колонка «#»). */
+  activeId: string | null;
+  activeField: string | null;
+  readOnly: boolean;
+  confirm: (message: string) => boolean;
+  onError: (message: string) => void;
+  onActivate: (itemId: string, field: string | null) => void;
+  onLimitChange: (limit: number) => void;
+  onController: (controller: ArrayTableHandle | null) => void;
+  /** Развёрнутые вложенные значения (id узлов); состояние хранит TreeTable. */
+  nestedExpanded: ReadonlySet<string>;
+  onNestedToggle: (nodeId: string) => void;
+}
+
+const PAGE = 100;
+
+interface Editing {
+  nodeId: string;
+  column: ArrayColumn;
+  typedChar?: string;
+  /** Группа истории: создание поля и выбор типа — один шаг. */
+  group?: string;
+}
+
+/** Ключи объектов-элементов в порядке первого появления. */
+export function arrayFields(owner: DocNode): string[] {
+  const fields: string[] = [];
+  for (const item of owner.children) {
+    if (item.kind !== 'object') continue;
+    for (const child of item.children) {
+      if (child.key !== null && !fields.includes(child.key)) fields.push(child.key);
+    }
+  }
+  return fields;
+}
+
+/**
+ * Массив однотипных объектов в виде таблицы: строка — элемент, колонка — ключ.
+ * Правки идут через ту же модель документа, что и дерево.
+ */
+export function ArrayTable({
+  editor,
+  owner,
+  limit,
+  activeId,
+  activeField,
+  readOnly,
+  confirm,
+  onError,
+  onActivate,
+  onLimitChange,
+  onController,
+  nestedExpanded,
+  onNestedToggle,
+}: ArrayTableProps) {
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
+
+  const fields = useMemo(() => arrayFields(owner), [owner]);
+  const items = owner.children.slice(0, limit);
+  const gridStyle = { gridTemplateColumns: `56px repeat(${fields.length}, minmax(140px, 1fr))` };
+  const minWidth = 56 + 140 * fields.length;
+
+  const startEdit = (field: string, column: ArrayColumn, typedChar?: string) => {
+    if (readOnly || editing) return;
+    const item = owner.children.find(c => c.id === activeIdRef.current);
+    if (!item || item.kind !== 'object' || !canEditNode(editor, item)) {
+      onError(editBlockReason(item));
+      return;
+    }
+    let child = item.children.find(c => c.key === field);
+    // Ключа нет у элемента: правка ячейки сначала создаёт поле.
+    let group: string | undefined;
+    if (!child) {
+      group = `array-field:${item.id}:${field}:${Date.now()}`;
+      const result = editor.insertChild(item.id, { key: field, value: { kind: 'value', valueType: 'null', value: null } }, {}, { group });
+      if (!result.ok) {
+        onError(result.error);
+        return;
+      }
+      const created = editor.getNode(result.value.id);
+      if (!created) return;
+      child = created;
+      column = 'type';
+    }
+    if (column === 'value' && child.valueType === 'null') {
+      onError('null has nothing to edit: choose another value type');
+      column = 'type';
+    }
+    setEditing({ nodeId: child.id, column, typedChar, group: column === 'type' ? group : undefined });
+  };
+
+  useEffect(() => {
+    onController({ fields, startEdit });
+    return () => onController(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, owner, editor]);
+
+  // Правимая ячейка исчезла из документа — редактор закрывается.
+  const editingNode = editing ? editor.getNode(editing.nodeId) : undefined;
+  useEffect(() => {
+    if (editing && !editingNode) setEditing(null);
+  }, [editing, editingNode]);
+
+  const renderCell = (item: DocNode, field: string) => {
+    const child = item.kind === 'object' ? item.children.find(c => c.key === field) : undefined;
+    const isActive = activeId === item.id && activeField === field;
+    const open = editing && child && editing.nodeId === child.id ? editing : null;
+    const inEdit = open !== null;
+    let content;
+    if (open && editingNode) {
+      content = (
+        <CellEditor
+          editor={editor}
+          node={editingNode}
+          column={open.column}
+          historyGroup={open.group}
+          typedChar={open.typedChar}
+          onCancel={() => setEditing(null)}
+          onRenamed={() => undefined}
+          onError={onError}
+          confirm={confirm}
+        />
+      );
+    } else if (!child) {
+      content = <span className="jte-array-missing" />;
+    } else if (child.kind === 'value') {
+      content = <span className="jte-value">{displayValue(child.value)}</span>;
+    } else {
+      content = (
+        <>
+          <span className="jte-value jte-value-preview">{previewOf(child)}</span>
+          <button
+            type="button"
+            className="jte-tool jte-nested-btn"
+            aria-label={nestedExpanded.has(child.id) ? 'Collapse' : 'Expand'}
+            aria-expanded={nestedExpanded.has(child.id)}
+            tabIndex={-1}
+            onMouseDown={event => event.stopPropagation()}
+            onClick={event => {
+              event.stopPropagation();
+              onNestedToggle(child.id);
+            }}
+          >
+            {nestedExpanded.has(child.id) ? '▾' : '▸'}
+          </button>
+        </>
+      );
+    }
+    const editable = !readOnly && child?.kind === 'value';
+    return (
+      <div
+        key={field}
+        role="gridcell"
+        aria-selected={isActive}
+        className={`jte-array-cell${isActive ? ' jte-cell-active' : ''}${editable ? ' jte-array-cell-editable' : ''}${
+          !child ? ' jte-array-cell-missing' : ''
+        }`}
+        title={
+          child
+            ? child.kind === 'value'
+              ? `${field}: ${child.valueType}`
+              : `${field}: expand to edit the nested value`
+            : `${field}: enter a value to add the field`
+        }
+        onMouseDown={() => onActivate(item.id, field)}
+        onDoubleClick={() => {
+          if (!child) return;
+          if (child.kind === 'value') startEdit(field, child.valueType === 'null' ? 'type' : 'value');
+          else if (child.children.length > 0) onNestedToggle(child.id);
+        }}
+      >
+        {content}
+      </div>
+    );
+  };
+
+  return (
+    <div className="jte-array" role="table" aria-label={`${owner.key ?? 'Array'} as table`}>
+      <div className="jte-array-inner" style={{ minWidth }}>
+        <div role="row" className="jte-array-row jte-array-head" style={gridStyle}>
+          <div className="jte-array-index">#</div>
+          {fields.map(field => (
+            <div key={field} role="columnheader" className="jte-array-cell" title={field}>
+              {field}
+            </div>
+          ))}
+        </div>
+        {items.map((item, index) => (
+          <div
+            key={item.id}
+            role="row"
+            aria-selected={activeId === item.id}
+            className={`jte-array-row jte-array-item${activeId === item.id ? ' jte-row-active' : ''}${item.readonly ? ' jte-row-readonly' : ''}`}
+            style={gridStyle}
+          >
+            <div
+              className={`jte-array-index${activeId === item.id && activeField === null ? ' jte-cell-active' : ''}`}
+              title={item.kind === 'value' ? displayValue(item.value) : undefined}
+              onMouseDown={() => onActivate(item.id, null)}
+            >
+              {index}
+            </div>
+            {fields.map(field => renderCell(item, field))}
+            {item.kind === 'object' &&
+              item.children
+                .filter(c => c.kind !== 'value' && nestedExpanded.has(c.id))
+                .map(child => (
+                  <div key={child.id} className="jte-nested-wrap">
+                    <NestedTree editor={editor} root={child} readOnly={readOnly} confirm={confirm} onError={onError} />
+                  </div>
+                ))}
+          </div>
+        ))}
+        <div className="jte-array-foot">
+          <button type="button" className="jte-tool" disabled={readOnly || !editor.valid} onClick={() => addBlank()} title="Add an item (Insert)">
+            + item
+          </button>
+          {owner.children.length > limit && (
+            <button type="button" className="jte-tool" onClick={() => onLimitChange(limit + PAGE)}>
+              Show {Math.min(PAGE, owner.children.length - limit)} more
+            </button>
+          )}
+          {owner.children.length > limit && (
+            <span className="jte-kind">
+              {limit} of {owner.children.length}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  /** Новый элемент — объект с единственным полем, которое сразу получает имя. */
+  function addBlank() {
+    if (readOnly) return;
+    const keys = new Set(owner.children.flatMap(c => c.children.map(k => k.key)));
+    let key = 'field';
+    for (let n = 2; keys.has(key); n++) key = `field${n}`;
+    // Элемент и его первое поле — один шаг истории.
+    const group = `array-add:${Date.now()}`;
+    const result = editor.insertChild(owner.id, { value: { kind: 'object' } }, {}, { group });
+    if (!result.ok) {
+      onError(result.error);
+      return;
+    }
+    const field = editor.insertChild(result.value.id, { key, value: { kind: 'value', valueType: 'null', value: null } }, {}, { group });
+    if (field.ok) onActivate(result.value.id, key);
+    else onError(field.error);
+  }
+}
+
+const canEditNode = (editor: EditorModel, node: DocNode | undefined): boolean => Boolean(node && node.parent && !node.readonly && editor.valid);
+const editBlockReason = (node: DocNode | undefined): string => (!node ? 'Item not found' : node.parent ? 'This node is read-only' : 'The root node cannot be edited here');

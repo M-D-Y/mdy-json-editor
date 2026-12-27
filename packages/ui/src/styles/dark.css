@@ -1,0 +1,51 @@
+/*
+ * Copyright 2026 Muratov Dmitry
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Пресет тёмной темы.
+ *
+ * Подключение: import '@mdy-json-editor/ui/styles/dark.css';
+ * Применение:  <div data-jte-theme="dark">…</div> или класс jte-theme-dark.
+ * Светлая тема остаётся по умолчанию: без атрибута поле светлое.
+ */
+[data-jte-theme='dark'],
+.jte-theme-dark {
+  --jte-fg: #e6edf3;
+  --jte-muted: #9198a1;
+  --jte-border: #3d444d;
+  --jte-bg: #0d1117;
+  --jte-head-bg: #161b22;
+  --jte-hover: #1c2128;
+  --jte-active: #1f3a5f;
+  --jte-active-border: #4493f8;
+  --jte-accent: #4493f8;
+  --jte-on-accent: #0d1117;
+  --jte-error: #f85149;
+  --jte-error-bg: #3d1d1d;
+  --jte-warning: #d29922;
+  --jte-warning-bg: #3d2f0d;
+  --jte-warning-border: #9e6a03;
+  --jte-type-string: #5ec9b4;
+  --jte-type-number: #e0b652;
+  --jte-type-integer: #ee8b93;
+  --jte-type-boolean: #cda0e3;
+  --jte-type-null: #9da3af;
+  --jte-type-object: #7d98e8;
+  --jte-type-array: #bfe689;
+  --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
+  --jte-backdrop: rgb(0 0 0 / 60%);
+}

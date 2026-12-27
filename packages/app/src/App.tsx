@@ -1,0 +1,326 @@
+// Copyright 2026 Muratov Dmitry
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { createEditor, detectFormat, type DocFormat } from '@mdy-json-editor/core';
+import { JsonField, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
+import { createFileProvider, suggestedName } from './fileProvider';
+import { SettingsDialog, type YamlParserChoice } from './SettingsDialog';
+
+// Отдельный entry ./text: CodeMirror грузится лениво и не попадает в основной бандл.
+const CodeEditor = lazy(() => import('@mdy-json-editor/ui/text').then(m => ({ default: m.CodeEditor })));
+
+const SAMPLE = `{
+  // Example document
+  "name": "user",
+  "age": 25,
+  "tags": ["a", "b"],
+  "address": { "city": "Berlin", "zip": "10115" }
+}`;
+
+type View = 'grid' | 'text' | 'split';
+
+const KIND_LABEL: Record<string, string> = {
+  empty: 'empty',
+  data: 'JSON / YAML',
+  'json-schema': 'JSON Schema',
+  openapi: 'OpenAPI',
+};
+
+export default function App() {
+  const [provider] = useState(() => createFileProvider());
+  const [editor] = useState(() => createEditor({ text: SAMPLE }));
+  const [view, setView] = useState<View>('grid');
+  const [format, setFormat] = useState<DocFormat>(editor.format);
+  const [filePath, setFilePath] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [yamlParser, setYamlParser] = useState<YamlParserChoice>('yaml');
+  const [dragging, setDragging] = useState(false);
+  const [version, setVersion] = useState(0);
+  const textRef = useRef<TextViewHandle | null>(null);
+
+  // Подписка на модель: версия нужна для бейджа типа документа и признака изменений.
+  useEffect(() => editor.subscribe(() => setVersion(v => v + 1)), [editor]);
+
+  // Признак изменений: текст отличается от сохранённого.
+  useEffect(() => {
+    const next = editor.dirty;
+    setDirty(next);
+    provider.setDirty(next);
+  }, [editor, version, provider]);
+
+  // Настройки при старте.
+  useEffect(() => {
+    if (!provider.available) return;
+    void window.electronAPI?.readSettings().then(settings => setYamlParser(settings.yamlParser));
+  }, [provider]);
+
+  const showText = useCallback((target: TextLocation) => {
+    setView(v => (v === 'grid' ? 'split' : v));
+    setTimeout(() => textRef.current?.reveal(target.offset, target.length), 0);
+  }, []);
+
+  /** Загружает документ в модель: формат по расширению, иначе по содержимому. */
+  const loadDocument = useCallback(
+    (text: string, path: string | null, name: string | null, detected: DocFormat | null) => {
+      editor.setFormat(detected ?? detectFormat(text));
+      editor.setText(text, { record: false });
+      editor.markSaved();
+      setFilePath(path);
+      setFileName(name);
+      setFormat(editor.format);
+      setVersion(v => v + 1);
+      setMessage(null);
+    },
+    [editor],
+  );
+
+  const open = useCallback(async () => {
+    if (!provider.available) return;
+    try {
+      const doc = await provider.open();
+      if (doc) loadDocument(doc.text, doc.path, doc.name, doc.format);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
+  }, [provider, loadDocument]);
+
+  const save = useCallback(async (): Promise<boolean> => {
+    if (!provider.available) return false;
+    try {
+      if (filePath) {
+        await provider.save(filePath, editor.text);
+        editor.markSaved();
+        setVersion(v => v + 1);
+        provider.reportSaveResult(true);
+        return true;
+      }
+      const saved = await provider.saveAs(editor.text, suggestedName(fileName, editor.format), editor.format);
+      if (!saved) {
+        provider.reportSaveResult(false);
+        return false;
+      }
+      setFilePath(saved.path);
+      setFileName(saved.name);
+      editor.markSaved();
+      setVersion(v => v + 1);
+      provider.reportSaveResult(true);
+      return true;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+      provider.reportSaveResult(false);
+      return false;
+    }
+  }, [provider, filePath, fileName, editor]);
+
+  const saveAs = useCallback(async () => {
+    if (!provider.available) return;
+    try {
+      const saved = await provider.saveAs(editor.text, suggestedName(fileName, editor.format), editor.format);
+      if (!saved) return;
+      setFilePath(saved.path);
+      setFileName(saved.name);
+      editor.markSaved();
+      setVersion(v => v + 1);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
+  }, [provider, fileName, editor]);
+
+  // Команды меню из main-процесса.
+  useEffect(() => {
+    if (!provider.available) return;
+    return provider.onMenuCommand(command => {
+      switch (command) {
+        case 'file:open':
+          void open();
+          break;
+        case 'file:save':
+          void save();
+          break;
+        case 'file:saveAs':
+          void saveAs();
+          break;
+        case 'file:settings':
+          setSettingsOpen(true);
+          break;
+        case 'edit:undo':
+          editor.undo();
+          break;
+        case 'edit:redo':
+          editor.redo();
+          break;
+        case 'edit:expandAll':
+          editor.expandAll();
+          break;
+        case 'edit:collapseAll':
+          editor.collapseAll();
+          break;
+        case 'view:grid':
+          setView('grid');
+          break;
+        case 'view:text':
+          setView('text');
+          break;
+        case 'view:split':
+          setView('split');
+          break;
+        default:
+          break;
+      }
+    });
+  }, [provider, open, save, saveAs, editor]);
+
+  // Перетаскивание файла на окно.
+  const onDrop = useCallback(
+    async (event: React.DragEvent) => {
+      event.preventDefault();
+      setDragging(false);
+      if (!provider.available) return;
+      const file = event.dataTransfer.files[0];
+      if (!file) return;
+      const path = provider.pathForFile(file);
+      if (!path) return;
+      try {
+        const doc = await provider.read(path);
+        loadDocument(doc.text, doc.path, doc.name, doc.format);
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : String(error));
+      }
+    },
+    [provider, loadDocument],
+  );
+
+  const saveSettings = async (value: YamlParserChoice) => {
+    setYamlParser(value);
+    setSettingsOpen(false);
+    await window.electronAPI?.writeSettings({ yamlParser: value });
+  };
+
+  const kind = editor.documentKind;
+  const title = `${dirty ? '• ' : ''}${fileName ?? 'Untitled'} — JSON Table Editor`;
+
+  return (
+    <div
+      className={`app${dragging ? ' app-dragging' : ''}`}
+      onDragOver={event => {
+        if (!provider.available) return;
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={onDrop}
+    >
+      <header className="app-head">
+        <strong>JSON Table Editor</strong>
+        {provider.available && (
+          <span className="app-toolbar" role="toolbar" aria-label="File actions">
+            <button type="button" className="tool" onClick={() => void open()} title="Open (Ctrl+O)">
+              Open
+            </button>
+            <button type="button" className="tool" onClick={() => void save()} title="Save (Ctrl+S)" disabled={!dirty && filePath !== null}>
+              Save
+            </button>
+            <button type="button" className="tool" onClick={() => void saveAs()} title="Save as (Ctrl+Shift+S)">
+              Save as
+            </button>
+            <span className="toolbar-sep" aria-hidden="true" />
+            <button type="button" className="tool" onClick={() => editor.undo()} disabled={!editor.canUndo} title="Undo (Ctrl+Z)">
+              Undo
+            </button>
+            <button type="button" className="tool" onClick={() => editor.redo()} disabled={!editor.canRedo} title="Redo (Ctrl+Y)">
+              Redo
+            </button>
+            <span className="toolbar-sep" aria-hidden="true" />
+            <button type="button" className="tool" onClick={() => editor.expandAll()} title="Expand all">
+              Expand all
+            </button>
+            <button type="button" className="tool" onClick={() => editor.collapseAll()} title="Collapse all">
+              Collapse all
+            </button>
+          </span>
+        )}
+        <span className="view-switch" role="group" aria-label="View mode">
+          {(['grid', 'text', 'split'] as View[]).map(mode => (
+            <button key={mode} type="button" className="tool" aria-pressed={view === mode} onClick={() => setView(mode)}>
+              {mode === 'grid' ? 'Grid' : mode === 'text' ? 'Text' : 'Split'}
+            </button>
+          ))}
+        </span>
+        <label className="format-pick">
+          Format{' '}
+          <select
+            value={format}
+            onChange={event => {
+              const next = event.target.value as DocFormat;
+              editor.setFormat(next);
+              setFormat(next);
+            }}
+          >
+            <option value="json">JSON</option>
+            <option value="yaml">YAML</option>
+          </select>
+        </label>
+        <span className="app-doc" title={filePath ?? undefined}>
+          {fileName ?? 'Untitled'}
+          {dirty ? ' •' : ''}
+        </span>
+        <span className="app-kind" title="Document type">
+          {editor.format.toUpperCase()} · {KIND_LABEL[kind.kind] ?? kind.kind}
+          {kind.version ? ` ${kind.version}` : ''}
+        </span>
+        {provider.available && (
+          <button type="button" className="tool" onClick={() => setSettingsOpen(true)} title="Settings (Ctrl+,)">
+            Settings
+          </button>
+        )}
+        <span className="app-note" title={title}>
+          {yamlParser === 'yaml' ? 'yaml parser' : 'fast parser'}
+        </span>
+      </header>
+
+      {message && (
+        <div className="app-banner" role="alert">
+          {message}
+          <button type="button" className="tool" onClick={() => setMessage(null)}>
+            OK
+          </button>
+        </div>
+      )}
+
+      <main className={`app-main app-main-${view}`}>
+        {view !== 'text' && (
+          <section className="panel grid-panel" aria-label="Table view">
+            <JsonField editor={editor} maxHeight="none" label="Document" className="app-field" onShowText={showText} />
+          </section>
+        )}
+        {view !== 'grid' && (
+          <section className="panel text-panel" aria-label="Text view">
+            <Suspense fallback={<div className="panel-foot">Loading the text editor…</div>}>
+              <CodeEditor editor={editor} ref={textRef} className="app-code" />
+            </Suspense>
+          </section>
+        )}
+      </main>
+
+      {dragging && <div className="app-drop">Drop a JSON or YAML file to open it</div>}
+
+      <SettingsDialog open={settingsOpen} value={yamlParser} onSave={value => void saveSettings(value)} onClose={() => setSettingsOpen(false)} />
+    </div>
+  );
+}

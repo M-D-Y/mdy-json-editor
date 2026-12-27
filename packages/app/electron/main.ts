@@ -1,0 +1,198 @@
+// Copyright 2026 Muratov Dmitry
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
+import path from 'node:path';
+import { extensionFor, FILE_FILTERS, formatFromPath, readDocument, writeDocument, type DocFormat } from './files';
+import { buildMenuTemplate, type MenuCommand } from './menu';
+import { readSettings, writeSettings, type AppSettings } from './settings';
+
+let mainWindow: BrowserWindow | null = null;
+/** Есть ли в окне несохранённые изменения (renderer сообщает при изменении). */
+let dirty = false;
+/** Окно уже спрашивает о закрытии — повторный запрос не нужен. */
+let closing = false;
+
+function send(command: MenuCommand): void {
+  mainWindow?.webContents.send('menu:command', command);
+}
+
+function buildMenu(): void {
+  const template = buildMenuTemplate({
+    send,
+    about: () => {
+      void dialog.showMessageBox(mainWindow ?? undefined!, {
+        type: 'info',
+        title: 'About JSON Table Editor',
+        message: 'JSON Table Editor',
+        detail: `Version ${app.getVersion()}\nA table editor for JSON, JSON Schema and OpenAPI in YAML.\n\nLicensed under the Apache License, Version 2.0.`,
+        buttons: ['OK'],
+      });
+    },
+    quit: () => app.quit(),
+    reload: () => mainWindow?.webContents.reload(),
+    devTools: () => mainWindow?.webContents.toggleDevTools(),
+    isMac: process.platform === 'darwin',
+  });
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1400,
+    height: 900,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  if (process.env.VITE_DEV_SERVER_URL) {
+    void mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+  }
+
+  // Закрытие с несохранёнными изменениями: спрашиваем у renderer, сохранять ли.
+  mainWindow.on('close', event => {
+    if (!dirty || closing) return;
+    event.preventDefault();
+    closing = true;
+    void confirmClose()
+      .then(ok => {
+        closing = false;
+        if (ok) {
+          dirty = false;
+          mainWindow?.close();
+        }
+      })
+      .catch(() => {
+        closing = false;
+      });
+  });
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+
+  // Внешние ссылки — в системном браузере.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+}
+
+/**
+ * Спрашивает «Сохранить / Не сохранять / Отмена».
+ * Возвращает true, если окно можно закрыть (сохранено или отказались сохранять).
+ */
+async function confirmClose(): Promise<boolean> {
+  if (!mainWindow) return true;
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: 'warning',
+    buttons: ['Save', "Don't Save", 'Cancel'],
+    defaultId: 0,
+    cancelId: 2,
+    title: 'Unsaved changes',
+    message: 'The document has unsaved changes.',
+    detail: 'Do you want to save them before closing?',
+  });
+  if (response === 2) return false;
+  if (response === 1) {
+    dirty = false;
+    return true;
+  }
+  // Сохранить: renderer записывает файл и сообщает результат.
+  const saved = await new Promise<boolean>(resolve => {
+    const listener = (_event: unknown, ok: boolean) => {
+      ipcMain.removeListener('file:save-result', listener);
+      resolve(ok);
+    };
+    ipcMain.once('file:save-result', listener);
+    mainWindow?.webContents.send('menu:command', 'file:save');
+  });
+  if (saved) dirty = false;
+  return saved;
+}
+
+function registerIpc(): void {
+  ipcMain.handle('file:open', async () => {
+    if (!mainWindow) return null;
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Open document',
+      properties: ['openFile'],
+      filters: FILE_FILTERS,
+    });
+    if (result.canceled || result.filePaths.length === 0) return null;
+    const doc = await readDocument(result.filePaths[0]);
+    return { ...doc, format: formatFromPath(doc.path) };
+  });
+
+  ipcMain.handle('file:read', async (_event, filePath: string) => {
+    const doc = await readDocument(filePath);
+    return { ...doc, format: formatFromPath(doc.path) };
+  });
+
+  ipcMain.handle('file:save', async (_event, filePath: string, text: string) => writeDocument(filePath, text));
+
+  ipcMain.handle('file:saveAs', async (_event, text: string, suggestedName: string, format: DocFormat) => {
+    if (!mainWindow) return null;
+    const ext = extensionFor(format);
+    const name = suggestedName.endsWith(ext) ? suggestedName : `${suggestedName.replace(/\.[^.]+$/, '')}${ext}`;
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save document as',
+      defaultPath: name,
+      filters: FILE_FILTERS,
+    });
+    if (result.canceled || !result.filePath) return null;
+    return writeDocument(result.filePath, text);
+  });
+
+  ipcMain.handle('settings:read', () => readSettings(app.getPath('userData')));
+  ipcMain.handle('settings:write', (_event, settings: Partial<AppSettings>) => writeSettings(app.getPath('userData'), settings));
+
+  ipcMain.on('app:dirty', (_event, value: boolean) => {
+    dirty = Boolean(value);
+    mainWindow?.setTitle(value ? '• JSON Table Editor' : 'JSON Table Editor');
+  });
+
+  ipcMain.handle('app:confirmClose', async () => {
+    const ok = await confirmClose();
+    if (ok) {
+      dirty = false;
+      mainWindow?.close();
+    }
+    return ok;
+  });
+}
+
+app.on('ready', () => {
+  registerIpc();
+  buildMenu();
+  createWindow();
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
+
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
+});
