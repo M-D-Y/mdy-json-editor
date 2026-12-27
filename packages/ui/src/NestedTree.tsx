@@ -263,7 +263,13 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
     return (
       <div className={classes} data-column="value" onDoubleClick={() => startEdit(node, 'value')}>
         {inline ?? (
-          <span className={`jte-value${node.kind !== 'value' && !expanded ? ' jte-value-preview' : ''}`}>{text}</span>
+          <span
+            className={`jte-value jte-value-${node.valueType}${
+              node.kind !== 'value' && !expanded ? ' jte-value-preview' : ''
+            }${node.kind === 'value' && node.value === null ? ' jte-value-null' : ''}`}
+          >
+            {text}
+          </span>
         )}
       </div>
     );

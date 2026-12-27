@@ -83,3 +83,22 @@ it('adds the autoDark class to the field and the dialog', () => {
   rerender(<JsonField editor={editor} />);
   expect(container.querySelector('.jte-field')?.classList.contains('jte-auto-dark')).toBe(false);
 });
+
+it('declares type badge backgrounds and zebra tokens in both presets', () => {
+  const REQUIRED = [
+    '--jte-type-string-bg',
+    '--jte-type-number-bg',
+    '--jte-type-integer-bg',
+    '--jte-type-boolean-bg',
+    '--jte-type-null-bg',
+    '--jte-type-object-bg',
+    '--jte-type-array-bg',
+    '--jte-zebra',
+    '--jte-guide',
+  ];
+  for (const token of REQUIRED) {
+    expect(lightPreset).toContain(`${token}:`);
+    expect(darkPreset).toContain(`${token}:`);
+    expect(css).toContain(`${token}:`);
+  }
+});

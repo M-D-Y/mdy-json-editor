@@ -37,6 +37,15 @@
   --jte-type-null: #9da3af;
   --jte-type-object: #7d98e8;
   --jte-type-array: #bfe689;
+  --jte-type-string-bg: #17332e;
+  --jte-type-number-bg: #33290f;
+  --jte-type-integer-bg: #3a2124;
+  --jte-type-boolean-bg: #2e2338;
+  --jte-type-null-bg: #23272d;
+  --jte-type-object-bg: #1d2740;
+  --jte-type-array-bg: #2a3318;
+  --jte-zebra: #11161d;
+  --jte-guide: #262c34;
   --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
   --jte-backdrop: rgb(0 0 0 / 60%);
 }

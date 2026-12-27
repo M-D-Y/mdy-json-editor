@@ -60,7 +60,7 @@ it('edits a cell in place and walks the cells with the keyboard', () => {
   expect(table().querySelectorAll('.jte-row-active').length).toBe(1);
   expect(table().querySelector('.jte-cell-active')?.textContent).toBe('0');
   fireEvent.keyDown(tree, { key: 'Tab' });
-  expect(table().querySelector('.jte-cell-active')?.textContent).toBe('Ann');
+  expect(table().querySelector('.jte-cell-active')?.textContent).toBe('"Ann"');
   fireEvent.keyDown(tree, { key: 'Tab' });
   expect(table().querySelector('.jte-cell-active')?.textContent).toBe('30');
 

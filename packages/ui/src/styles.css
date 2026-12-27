@@ -48,6 +48,17 @@
   --jte-type-null: #6a707c;
   --jte-type-object: #183daa;
   --jte-type-array: #608613;
+  /* Мягкие фоны бейджей типов. */
+  --jte-type-string-bg: #e3f4ef;
+  --jte-type-number-bg: #f6efdc;
+  --jte-type-integer-bg: #fbe4e6;
+  --jte-type-boolean-bg: #f0e6f8;
+  --jte-type-null-bg: #eceef1;
+  --jte-type-object-bg: #e3e9fb;
+  --jte-type-array-bg: #eef3da;
+  /* Зебра строк и направляющие вложенности. */
+  --jte-zebra: #fafbfc;
+  --jte-guide: #e6e9ed;
   --jte-shadow: 0 18px 48px rgb(15 23 42 / 28%);
   --jte-backdrop: rgb(15 23 42 / 45%);
   --jte-radius: 6px;
@@ -79,6 +90,15 @@
   --jte-type-null: #9da3af;
   --jte-type-object: #7d98e8;
   --jte-type-array: #bfe689;
+  --jte-type-string-bg: #17332e;
+  --jte-type-number-bg: #33290f;
+  --jte-type-integer-bg: #3a2124;
+  --jte-type-boolean-bg: #2e2338;
+  --jte-type-null-bg: #23272d;
+  --jte-type-object-bg: #1d2740;
+  --jte-type-array-bg: #2a3318;
+  --jte-zebra: #11161d;
+  --jte-guide: #262c34;
   --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
   --jte-backdrop: rgb(0 0 0 / 60%);
 }
@@ -108,6 +128,15 @@
     --jte-type-null: #9da3af;
     --jte-type-object: #7d98e8;
     --jte-type-array: #bfe689;
+    --jte-type-string-bg: #17332e;
+    --jte-type-number-bg: #33290f;
+    --jte-type-integer-bg: #3a2124;
+    --jte-type-boolean-bg: #2e2338;
+    --jte-type-null-bg: #23272d;
+    --jte-type-object-bg: #1d2740;
+    --jte-type-array-bg: #2a3318;
+    --jte-zebra: #11161d;
+    --jte-guide: #262c34;
     --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
     --jte-backdrop: rgb(0 0 0 / 60%);
   }
@@ -234,11 +263,17 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  height: 28px;
+  height: 30px;
   padding: 0 8px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  /* Тонкий разделитель колонок во всех строках. */
+  border-right: 1px solid var(--jte-guide);
+}
+
+.jte-cell:last-child {
+  border-right: none;
 }
 
 .jte-header .jte-cell {
@@ -252,6 +287,12 @@
 .jte-row {
   border-bottom: 1px solid transparent;
   font-family: var(--jte-mono);
+  line-height: 1.5;
+}
+
+/* Зебра: очень низкий контраст, активная строка и hover важнее. */
+.jte-row:nth-child(even) {
+  background: var(--jte-zebra);
 }
 
 .jte-row:hover {
@@ -260,6 +301,17 @@
 
 .jte-row-active {
   background: var(--jte-active);
+}
+
+/* Корень — как заголовок таблицы. */
+.jte-row-root {
+  background: var(--jte-head-bg);
+  font-weight: 600;
+  border-top: 1px solid var(--jte-border);
+}
+
+.jte-row-root:hover {
+  background: var(--jte-hover);
 }
 
 .jte-cell-active {
@@ -276,31 +328,62 @@
   flex: none;
 }
 
+/* Направляющие вложенности: тонкие вертикальные линии на каждый уровень отступа. */
+.jte-indent-guides {
+  flex: none;
+  align-self: stretch;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--jte-guide) 0,
+    var(--jte-guide) 1px,
+    transparent 1px,
+    transparent 16px
+  );
+  background-position: 7px 0;
+}
+
 .jte-key-text {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .jte-type {
+  /* «Пилюля»: мягкая заливка, тёмный текст, моноширинный в нижнем регистре. */
+  display: inline-block;
+  font-family: var(--jte-mono);
   font-size: 11px;
   font-weight: 600;
-  padding: 0;
-  background: none;
-  border: none;
-  color: var(--jte-muted);
+  line-height: 16px;
+  padding: 0 7px;
+  border-radius: 10px;
+  text-transform: lowercase;
+  background: var(--jte-type-null-bg);
+  color: var(--jte-fg);
 }
 
-.jte-type-string { color: var(--jte-type-string); }
-.jte-type-number { color: var(--jte-type-number); }
-.jte-type-integer { color: var(--jte-type-integer); }
-.jte-type-boolean { color: var(--jte-type-boolean); }
-.jte-type-null { color: var(--jte-type-null); }
-.jte-type-object { color: var(--jte-type-object); }
-.jte-type-array { color: var(--jte-type-array); }
+.jte-type-string { background: var(--jte-type-string-bg); }
+.jte-type-number { background: var(--jte-type-number-bg); }
+.jte-type-integer { background: var(--jte-type-integer-bg); }
+.jte-type-boolean { background: var(--jte-type-boolean-bg); }
+.jte-type-null { background: var(--jte-type-null-bg); }
+.jte-type-object { background: var(--jte-type-object-bg); }
+.jte-type-array { background: var(--jte-type-array-bg); }
 
 .jte-value {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Числа — по правому краю ячейки, строки — обычным цветом текста. */
+.jte-value-integer,
+.jte-value-number {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.jte-value-null {
+  color: var(--jte-muted);
+  font-style: italic;
 }
 
 .jte-value-preview {
@@ -319,20 +402,21 @@
 
 .jte-toggle {
   font: inherit;
+  font-size: 13px;
   line-height: 1;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--jte-muted);
+  color: var(--jte-fg);
   cursor: pointer;
 }
 
 .jte-toggle:hover {
-  background: var(--jte-active-border);
-  color: var(--jte-fg);
+  background: var(--jte-accent);
+  color: var(--jte-on-accent);
 }
 
 .jte-cell-expand {
@@ -438,9 +522,15 @@
   margin-left: auto;
 }
 
+.jte-mode-btn {
+  opacity: 0.55;
+}
+
 .jte-mode-btn[aria-pressed="true"] {
-  background: var(--jte-active);
-  border-color: var(--jte-active-border);
+  background: var(--jte-accent);
+  border-color: var(--jte-accent);
+  color: var(--jte-on-accent);
+  opacity: 1;
 }
 
 .jte-block-table > .jte-row:hover {

@@ -13,16 +13,17 @@ export function displayKey(node: DocNode): string {
   return '(root)';
 }
 
-/** Краткое содержимое контейнера: { 3 } или [ 10 ]. */
+/** Краткое содержимое контейнера: Object · 3 или Array · 10. */
 export function previewOf(node: DocNode): string {
   const count = node.children.length;
-  return node.kind === 'array' ? `[ ${count} ]` : `{ ${count} }`;
+  return node.kind === 'array' ? `Array · ${count}` : `Object · ${count}`;
 }
 
-/** Скаляр в виде текста для ячейки и редактора. */
+/** Скаляр в виде текста для ячейки: строки — в кавычках, остальные как есть. */
 export function displayValue(value: ScalarValue): string {
   if (value === null) return 'null';
   if (value === undefined) return '';
+  if (typeof value === 'string') return `"${value}"`;
   return String(value);
 }
 

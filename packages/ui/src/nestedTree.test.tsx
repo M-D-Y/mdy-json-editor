@@ -29,7 +29,7 @@ const cellByField = (row: HTMLElement, field: string) =>
 it('expands a nested object under the array row and edits a value inside it', () => {
   const { editor } = mount();
   const row = firstRow();
-  const addressCell = Array.from(row.querySelectorAll('.jte-array-cell')).find(c => c.querySelector('.jte-value-preview')?.textContent === '{ 2 }') as HTMLElement;
+  const addressCell = Array.from(row.querySelectorAll('.jte-array-cell')).find(c => c.querySelector('.jte-value-preview')?.textContent === 'Object · 2') as HTMLElement;
   const toggle = within(addressCell).getByRole('button', { name: 'Expand' });
   fireEvent.click(toggle);
   expect(within(addressCell).getByRole('button', { name: 'Collapse' })).toBeTruthy();
@@ -56,7 +56,7 @@ it('expands a nested object under the array row and edits a value inside it', ()
 it('expands a nested array and collapses it again', () => {
   const { editor } = mount();
   const row = firstRow();
-  const tagsCell = Array.from(row.querySelectorAll('.jte-array-cell')).find(c => c.querySelector('.jte-value-preview')?.textContent === '[ 2 ]') as HTMLElement;
+  const tagsCell = Array.from(row.querySelectorAll('.jte-array-cell')).find(c => c.querySelector('.jte-value-preview')?.textContent === 'Array · 2') as HTMLElement;
   fireEvent.click(within(tagsCell).getByRole('button', { name: 'Expand' }));
   const nested = screen.getByRole('treegrid', { name: 'tags nested' });
   expect(Array.from(nested.querySelectorAll('.jte-key-text')).map(e => e.textContent)).toEqual(['[0]', '[1]']);
@@ -81,7 +81,7 @@ it('creates a missing field and its type as one history step', () => {
 it('closes the nested tree when its node disappears', () => {
   const { editor } = mount();
   const row = firstRow();
-  const addressCell = Array.from(row.querySelectorAll('.jte-array-cell')).find(c => c.querySelector('.jte-value-preview')?.textContent === '{ 2 }') as HTMLElement;
+  const addressCell = Array.from(row.querySelectorAll('.jte-array-cell')).find(c => c.querySelector('.jte-value-preview')?.textContent === 'Object · 2') as HTMLElement;
   fireEvent.click(within(addressCell).getByRole('button', { name: 'Expand' }));
   expect(screen.getByRole('treegrid', { name: 'address nested' })).toBeTruthy();
   // удаляем значение address через модель
