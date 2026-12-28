@@ -48,8 +48,11 @@ export interface ElectronApi {
   saveDiagramSvg(svg: string, suggestedName: string): Promise<SavedDocument | null>;
   reportSaveResult(ok: boolean): void;
   setDirty(value: boolean): void;
-  readSettings(): Promise<{ yamlParser: 'yaml' | 'ast' }>;
-  writeSettings(settings: { yamlParser?: 'yaml' | 'ast' }): Promise<{ yamlParser: 'yaml' | 'ast' }>;
+  readSettings(): Promise<{ yamlParser: 'yaml' | 'ast'; theme: 'light' | 'dark' | 'system' }>;
+  writeSettings(settings: {
+    yamlParser?: 'yaml' | 'ast';
+    theme?: 'light' | 'dark' | 'system';
+  }): Promise<{ yamlParser: 'yaml' | 'ast'; theme: 'light' | 'dark' | 'system' }>;
   onMenuCommand(listener: (command: string) => void): () => void;
   pathForFile(file: File): string;
 }

@@ -7,11 +7,16 @@
 
 
 :root {
+  /* Цвета окна — переменные темы: их переопределяет тёмная тема ниже. */
+  --app-fg: #1f2328;
+  --app-bg: #f6f8fa;
+  --app-panel: #ffffff;
+  --app-border: #d0d7de;
+  --app-muted: #656d76;
   color-scheme: light;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 14px;
-  color: #1f2328;
-  background: #f6f8fa;
+  color: var(--app-fg);
 }
 
 * {
@@ -33,6 +38,9 @@ body {
 .app {
   display: flex;
   flex-direction: column;
+  /* Текст окна следует теме: шапка, панели и строка состояния наследуют цвет. */
+  color: var(--app-fg);
+  background: var(--app-bg);
 }
 
 .app-head {
@@ -40,12 +48,12 @@ body {
   align-items: baseline;
   gap: 16px;
   padding: 8px 14px;
-  background: #ffffff;
-  border-bottom: 1px solid #d0d7de;
+  background: var(--app-panel);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .app-note {
-  color: #656d76;
+  color: var(--app-muted);
   font-size: 12px;
 }
 
@@ -67,8 +75,8 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #ffffff;
-  border: 1px solid #d0d7de;
+  background: var(--app-panel);
+  border: 1px solid var(--app-border);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -79,13 +87,13 @@ body {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 10px;
-  border-bottom: 1px solid #d0d7de;
+  border-bottom: 1px solid var(--app-border);
 }
 
 .panel-foot {
   padding: 4px 10px;
-  border-top: 1px solid #d0d7de;
-  color: #656d76;
+  border-top: 1px solid var(--app-border);
+  color: var(--app-muted);
   font-size: 12px;
 }
 
@@ -97,9 +105,9 @@ body {
   font: inherit;
   font-size: 13px;
   padding: 2px 10px;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--app-border);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--app-panel);
   cursor: pointer;
 }
 
@@ -147,14 +155,14 @@ body {
 .toolbar-sep {
   width: 1px;
   height: 16px;
-  background: #d0d7de;
+  background: var(--app-border);
   margin: 0 2px;
 }
 
 .app-doc {
   font-size: 13px;
   font-weight: 600;
-  color: #1f2328;
+  color: var(--app-fg);
   max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -163,9 +171,9 @@ body {
 
 .app-kind {
   font-size: 12px;
-  color: #656d76;
+  color: var(--app-muted);
   padding: 1px 8px;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--app-border);
   border-radius: 10px;
 }
 
@@ -215,7 +223,7 @@ body {
 .settings-dialog {
   width: min(520px, 92vw);
   padding: 16px;
-  background: #ffffff;
+  background: var(--app-panel);
   border-radius: 8px;
   box-shadow: 0 18px 48px rgb(15 23 42 / 28%);
 }
@@ -226,7 +234,7 @@ body {
 }
 
 .settings-group {
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--app-border);
   border-radius: 6px;
   padding: 8px 12px 12px;
   margin: 0 0 12px;
@@ -247,14 +255,14 @@ body {
 }
 
 .settings-disabled {
-  color: #656d76;
+  color: var(--app-muted);
   cursor: not-allowed;
 }
 
 .settings-note {
   margin: 8px 0 0;
   font-size: 12px;
-  color: #656d76;
+  color: var(--app-muted);
 }
 
 .settings-foot {
@@ -300,19 +308,73 @@ body {
   align-items: center;
   gap: 12px;
   padding: 3px 12px;
-  border-top: 1px solid #d0d7de;
-  background: #f6f8fa;
+  border-top: 1px solid var(--app-border);
   font-size: 12px;
-  color: #656d76;
+  color: var(--app-muted);
 }
 
 .app-status-kind {
   font-weight: 600;
-  color: #1f2328;
+  color: var(--app-fg);
 }
 
 .app-status-path {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Тёмная тема окна: те же переменные, что и у поля. */
+.app[data-jte-theme='dark'] {
+  --app-fg: #e6edf3;
+  --app-bg: #0d1117;
+  --app-panel: #161b22;
+  --app-border: #3d444d;
+  --app-muted: #9198a1;
+  color-scheme: dark;
+}
+
+/* Кнопки тулбара в тёмной теме. */
+.app[data-jte-theme='dark'] .tool {
+  background: var(--app-panel);
+  color: var(--app-fg);
+  border-color: var(--app-border);
+}
+
+.app[data-jte-theme='dark'] .tool:hover:not(:disabled) {
+  background: #1c2128;
+}
+
+.app[data-jte-theme='dark'] .tool[aria-pressed='true'] {
+  background: #1f3a5f;
+  border-color: #4493f8;
+  color: #e6edf3;
+}
+
+.app[data-jte-theme='dark'] .tool:disabled {
+  color: #6e7681;
+}
+
+.app[data-jte-theme='dark'] .format-pick select {
+  background: var(--app-panel);
+  color: var(--app-fg);
+  border-color: var(--app-border);
+}
+
+.app[data-jte-theme='dark'] .settings-dialog {
+  background: var(--app-panel);
+  color: var(--app-fg);
+  border-color: var(--app-border);
+}
+
+.app[data-jte-theme='dark'] .app-banner {
+  background: #3d2f0d;
+  color: #f0d58c;
+  border-color: #9e6a03;
+}
+
+.app[data-jte-theme='dark'] .app-drop {
+  background: rgb(13 17 23 / 85%);
+  color: var(--app-fg);
+  border-color: #4493f8;
 }

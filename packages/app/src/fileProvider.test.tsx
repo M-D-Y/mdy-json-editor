@@ -21,8 +21,8 @@ function fakeApi(overrides: Partial<ElectronApi> = {}): ElectronApi {
     saveDiagramSvg: vi.fn(async () => ({ path: 'C:\\docs\\a-diagram.svg', name: 'a-diagram.svg' })),
     reportSaveResult: vi.fn(),
     setDirty: vi.fn(),
-    readSettings: vi.fn(async () => ({ yamlParser: 'yaml' as const })),
-    writeSettings: vi.fn(async () => ({ yamlParser: 'yaml' as const })),
+    readSettings: vi.fn(async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const })),
+    writeSettings: vi.fn(async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const })),
     onMenuCommand: vi.fn(() => () => undefined),
     pathForFile: vi.fn(() => 'C:\\docs\\a.yaml'),
     ...overrides,
@@ -74,15 +74,19 @@ it('suggests a file name by format', () => {
 it('settings dialog disables the fast parser and saves the choice', () => {
   const onSave = vi.fn();
   const onClose = vi.fn();
-  render(<SettingsDialog open value="yaml" onSave={onSave} onClose={onClose} />);
+  render(<SettingsDialog open value="yaml" theme="light" onSave={onSave} onClose={onClose} />);
   const dialog = screen.getByRole('dialog', { name: 'Settings' });
-  const radios = Array.from(dialog.querySelectorAll('input[type="radio"]')) as HTMLInputElement[];
+  // Сначала группа темы, затем парсер.
+  const themeRadios = Array.from(dialog.querySelectorAll('input[name="app-theme"]')) as HTMLInputElement[];
+  expect(themeRadios.map(r => r.value)).toEqual(['light', 'dark', 'system']);
+  expect(themeRadios[0].checked).toBe(true);
+  const radios = Array.from(dialog.querySelectorAll('input[name="yaml-parser"]')) as HTMLInputElement[];
   expect(radios.map(r => r.value)).toEqual(['yaml', 'ast']);
   expect(radios[0].checked).toBe(true);
   expect(radios[1].disabled).toBe(true);
   expect(dialog.textContent).toContain('not available in this version');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  expect(onSave).toHaveBeenCalledWith('yaml');
+  expect(onSave).toHaveBeenCalledWith('yaml', 'light');
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onClose).toHaveBeenCalled();
 });

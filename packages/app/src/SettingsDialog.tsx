@@ -8,20 +8,27 @@
 import { useEffect, useState } from 'react';
 
 export type YamlParserChoice = 'yaml' | 'ast';
+/** Тема приложения. */
+export type ThemeChoice = 'light' | 'dark' | 'system';
 
 export interface SettingsDialogProps {
   open: boolean;
   value: YamlParserChoice;
-  onSave: (value: YamlParserChoice) => void;
+  theme: ThemeChoice;
+  onSave: (value: YamlParserChoice, theme: ThemeChoice) => void;
   onClose: () => void;
 }
 
-/** Диалог настроек: «YAML parser» — yaml (по умолчанию) или быстрый парсер (заблокирован). */
-export function SettingsDialog({ open, value, onSave, onClose }: SettingsDialogProps) {
+/** Диалог настроек: тема приложения и «YAML parser» (быстрый парсер заблокирован). */
+export function SettingsDialog({ open, value, theme, onSave, onClose }: SettingsDialogProps) {
   const [choice, setChoice] = useState<YamlParserChoice>(value);
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(theme);
   useEffect(() => {
-    if (open) setChoice(value);
-  }, [open, value]);
+    if (open) {
+      setChoice(value);
+      setThemeChoice(theme);
+    }
+  }, [open, value, theme]);
   if (!open) return null;
   return (
     <div
@@ -34,6 +41,29 @@ export function SettingsDialog({ open, value, onSave, onClose }: SettingsDialogP
         <h2 className="settings-title" id="settings-title">
           Settings
         </h2>
+        <fieldset className="settings-group">
+          <legend>Theme</legend>
+          {(
+            [
+              ['light', 'Light', 'light background'],
+              ['dark', 'Dark', 'dark background'],
+              ['system', 'System', 'follow the operating system'],
+            ] as const
+          ).map(([id, label, hint]) => (
+            <label className="settings-option" key={id}>
+              <input
+                type="radio"
+                name="app-theme"
+                value={id}
+                checked={themeChoice === id}
+                onChange={() => setThemeChoice(id)}
+              />
+              <span>
+                <strong>{label}</strong> — {hint}
+              </span>
+            </label>
+          ))}
+        </fieldset>
         <fieldset className="settings-group">
           <legend>YAML parser</legend>
           <label className="settings-option">
@@ -60,7 +90,7 @@ export function SettingsDialog({ open, value, onSave, onClose }: SettingsDialogP
           <button type="button" className="tool" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="tool tool-primary" onClick={() => onSave(choice)}>
+          <button type="button" className="tool tool-primary" onClick={() => onSave(choice, themeChoice)}>
             Save
           </button>
         </div>

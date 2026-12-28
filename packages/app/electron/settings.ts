@@ -11,11 +11,20 @@ import { dirname, join } from 'node:path';
 /** YAML-парсер. В MVP работает только 'yaml'; 'ast' заложен на после MVP (§4.4). */
 export type YamlParser = 'yaml' | 'ast';
 
+/** Тема приложения: светлая, тёмная или как в системе. */
+export type AppTheme = 'light' | 'dark' | 'system';
+
 export interface AppSettings {
   yamlParser: YamlParser;
+  theme: AppTheme;
 }
 
-export const DEFAULT_SETTINGS: AppSettings = { yamlParser: 'yaml' };
+export const DEFAULT_SETTINGS: AppSettings = { yamlParser: 'yaml', theme: 'light' };
+
+/** Допустимое значение темы; всё остальное приводится к светлой. */
+export function normalizeTheme(value: unknown): AppTheme {
+  return value === 'dark' || value === 'system' ? value : 'light';
+}
 
 /** Путь к файлу настроек в каталоге данных пользователя. */
 export function settingsPath(userDataDir: string): string {
@@ -27,7 +36,7 @@ export function readSettings(userDataDir: string): AppSettings {
   try {
     const raw = JSON.parse(readFileSync(settingsPath(userDataDir), 'utf8')) as Partial<AppSettings>;
     // Второй парсер не реализован: любое значение, кроме 'ast', приводится к 'yaml'.
-    return { yamlParser: raw.yamlParser === 'ast' ? 'ast' : 'yaml' };
+    return { yamlParser: raw.yamlParser === 'ast' ? 'ast' : 'yaml', theme: normalizeTheme(raw.theme) };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -38,6 +47,7 @@ export function writeSettings(userDataDir: string, settings: Partial<AppSettings
   const next: AppSettings = {
     ...readSettings(userDataDir),
     ...(settings.yamlParser ? { yamlParser: settings.yamlParser } : {}),
+    ...(settings.theme ? { theme: normalizeTheme(settings.theme) } : {}),
   };
   mkdirSync(dirname(settingsPath(userDataDir)), { recursive: true });
   writeFileSync(settingsPath(userDataDir), JSON.stringify(next, null, 2), 'utf8');
