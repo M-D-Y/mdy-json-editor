@@ -94,6 +94,35 @@ fi
 step 5 "Starting the application"
 # ELECTRON_RUN_AS_NODE must not be set, otherwise Electron runs as plain Node.
 unset ELECTRON_RUN_AS_NODE || true
+
+# Close a previously started instance: Electron keeps the old window (and the old build)
+# alive instead of opening the freshly built one. Child processes (renderer, GPU) go with it.
+# On Windows (Git Bash, WSL) pkill does not see Windows processes, so PowerShell stops them.
+# The script body is written to a temp file to avoid shell quoting issues.
+IS_WINDOWS=0
+case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;; esac
+if [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; then IS_WINDOWS=1; fi
+if [ "$IS_WINDOWS" = "1" ]; then
+  KILL_PS="$(mktemp)"
+  printf '%s\n' \
+    '$p = Get-Process -Name electron -ErrorAction SilentlyContinue' \
+    'if ($p) { $p | Stop-Process -Force; exit 0 } else { exit 1 }' > "$KILL_PS"
+  # In WSL the temp file lives on the Linux side; convert the path for Windows PowerShell.
+  PS_PATH="$KILL_PS"
+  if command -v wslpath >/dev/null 2>&1; then PS_PATH="$(wslpath -w "$KILL_PS")"; fi
+  if powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS_PATH" >/dev/null 2>&1; then
+    printf '       Closing the previous instance...\n'
+    sleep 1
+  fi
+  rm -f "$KILL_PS"
+elif pgrep -f "electron" >/dev/null 2>&1; then
+  printf '       Closing the previous instance...\n'
+  pkill -f "electron" 2>/dev/null || true
+  sleep 2
+  pkill -9 -f "electron" 2>/dev/null || true
+  sleep 1
+fi
+
 # --no-sandbox: Chromium's sandbox cannot initialise in some restricted sessions
 # (it crashes with an access violation); the app itself does not rely on it.
 "$ELECTRON" --no-sandbox "$MAIN" &
