@@ -243,7 +243,6 @@ export default function App() {
   };
 
   const kind = editor.documentKind;
-  const title = `${dirty ? '• ' : ''}${fileName ?? 'Untitled'} — MDY JSON Editor`;
 
   return (
     <div
@@ -323,18 +322,11 @@ export default function App() {
           {fileName ?? 'Untitled'}
           {dirty ? ' •' : ''}
         </span>
-        <span className="app-kind" title="Document type">
-          {editor.format.toUpperCase()} · {KIND_LABEL[kind.kind] ?? kind.kind}
-          {kind.version ? ` ${kind.version}` : ''}
-        </span>
         {provider.available && (
           <button type="button" className="tool" onClick={() => setSettingsOpen(true)} title="Settings (Ctrl+,)">
             Settings
           </button>
         )}
-        <span className="app-note" title={title}>
-          {yamlParser === 'yaml' ? 'yaml parser' : 'fast parser'}
-        </span>
       </header>
 
       {message && (
@@ -374,6 +366,16 @@ export default function App() {
           </section>
         )}
       </main>
+
+      <footer className="app-status" role="status" aria-label="Status bar">
+        <span className="app-status-kind" title="Document type">
+          {editor.format.toUpperCase()} · {KIND_LABEL[kind.kind] ?? kind.kind}
+          {kind.version ? ` ${kind.version}` : ''}
+        </span>
+        <span className="app-status-path" title={filePath ?? undefined}>
+          {filePath ?? 'Not saved yet'}
+        </span>
+      </footer>
 
       {dragging && <div className="app-drop">Drop a JSON or YAML file to open it</div>}
 
