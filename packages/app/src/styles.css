@@ -378,3 +378,13 @@ body {
   color: var(--app-fg);
   border-color: #4493f8;
 }
+
+.app-status-node {
+  margin-left: auto;
+  font-family: var(--jte-mono, ui-monospace, monospace);
+  color: var(--app-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60%;
+}

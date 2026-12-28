@@ -82,7 +82,10 @@ describe('menu', () => {
     const samples = file.find(item => item.label === 'Open sample')!.submenu as { label?: string }[];
     expect(samples.map(item => item.label)).toEqual(['test-JSON.json (test-data)', 'test-SCHEMA.json (test-data)']);
     expect(file.find(item => item.label === 'Save')!.accelerator).toBe('CmdOrCtrl+S');
-    const view = template.find(item => item.label === 'View')!.submenu as { label?: string }[];
+    const view = template.find(item => item.label === 'View')!.submenu as {
+      label?: string;
+      submenu?: { label?: string; checked?: boolean }[];
+    }[];
     expect(view.map(item => item.label).filter(Boolean)).toEqual(['Grid', 'Text', 'Split', 'Theme', 'Reload', 'Developer Tools']);
     // Тема выбирается подменю с отметкой текущего варианта.
     const themeMenu = view.find(item => item.label === 'Theme')!.submenu as { label?: string; checked?: boolean }[];
