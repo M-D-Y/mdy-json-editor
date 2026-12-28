@@ -69,16 +69,34 @@ it('finds a value, counts matches and reveals collapsed ancestors', async () => 
 });
 
 it('keeps indent guides and the node stem on one 16px grid', () => {
-  const { container } = mount('{"a": {"b": {"c": 1}}}');
+  const { container } = mount('{"a": {"b": {"c": 1}}, "leaf": 2}');
   // guides и branch — внутри одного блока без gap.
   const wrap = container.querySelector('.jte-indent-wrap') as HTMLElement;
   expect(wrap).toBeTruthy();
   expect(wrap.querySelector('.jte-indent-branch')).toBeTruthy();
-  // Стебель считается без сдвига gap: 8 (padding) + depth * 16 + 7.
+  // guides/branch и колонка стрелки лежат в одном .jte-leading без gap.
+  const leading = wrap.closest('.jte-leading') as HTMLElement;
+  expect(leading).toBeTruthy();
+  expect(leading.querySelector('.jte-toggle-inline')).toBeTruthy();
+  // Стебель раскрытого узла: 8 (padding) + depth * 16 + 8 (центр колонки стрелки).
   const stem = container.querySelector('.jte-indent-stem') as HTMLElement;
   expect(stem).toBeTruthy();
   const depth = Number(stem.closest('[role="row"]')!.getAttribute('aria-level')) - 1;
-  expect(stem.style.left).toBe(`${8 + depth * 16 + 7}px`);
+  expect(stem.style.left).toBe(`${8 + depth * 16 + 8}px`);
+  // У листьев колонка стрелки — пустой спейсер, иконки и ключи соседей выровнены.
+  const leaves = Array.from(container.querySelectorAll('[role="row"]')).filter(
+    row => !row.querySelector('.jte-toggle') && row.querySelector('.jte-key-text'),
+  );
+  expect(leaves.length).toBeGreaterThan(0);
+  expect(leaves.every(row => row.querySelector('.jte-toggle-spacer'))).toBe(true);
+  // Разделитель начинается после отступа и колонки стрелки.
+  const sep = container.querySelector('.jte-row-sep') as HTMLElement;
+  expect(sep).toBeTruthy();
+  const sepDepth = Number(sep.closest('[role="row"]')!.getAttribute('aria-level')) - 1;
+  expect(sep.style.left).toBe(`${8 + sepDepth * 16 + 16}px`);
+  // Полоса глубины — в строке (правый край окна), а не в ячейке ключа.
+  expect(container.querySelector('.jte-row .jte-depth-bar')).toBeTruthy();
+  expect(container.querySelector('[data-column="key"] .jte-depth-bar')).toBeNull();
 });
 
 it('filters rows by type, depth and path prefix with a reset banner', () => {

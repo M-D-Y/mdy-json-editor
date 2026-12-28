@@ -10,6 +10,7 @@ export { JsonFieldDialog, type JsonFieldDialogProps, type JsonFieldDialogFieldPr
 export { TreeTable, type TreeTableProps, type TreeTableHandle, type ColumnId } from './TreeTable.js';
 export { Messages, type MessagesProps } from './Messages.js';
 export { SchemaDiagram, type SchemaDiagramProps } from './SchemaDiagram.js';
+export { AppIcon } from './icons.js';
 export { useEditor } from './useEditor.js';
 export type { TextLocation, TextViewHandle } from './textView.js';
 export {

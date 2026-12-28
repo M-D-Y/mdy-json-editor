@@ -55,6 +55,11 @@ function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
+    // Иконка окна: в разработке — из build/, в собранном приложении — из resources.
+    // На Windows — ICO (рекомендация Electron для корректной иконки окна и панели задач).
+    icon: app.isPackaged
+      ? path.join(process.resourcesPath, process.platform === 'win32' ? 'icon.ico' : 'icon.png')
+      : path.join(__dirname, '../build', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

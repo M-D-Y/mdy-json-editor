@@ -69,7 +69,7 @@ const COLUMN_WIDTH: Record<ColumnId, string> = {
   key: 'minmax(200px, 320px)',
   type: '96px',
   value: 'minmax(180px, 2fr)',
-  actions: '96px',
+  actions: '128px',
   required: '64px',
   format: '110px',
   enum: 'minmax(140px, 1fr)',
@@ -720,48 +720,46 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       const hasChildren = node.children.length > 0;
       return (
         <div className={classes} data-column="key" onDoubleClick={edit}>
-          {/* Цветовая полоса глубины: помогает различать уровни вложенности. */}
-          {node.depth > 0 && (
-            <span className={`jte-depth-bar jte-depth-${node.depth % 6}`} aria-hidden="true" />
-          )}
-          {node.depth > 0 ? (
-            // guides и branch — один flex-блок без gap: иначе branch съезжает на 4px.
-            <span className="jte-indent-wrap" style={{ width: node.depth * 16 }} aria-hidden="true">
-              {/* Вертикали предков: у последнего ребёнка последняя обрывается уголком. */}
-              {node.depth > 1 && (
-                <span className="jte-indent-guides" style={{ width: (node.depth - 1) * 16 }} aria-hidden="true" />
-              )}
-              <span
-                className={`jte-indent-branch${isLastChild ? ' jte-indent-branch-last' : ''}`}
-                aria-hidden="true"
-              />
-            </span>
-          ) : (
-            <span className="jte-indent" style={{ width: 0 }} />
-          )}
-          {/* Стебель узла: вертикаль на месте линии родителя, на всю высоту строки. */}
-          {hasChildren && (
+          {/* Линия вниз от стрелки раскрытого узла; продолжается у детей. */}
+          {hasChildren && node.expanded && (
             <span
               className="jte-indent-stem"
-              // 8px — padding-left ячейки, 7px — линия внутри ветки; та же сетка, что у guides.
-              style={{ left: 8 + node.depth * 16 + 7 }}
+              // 8px — padding-left ячейки, 8px — центр 16px-колонки стрелки.
+              style={{ left: 8 + node.depth * 16 + 8 }}
               aria-hidden="true"
             />
           )}
-          {hasChildren && (
-            // Стрелка раскрытия стоит у самого ключа: видно, что узел раскрывается.
-            <button
-              type="button"
-              className="jte-toggle jte-toggle-inline"
-              aria-label={node.expanded ? 'Collapse' : 'Expand'}
-              aria-expanded={node.expanded}
-              tabIndex={-1}
-              onMouseDown={event => event.stopPropagation()}
-              onClick={event => onToggleClick(event, node)}
-            >
-              {node.expanded ? '▾' : '▸'}
-            </button>
-          )}
+          <span className="jte-leading">
+            {node.depth > 0 && (
+              // guides и branch — один flex-блок без gap: все линии на сетке шагом 16px.
+              <span className="jte-indent-wrap" style={{ width: node.depth * 16 }} aria-hidden="true">
+                {node.depth > 1 && (
+                  <span className="jte-indent-guides" style={{ width: (node.depth - 1) * 16 }} aria-hidden="true" />
+                )}
+                <span
+                  className={`jte-indent-branch${isLastChild ? ' jte-indent-branch-last' : ''}`}
+                  aria-hidden="true"
+                />
+              </span>
+            )}
+            {hasChildren ? (
+              // Стрелка — в своей 16px-колонке; её центр совпадает с линией уровня.
+              <button
+                type="button"
+                className="jte-toggle jte-toggle-inline"
+                aria-label={node.expanded ? 'Collapse' : 'Expand'}
+                aria-expanded={node.expanded}
+                tabIndex={-1}
+                onMouseDown={event => event.stopPropagation()}
+                onClick={event => onToggleClick(event, node)}
+              >
+                {node.expanded ? '▾' : '▸'}
+              </button>
+            ) : (
+              // У листьев та же колонка пустая — иконки и ключи соседей выровнены.
+              <span className="jte-toggle-inline jte-toggle-spacer" aria-hidden="true" />
+            )}
+          </span>
           <span className={`jte-type-icon jte-type-icon-${node.valueType}`} aria-hidden="true">
             {typeIcon(node)}
           </span>
@@ -954,6 +952,12 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   {renderCell(node, column)}
                 </div>
               ))}
+              {/* Цветовая полоса глубины — у самого правого края окна. */}
+              {node.depth > 0 && (
+                <span className={`jte-depth-bar jte-depth-${node.depth % 6}`} aria-hidden="true" />
+              )}
+              {/* Горизонтальный разделитель начинается после отступа и колонки стрелки. */}
+              <span className="jte-row-sep" style={{ left: 8 + node.depth * 16 + 16 }} aria-hidden="true" />
               </div>
               {asTable && node.expanded && (
                 <ArrayTable

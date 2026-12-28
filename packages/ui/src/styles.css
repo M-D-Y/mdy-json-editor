@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2026 Muratov Dmitry
  * SPDX-License-Identifier: Apache-2.0
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -56,10 +56,10 @@
   --jte-syntax-punctuation: #57606a;
   /* Полоса глубины: шесть приглушённых цветов по depth % 6. */
   --jte-depth-0: #0550ae;
-  --jte-depth-1: #6639ba;
+  --jte-depth-1: #7d4e00;
   --jte-depth-2: #116329;
-  --jte-depth-3: #7d4e00;
-  --jte-depth-4: #a40e26;
+  --jte-depth-3: #a40e26;
+  --jte-depth-4: #6639ba;
   --jte-depth-5: #424a53;
   /* Подсветка пути выбранного узла. */
   --jte-on-path-bg: #eef4fb;
@@ -132,10 +132,10 @@
   --jte-syntax-punctuation: #a5b1bd;
   /* Полоса глубины для тёмной темы. */
   --jte-depth-0: #79c0ff;
-  --jte-depth-1: #d2a8ff;
+  --jte-depth-1: #ffd166;
   --jte-depth-2: #7ee787;
-  --jte-depth-3: #ffd166;
-  --jte-depth-4: #ff8a80;
+  --jte-depth-3: #ff8a80;
+  --jte-depth-4: #d2a8ff;
   --jte-depth-5: #a5b1bd;
   --jte-on-path-bg: #142133;
   --jte-on-path-guide: #79c0ff;
@@ -201,10 +201,10 @@
     --jte-syntax-punctuation: #a5b1bd;
     /* Полоса глубины для системной тёмной темы. */
     --jte-depth-0: #79c0ff;
-    --jte-depth-1: #d2a8ff;
+    --jte-depth-1: #ffd166;
     --jte-depth-2: #7ee787;
-    --jte-depth-3: #ffd166;
-    --jte-depth-4: #ff8a80;
+    --jte-depth-3: #ff8a80;
+    --jte-depth-4: #d2a8ff;
     --jte-depth-5: #a5b1bd;
     --jte-on-path-bg: #142133;
     --jte-on-path-guide: #79c0ff;
@@ -387,26 +387,25 @@
 }
 
 .jte-row {
-  /* Жёсткая привязка строки: тонкая горизонтальная линия; зебра остаётся мягким акцентом. */
-  border-bottom: 1px solid var(--jte-row-line);
+  /* Горизонтальный разделитель рисует .jte-row-sep от границы уровня, не пересекая отступы. */
+  position: relative;
   font-family: var(--jte-mono);
   line-height: 1.5;
 }
 
-/* Строки-контейнеры (object/array) группируют блок: границы чуть заметнее. */
-.jte-row-container {
-  border-top: 1px solid var(--jte-row-line-strong);
-  border-bottom: 1px solid var(--jte-row-line-strong);
+/* Единый разделитель всех строк: начинается после отступа и колонки стрелки. */
+.jte-row-sep {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--jte-row-line);
+  pointer-events: none;
 }
 
 /* Вложенные строки — очень лёгкий оттенок фона, блок читается как единое целое. */
 .jte-row-nested {
   background: var(--jte-nested-bg);
-}
-
-/* Между блоками верхнего уровня — небольшой отступ. */
-.jte-row-top {
-  margin-top: 4px;
 }
 
 /* Зебра: очень низкий контраст, активная строка и hover важнее. */
@@ -452,6 +451,17 @@
   flex: none;
 }
 
+/*
+ * Левая часть строки: отступ (guides + branch) и колонка стрелки 16px.
+ * Внутри нет gap, поэтому центр колонки стрелки совпадает с линией уровня.
+ */
+.jte-leading {
+  flex: none;
+  display: flex;
+  align-self: stretch;
+  gap: 0;
+}
+
 /* Направляющие вложенности: тонкие вертикальные линии на каждый уровень отступа. */
 /* guides и branch идут одним блоком без gap, чтобы все линии были на сетке 16px. */
 .jte-indent-wrap {
@@ -471,14 +481,15 @@
     transparent 1px,
     transparent 16px
   );
-  background-position: 7px 0;
+  /* Линия — центр 16px-колонки стрелки: 8px внутри уровня. */
+  background-position: 8px 0;
   /* Линии идут до конца блока строки, а не обрываются по высоте текста. */
   min-height: 100%;
 }
 
 /*
  * Ветка последнего уровня: вертикаль родителя и горизонтальный отвод к узлу.
- * Горизонталь начинается на x вертикали (7px) и доходит до шеврона (16px),
+ * Горизонталь начинается на x вертикали (8px) и доходит до колонки стрелки (16px),
  * поэтому линии соединяются в уголок └.
  */
 .jte-indent-branch {
@@ -486,7 +497,7 @@
   align-self: stretch;
   width: 16px;
   background-image: linear-gradient(to right, var(--jte-guide) 0, var(--jte-guide) 1px, transparent 1px);
-  background-position: 7px 0;
+  background-position: 8px 0;
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
@@ -495,34 +506,39 @@
 .jte-indent-branch-last {
   background-image:
     linear-gradient(to right, var(--jte-guide) 0, var(--jte-guide) 1px, transparent 1px),
-    linear-gradient(to right, transparent 7px, var(--jte-guide) 7px, var(--jte-guide) 16px, transparent 16px);
-  background-position: 7px 0, 0 0;
+    linear-gradient(to right, transparent 8px, var(--jte-guide) 8px, var(--jte-guide) 16px, transparent 16px);
+  background-position: 8px 0, 0 0;
   background-size: 100% 50%, 100% 1px;
   background-repeat: no-repeat, no-repeat;
   background-position-y: 0, 50%;
 }
 
 /*
- * Стебель узла: вертикаль на месте линии родителя. Идёт на всю высоту строки,
- * поэтому линии соседних строк состыковываются без разрывов.
+ * Стебель узла: линия вниз от стрелки раскрытого узла. Начинается от центра стрелки
+ * и идёт до конца строки; у детей её продолжают их branch/guides.
  */
 .jte-indent-stem {
   /* Не участвует в потоке: иначе сдвигал бы ветку детей на свою ширину. */
   position: absolute;
-  top: 0;
+  top: 50%;
   bottom: 0;
   width: 1px;
   background: var(--jte-guide);
 }
 
-/* Полоса глубины: 3px у левого края ключа, цвет зависит от уровня (depth % 6). */
+/* Полоса глубины: 3px у самого правого края окна (строки), цвет зависит от уровня. */
 .jte-depth-bar {
   position: absolute;
-  /* Полоса глубины — у правого края колонки Key, рядом с ключом. */
   right: 0;
   top: 0;
   bottom: 0;
-  width: 3px;
+  width: 6px;
+  pointer-events: none;
+}
+
+/* Кнопки List/Table не заходят на полосу глубины у правого края окна. */
+.jte-cell-actions {
+  padding-right: 14px;
 }
 
 .jte-depth-0 { background: var(--jte-depth-0); }
@@ -561,15 +577,24 @@
 }
 
 /* Стрелка раскрытия в колонке Key — компактная, стоит перед иконкой типа. */
-.jte-toggle-inline {
+/* Стрелка в колонке Key должна перекрывать размеры базовой кнопки .jte-toggle. */
+.jte-toggle-inline,
+.jte-toggle.jte-toggle-inline {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
   width: 16px;
   height: 16px;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1;
   border-radius: 3px;
-  /* Шеврон стоит правее линии-стебля, чтобы она не пересекала стрелку. */
-  margin-left: 4px;
+}
+
+/* У листьев колонка стрелки пустая — резервирует место, чтобы ключи соседей выровнялись. */
+.jte-toggle-spacer {
+  pointer-events: none;
 }
 
 .jte-type {
@@ -689,6 +714,8 @@
 .jte-cell-expand {
   justify-content: center;
   padding: 0;
+  /* Пустая колонка раскрытия не рисует лишнюю сквозную линию слева. */
+  border-right: none;
 }
 
 .jte-empty {
@@ -1109,6 +1136,9 @@
 
 .jte-trigger-dots {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 24px;
   height: 24px;
   padding: 0;

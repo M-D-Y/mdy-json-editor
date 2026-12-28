@@ -49,10 +49,10 @@
   --jte-syntax-punctuation: #57606a;
   /* Полоса глубины и подсветка пути в светлой теме. */
   --jte-depth-0: #0550ae;
-  --jte-depth-1: #6639ba;
+  --jte-depth-1: #7d4e00;
   --jte-depth-2: #116329;
-  --jte-depth-3: #7d4e00;
-  --jte-depth-4: #a40e26;
+  --jte-depth-3: #a40e26;
+  --jte-depth-4: #6639ba;
   --jte-depth-5: #424a53;
   --jte-on-path-bg: #eef4fb;
   --jte-on-path-guide: #0969da;

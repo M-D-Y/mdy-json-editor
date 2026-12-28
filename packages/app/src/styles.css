@@ -124,6 +124,30 @@ body {
   min-height: 0;
 }
 
+/*
+ * Таблица заполняет всю высоту поля, а прокручивается .jte-scroll.
+ * Без этого при maxHeight="none" .jte-scroll растягивается на весь контент,
+ * .jte-table обрезает его (overflow: hidden), и низ документа недоступен.
+ */
+.app-field .jte-table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-field .jte-tree {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-field .jte-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
 .text-panel {
   min-height: 0;
 }
