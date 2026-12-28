@@ -288,6 +288,9 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const resizeCleanupRef = useRef<(() => void) | null>(null);
   const [density, setDensity] = useState<Density>('comfortable');
   const [storageReady, setStorageReady] = useState(false);
+  // Последние сохранённые значения: настройки пишутся только при реальном изменении.
+  const savedWidthsRef = useRef('{}');
+  const savedDensityRef = useRef<Density>('comfortable');
   const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
   const compact = density === 'compact';
   const rowHeight = compact ? COMPACT_ROW_HEIGHT : ROW_HEIGHT;
@@ -529,8 +532,10 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         .then(settings => {
           if (cancelled) return;
           const storedWidths = normalizeColumnWidths(settings?.columnWidths);
-          if (Object.keys(storedWidths).length > 0) setColumnWidths(storedWidths);
+          savedWidthsRef.current = JSON.stringify(storedWidths);
           const storedDensity = normalizeDensity(settings?.density);
+          savedDensityRef.current = storedDensity ?? 'comfortable';
+          if (Object.keys(storedWidths).length > 0) setColumnWidths(storedWidths);
           if (storedDensity) setDensity(storedDensity);
           setStorageReady(true);
         })
@@ -542,8 +547,10 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       };
     }
     const storedWidths = readStoredColumnWidths();
+    savedWidthsRef.current = JSON.stringify(storedWidths);
     if (Object.keys(storedWidths).length > 0) setColumnWidths(storedWidths);
     const storedDensity = readStoredDensity();
+    savedDensityRef.current = storedDensity;
     if (storedDensity !== 'comfortable') setDensity(storedDensity);
     setStorageReady(true);
     return undefined;
@@ -551,12 +558,17 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   // Ширины колонок и плотность запоминаются между сессиями (Electron — настройки, веб — localStorage).
   useEffect(() => {
     if (!storageReady) return;
+    const serialized = JSON.stringify(columnWidths);
+    if (serialized === savedWidthsRef.current) return;
+    savedWidthsRef.current = serialized;
     const api = electronSettingsApi();
     if (api) void api.writeSettings({ columnWidths }).catch(() => undefined);
     else storeColumnWidths(columnWidths);
   }, [columnWidths, storageReady]);
   useEffect(() => {
     if (!storageReady) return;
+    if (density === savedDensityRef.current) return;
+    savedDensityRef.current = density;
     const api = electronSettingsApi();
     if (api) void api.writeSettings({ density }).catch(() => undefined);
     else storeDensity(density);
