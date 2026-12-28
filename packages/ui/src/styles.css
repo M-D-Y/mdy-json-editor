@@ -1007,3 +1007,216 @@
   background: var(--jte-bg);
   padding: 6px;
 }
+
+/* ─── Диаграмма схемы (пакет add-schema-view) ─────────────────────────────── */
+
+.jte-schema-diagram {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  overflow: hidden;
+}
+
+.jte-schema-empty {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--jte-muted);
+  font-size: 13px;
+}
+
+.jte-schema-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+}
+
+.jte-schema-zoom,
+.jte-schema-hits {
+  font-size: 11px;
+  color: var(--jte-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.jte-schema-search {
+  margin-left: auto;
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 6px;
+  border: 1px solid var(--jte-border);
+  border-radius: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+}
+
+.jte-schema-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.jte-schema-canvas {
+  flex: 1;
+  min-width: 0;
+  cursor: grab;
+  background-image: radial-gradient(var(--jte-guide) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.jte-schema-canvas:active {
+  cursor: grabbing;
+}
+
+.jte-schema-group rect {
+  fill: var(--jte-nested-bg);
+  stroke: var(--jte-guide);
+  stroke-width: 1;
+}
+
+.jte-schema-group-label {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  fill: var(--jte-muted);
+  font-weight: 600;
+}
+
+.jte-schema-collapse {
+  cursor: pointer;
+}
+
+.jte-schema-collapse rect {
+  fill: var(--jte-head-bg);
+  stroke: var(--jte-border);
+}
+
+.jte-schema-collapse text {
+  font-size: 12px;
+  fill: var(--jte-fg);
+  pointer-events: none;
+}
+
+.jte-schema-node {
+  cursor: pointer;
+}
+
+.jte-schema-node rect {
+  fill: var(--jte-bg);
+  stroke: var(--jte-border);
+  stroke-width: 1;
+}
+
+.jte-schema-node-object rect { stroke: var(--jte-type-object-border); }
+.jte-schema-node-array rect { stroke: var(--jte-type-array-border); }
+.jte-schema-node-scalar rect { stroke: var(--jte-type-string-border); }
+
+.jte-schema-node-ref rect {
+  stroke: var(--jte-accent);
+  stroke-dasharray: 4 3;
+}
+
+.jte-schema-node-header rect {
+  fill: var(--jte-head-bg);
+}
+
+.jte-schema-selected rect {
+  stroke: var(--jte-accent);
+  stroke-width: 2;
+}
+
+.jte-schema-dim {
+  opacity: 0.35;
+}
+
+.jte-schema-name {
+  font-family: var(--jte-mono);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--jte-fg);
+}
+
+.jte-schema-type {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  fill: var(--jte-muted);
+}
+
+.jte-schema-line {
+  font-family: var(--jte-mono);
+  font-size: 10px;
+  fill: var(--jte-type-icon);
+}
+
+.jte-schema-edge {
+  fill: none;
+  stroke: var(--jte-guide);
+  stroke-width: 1.5;
+}
+
+.jte-schema-edge-ref {
+  stroke: var(--jte-accent);
+  stroke-dasharray: 4 3;
+}
+
+.jte-schema-props {
+  flex: none;
+  width: 260px;
+  padding: 10px 12px;
+  border-left: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+  overflow: auto;
+  font-size: 12px;
+}
+
+.jte-schema-props h3 {
+  margin: 0 0 8px;
+  font-family: var(--jte-mono);
+  font-size: 13px;
+}
+
+.jte-schema-props dl {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 4px 8px;
+  margin: 0 0 10px;
+}
+
+.jte-schema-props dt {
+  color: var(--jte-muted);
+}
+
+.jte-schema-props dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-path {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+}
+
+/* Карточки диаграммы: крупнее и читаемее. */
+.jte-schema-name {
+  font-size: 13px;
+}
+
+.jte-schema-type {
+  font-size: 11.5px;
+}
+
+.jte-schema-line {
+  font-size: 10.5px;
+}
+
+/* Рамка группы — отдельный слой под карточками. */
+.jte-schema-group-frame {
+  fill: var(--jte-nested-bg);
+  stroke: var(--jte-guide);
+  stroke-width: 1;
+}

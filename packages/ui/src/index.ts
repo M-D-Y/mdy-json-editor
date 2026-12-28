@@ -9,6 +9,7 @@ export { JsonFieldTrigger, type JsonFieldTriggerProps, type JsonFieldTriggerHand
 export { JsonFieldDialog, type JsonFieldDialogProps, type JsonFieldDialogFieldProps } from './JsonFieldDialog.js';
 export { TreeTable, type TreeTableProps, type TreeTableHandle, type ColumnId } from './TreeTable.js';
 export { Messages, type MessagesProps } from './Messages.js';
+export { SchemaDiagram, type SchemaDiagramProps } from './SchemaDiagram.js';
 export { useEditor } from './useEditor.js';
 export type { TextLocation, TextViewHandle } from './textView.js';
 export {

@@ -5,8 +5,8 @@
 
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { createEditor, detectFormat, type DocFormat } from '@mdy-json-editor/core';
-import { JsonField, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
+import { createEditor, detectFormat, type DocFormat, type DocNode } from '@mdy-json-editor/core';
+import { JsonField, SchemaDiagram, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
 import { createFileProvider, suggestedName } from './fileProvider';
 import { SettingsDialog, type YamlParserChoice } from './SettingsDialog';
 
@@ -21,7 +21,7 @@ const SAMPLE = `{
   "address": { "city": "Berlin", "zip": "10115" }
 }`;
 
-type View = 'grid' | 'text' | 'split';
+type View = 'grid' | 'text' | 'split' | 'diagram';
 
 const KIND_LABEL: Record<string, string> = {
   empty: 'empty',
@@ -29,6 +29,16 @@ const KIND_LABEL: Record<string, string> = {
   'json-schema': 'JSON Schema',
   openapi: 'OpenAPI',
 };
+
+/** Узел документа по пути схемы: ключи объекта и индексы массива. */
+function nodeAtPath(editor: ReturnType<typeof createEditor>, path: (string | number)[]) {
+  let node: DocNode | undefined = editor.getRows()[0];
+  for (const segment of path) {
+    if (!node) return null;
+    node = node.children.find(child => (typeof segment === 'number' ? child.index === segment : child.key === segment));
+  }
+  return node ?? null;
+}
 
 export default function App() {
   const [provider] = useState(() => createFileProvider());
@@ -203,6 +213,14 @@ export default function App() {
     await window.electronAPI?.writeSettings({ yamlParser: value });
   };
 
+  /** Сохранение диаграммы схемы в SVG через диалог сохранения. */
+  const exportSvg = async (svg: string) => {
+    if (!provider.available) return;
+    const base = (fileName ?? 'schema').replace(/\.[^.]+$/, '');
+    const saved = await window.electronAPI?.saveDiagramSvg(svg, `${base}-diagram.svg`);
+    if (saved) setMessage(`Diagram saved to ${saved.path}`);
+  };
+
   const kind = editor.documentKind;
   const title = `${dirty ? '• ' : ''}${fileName ?? 'Untitled'} — MDY JSON Editor`;
 
@@ -247,11 +265,24 @@ export default function App() {
           </span>
         )}
         <span className="view-switch" role="group" aria-label="View mode">
-          {(['grid', 'text', 'split'] as View[]).map(mode => (
-            <button key={mode} type="button" className="tool" aria-pressed={view === mode} onClick={() => setView(mode)}>
-              {mode === 'grid' ? 'Grid' : mode === 'text' ? 'Text' : 'Split'}
-            </button>
-          ))}
+          {(['grid', 'text', 'split', 'diagram'] as View[]).map(mode => {
+            // Диаграмма доступна только для схем: у обычных данных её нет.
+            const isSchema = kind.kind === 'json-schema' || kind.kind === 'openapi';
+            const disabled = mode === 'diagram' && !isSchema;
+            return (
+              <button
+                key={mode}
+                type="button"
+                className="tool"
+                aria-pressed={view === mode}
+                disabled={disabled}
+                title={disabled ? 'The diagram is available for JSON Schema and OpenAPI documents' : undefined}
+                onClick={() => setView(mode)}
+              >
+                {mode === 'grid' ? 'Grid' : mode === 'text' ? 'Text' : mode === 'split' ? 'Split' : 'Diagram'}
+              </button>
+            );
+          })}
         </span>
         <label className="format-pick">
           Format{' '}
@@ -295,12 +326,26 @@ export default function App() {
       )}
 
       <main className={`app-main app-main-${view}`}>
-        {view !== 'text' && (
+        {view !== 'text' && view !== 'diagram' && (
           <section className="panel grid-panel" aria-label="Table view">
             <JsonField editor={editor} maxHeight="none" label="Document" className="app-field" onShowText={showText} />
           </section>
         )}
-        {view !== 'grid' && (
+        {view === 'diagram' && (
+          <section className="panel diagram-panel" aria-label="Schema diagram">
+            <SchemaDiagram
+              editor={editor}
+              height="100%"
+              onShowText={path => {
+                // Переход к месту схемы: показываем фрагмент узла в тексте.
+                const target = nodeAtPath(editor, path);
+                if (target) showText({ offset: target.range.start, length: target.range.nodeEnd - target.range.start });
+              }}
+              onExportSvg={svg => void exportSvg(svg)}
+            />
+          </section>
+        )}
+        {view !== 'grid' && view !== 'diagram' && (
           <section className="panel text-panel" aria-label="Text view">
             <Suspense fallback={<div className="panel-foot">Loading the text editor…</div>}>
               <CodeEditor editor={editor} ref={textRef} className="app-code" />

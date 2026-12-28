@@ -17,6 +17,8 @@ const api = {
   /** Диалог «Сохранить как»; null — отмена. */
   saveFileAs: (text: string, suggestedName: string, format: 'json' | 'yaml') =>
     ipcRenderer.invoke('file:saveAs', text, suggestedName, format),
+  /** Сохранение диаграммы схемы в SVG; null — отмена. */
+  saveDiagramSvg: (svg: string, suggestedName: string) => ipcRenderer.invoke('diagram:saveSvg', svg, suggestedName),
   /** Результат сохранения для запроса при закрытии окна. */
   reportSaveResult: (ok: boolean) => ipcRenderer.send('file:save-result', ok),
   /** Признак несохранённых изменений — для заголовка и запроса при закрытии. */

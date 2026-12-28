@@ -268,3 +268,28 @@ body {
   border-color: #0969da;
   color: #ffffff;
 }
+
+/* Вид «Диаграмма»: одна колонка на всю высоту. */
+.app-main-diagram {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diagram-panel {
+  min-height: 0;
+}
+
+.diagram-panel .jte-schema-diagram {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Панель диаграммы занимает всю высоту области. */
+.app-main-diagram > .panel {
+  align-self: stretch;
+  height: 100%;
+}
+
+/* Строка сетки тоже должна растягиваться на всю высоту. */
+.app-main-diagram {
+  grid-template-rows: minmax(0, 1fr);
+}
