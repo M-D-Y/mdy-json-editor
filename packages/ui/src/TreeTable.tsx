@@ -289,6 +289,10 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const [density, setDensity] = useState<Density>('comfortable');
   const [storageReady, setStorageReady] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
+  const compact = density === 'compact';
+  const rowHeight = compact ? COMPACT_ROW_HEIGHT : ROW_HEIGHT;
+  const rowHeightRef = useRef(rowHeight);
+  rowHeightRef.current = rowHeight;
   const controllers = useRef(new Map<string, ArrayTableHandle>());
   const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
   const observer = useRef<ResizeObserver | null>(null);
@@ -478,27 +482,38 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   };
 
   // Высота блока строки измеряется: блок с таблицей массива выше одной строки.
+  // Обычные строки имеют высоту rowHeight и в карте не хранятся — иначе при прокрутке
+  // карта росла бы на тысячи записей, а каждая новая строка копировала бы её целиком.
   const observeBlock = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return;
+    if (!el) return undefined;
     if (!observer.current) {
       observer.current = new ResizeObserver(entries => {
         setHeights(prev => {
-          const next = new Map(prev);
-          let changed = false;
+          let next: Map<string, number> | null = null;
           for (const entry of entries) {
             const id = (entry.target as HTMLElement).dataset.rowId;
             const box = entry.borderBoxSize?.[0];
             const h = box ? box.blockSize : (entry.target as HTMLElement).getBoundingClientRect().height;
-            if (id && h > 0 && next.get(id) !== h) {
+            if (!id || h <= 0) continue;
+            const baseRow = Math.abs(h - rowHeightRef.current) < 0.5;
+            const current = (next ?? prev).get(id);
+            if (baseRow) {
+              if (current !== undefined) {
+                if (!next) next = new Map(prev);
+                next.delete(id);
+              }
+            } else if (current === undefined || Math.abs(current - h) > 0.5) {
+              if (!next) next = new Map(prev);
               next.set(id, h);
-              changed = true;
             }
           }
-          return changed ? next : prev;
+          return next ?? prev;
         });
       });
     }
     observer.current.observe(el);
+    // React 19: при размонтировании блока снимаем наблюдение, чтобы не копить отсоединённые узлы.
+    return () => observer.current?.unobserve(el);
   }, []);
   useEffect(() => () => observer.current?.disconnect(), []);
 
@@ -567,14 +582,12 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const activeRef = useRef<ActiveCell | null>(null);
   activeRef.current = active;
 
-  const compact = density === 'compact';
-  const rowHeight = compact ? COMPACT_ROW_HEIGHT : ROW_HEIGHT;
-
   const virtualizer = useVirtualizer({
     count: displayRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: index => heights.get(displayRows[index]?.id) ?? rowHeight,
-    overscan: 12,
+    // Небольшой запас строк за пределами окна: меньше строк перерисовывается при прокрутке.
+    overscan: 6,
   });
   useEffect(() => {
     virtualizer.measure();
