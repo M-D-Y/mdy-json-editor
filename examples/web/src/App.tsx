@@ -6,7 +6,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { createEditor } from '@mdy-json-editor/core';
-import { JsonField, JsonFieldDialog, JsonFieldTrigger } from '@mdy-json-editor/ui';
+import { JsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
 import { configYaml, petstoreJson, petstoreYaml, usersJson } from './data/documents';
 
 const SAMPLES = [
@@ -27,6 +27,8 @@ export default function App() {
   const [controlledText, setControlledText] = useState<string>(sample.text);
   // Неуправляемое поле: модель создаётся один раз, текст живёт в ней.
   const [model] = useState(() => createEditor({ text: sample.text }));
+  // Схема для диаграммы: отдельная модель, чтобы не зависеть от выбранного примера.
+  const [schemaModel] = useState(() => createEditor({ text: petstoreJson }));
   const [readOnly, setReadOnly] = useState(false);
   const [theme, setTheme] = useState<ThemeName>('light');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -137,6 +139,15 @@ export default function App() {
             <code>createEditor()</code> + <code>&lt;JsonField editor=&#123;editor&#125; /&gt;</code> — expansion and history live in the model.
           </p>
           <JsonField editor={model} format="auto" label="Document" readOnly={readOnly} maxHeight={420} />
+        </section>
+
+        <section className="panel">
+          <h2 className="panel-title">Schema diagram</h2>
+          <p className="panel-note">
+            <code>&lt;SchemaDiagram editor=&#123;editor&#125; /&gt;</code> — the same diagram as in the desktop app, embedded in a
+            plain page: cards, groups, pan/zoom and SVG export.
+          </p>
+          <SchemaDiagram editor={schemaModel} height="420px" />
         </section>
       </main>
 
