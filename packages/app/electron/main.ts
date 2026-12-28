@@ -6,6 +6,7 @@
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { extensionFor, FILE_FILTERS, formatFromPath, readDocument, writeDocument, type DocFormat } from './files';
 import { buildMenuTemplate, type MenuCommand } from './menu';
 import { readSettings, writeSettings, type AppSettings } from './settings';
@@ -138,6 +139,27 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('file:save', async (_event, filePath: string, text: string) => writeDocument(filePath, text));
+
+  // Эталонные документы из test-data: открываются из меню File → Open sample.
+  ipcMain.handle('file:sample', async (_event, name: string) => {
+    const safe = name === 'test-JSON.json' || name === 'test-SCHEMA.json' ? name : null;
+    if (!safe) return null;
+    // В разработке test-data лежит в корне репозитория (от packages/app/dist-electron — три уровня вверх),
+    // в собранном приложении — рядом с ресурсами.
+    const candidates = [
+      path.join(app.getAppPath(), '..', '..', '..', 'test-data', safe),
+      path.join(app.getAppPath(), '..', '..', 'test-data', safe),
+      path.join(app.getAppPath(), 'test-data', safe),
+      path.join(process.resourcesPath ?? '', 'test-data', safe),
+    ];
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) {
+        const doc = await readDocument(candidate);
+        return { ...doc, format: formatFromPath(doc.path) };
+      }
+    }
+    return null;
+  });
 
   ipcMain.handle('file:saveAs', async (_event, text: string, suggestedName: string, format: DocFormat) => {
     if (!mainWindow) return null;

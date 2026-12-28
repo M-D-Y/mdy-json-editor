@@ -14,7 +14,7 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import { JsonFieldTrigger } from '@mdy-json-editor/ui';
 import { JsonInputDialog, JsonTextField } from '@mdy-json-editor/mui';
-import { configYaml, petstoreYaml } from './data/documents';
+import { petstoreYaml, testJson, testSchema } from './data/documents';
 
 interface MuiPageProps {
   mode: 'light' | 'dark';
@@ -23,8 +23,9 @@ interface MuiPageProps {
 
 /** Пример в MUI-приложении: поле как TextField, диалог в теме приложения, поле в Drawer. */
 export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
-  const [config, setConfig] = useState(configYaml);
-  const [schema, setSchema] = useState(petstoreYaml);
+  // Эталонные документы из test-data — те же, что используются в тестах.
+  const [config, setConfig] = useState(testJson);
+  const [schema, setSchema] = useState(testSchema);
   const [readOnly, setReadOnly] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [drawerOpen, setDrawerOpen] = useState(false);

@@ -75,3 +75,32 @@ it('switches to the text view and requests reveal when a message is selected', a
   expect(ref.current!.reveal).toHaveBeenCalledTimes(1);
   expect(ref.current!.reveal).toHaveBeenCalledWith(editor.diagnostics[0].offset, editor.diagnostics[0].length);
 });
+
+it('colors the JSON syntax from theme variables in every theme', async () => {
+  // Подсветка берёт цвета из переменных темы, а не из зашитых констант.
+  const source = await import('node:fs').then(fs => fs.readFileSync('src/text/CodeEditor.tsx', 'utf8'));
+  expect(source).toContain('var(--jte-syntax-key)');
+  expect(source).toContain('var(--jte-syntax-string)');
+  expect(source).toContain('var(--jte-syntax-number)');
+  expect(source).toContain('var(--jte-syntax-literal)');
+  expect(source).toContain('var(--jte-syntax-comment)');
+  // Жёстких hex-цветов в стиле подсветки не осталось.
+  const highlightBlock = source.slice(source.indexOf('HighlightStyle.define'), source.indexOf('const theme'));
+  expect(highlightBlock).not.toMatch(/#[0-9a-fA-F]{6}/);
+});
+
+it('defines syntax colors for light, dark and preset themes', async () => {
+  const fs = await import('node:fs');
+  const read = (path: string) => fs.readFileSync(path, 'utf8');
+  const tokens = ['key', 'string', 'number', 'literal', 'comment', 'punctuation'];
+  const base = read('src/styles.css');
+  const light = read('src/styles/light.css');
+  const dark = read('src/styles/dark.css');
+  for (const token of tokens) {
+    expect(base).toContain(`--jte-syntax-${token}:`);
+    expect(light).toContain(`--jte-syntax-${token}:`);
+    expect(dark).toContain(`--jte-syntax-${token}:`);
+  }
+  // Светлая и тёмная темы дают разные цвета.
+  expect(light).not.toBe(dark);
+});

@@ -47,6 +47,13 @@
   --jte-type-boolean: #812bab;
   --jte-type-null: #6a707c;
   --jte-type-object: #183daa;
+  /* Подсветка синтаксиса в текстовом виде: работает в любой теме. */
+  --jte-syntax-key: #0550ae;
+  --jte-syntax-string: #0a7d32;
+  --jte-syntax-number: #b5651d;
+  --jte-syntax-literal: #8250df;
+  --jte-syntax-comment: #656d76;
+  --jte-syntax-punctuation: #57606a;
   --jte-type-array: #608613;
   /* Мягкие фоны бейджей типов. */
   --jte-type-string-bg: #e3f4ef;
@@ -105,6 +112,13 @@
   --jte-type-null: #9da3af;
   --jte-type-object: #7d98e8;
   --jte-type-array: #bfe689;
+  /* Подсветка синтаксиса для тёмной темы. */
+  --jte-syntax-key: #79c0ff;
+  --jte-syntax-string: #7ee787;
+  --jte-syntax-number: #ffa657;
+  --jte-syntax-literal: #d2a8ff;
+  --jte-syntax-comment: #8b949e;
+  --jte-syntax-punctuation: #a5b1bd;
   --jte-type-string-bg: #17332e;
   --jte-type-number-bg: #33290f;
   --jte-type-integer-bg: #3a2124;
@@ -157,6 +171,13 @@
     --jte-type-null: #9da3af;
     --jte-type-object: #7d98e8;
     --jte-type-array: #bfe689;
+    /* Подсветка синтаксиса для системной тёмной темы. */
+    --jte-syntax-key: #79c0ff;
+    --jte-syntax-string: #7ee787;
+    --jte-syntax-number: #ffa657;
+    --jte-syntax-literal: #d2a8ff;
+    --jte-syntax-comment: #8b949e;
+    --jte-syntax-punctuation: #a5b1bd;
     --jte-type-string-bg: #17332e;
     --jte-type-number-bg: #33290f;
     --jte-type-integer-bg: #3a2124;

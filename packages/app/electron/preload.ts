@@ -12,6 +12,8 @@ const api = {
   openFile: () => ipcRenderer.invoke('file:open'),
   /** Чтение файла по пути (перетаскивание). */
   readFile: (filePath: string) => ipcRenderer.invoke('file:read', filePath),
+  /** Эталонный документ из test-data по имени файла; null — не найден. */
+  readSample: (name: 'test-JSON.json' | 'test-SCHEMA.json') => ipcRenderer.invoke('file:sample', name),
   /** Запись в существующий файл. */
   saveFile: (filePath: string, text: string) => ipcRenderer.invoke('file:save', filePath, text),
   /** Диалог «Сохранить как»; null — отмена. */

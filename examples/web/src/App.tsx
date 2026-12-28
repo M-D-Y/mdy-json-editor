@@ -7,9 +7,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { createEditor } from '@mdy-json-editor/core';
 import { JsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
-import { configYaml, petstoreJson, petstoreYaml, usersJson } from './data/documents';
+import { CodeEditor } from '@mdy-json-editor/ui/text';
+import { configYaml, petstoreJson, petstoreYaml, testJson, testSchema, usersJson } from './data/documents';
 
 const SAMPLES = [
+  { id: 'test-json', label: 'test-JSON.json (test-data)', text: testJson },
+  { id: 'test-schema', label: 'test-SCHEMA.json (test-data)', text: testSchema },
   { id: 'config', label: 'Config (YAML)', text: configYaml },
   { id: 'petstore-yaml', label: 'Petstore (YAML)', text: petstoreYaml },
   { id: 'petstore-json', label: 'Petstore (JSON)', text: petstoreJson },
@@ -20,15 +23,15 @@ const SAMPLES = [
 type ThemeName = 'light' | 'dark' | 'brand';
 
 export default function App() {
-  const [sampleId, setSampleId] = useState<(typeof SAMPLES)[number]['id']>('config');
+  const [sampleId, setSampleId] = useState<(typeof SAMPLES)[number]['id']>('test-json');
   const sample = SAMPLES.find(s => s.id === sampleId) ?? SAMPLES[0];
 
   // Управляемое поле: текст хранится в состоянии страницы.
   const [controlledText, setControlledText] = useState<string>(sample.text);
   // Неуправляемое поле: модель создаётся один раз, текст живёт в ней.
   const [model] = useState(() => createEditor({ text: sample.text }));
-  // Схема для диаграммы: отдельная модель, чтобы не зависеть от выбранного примера.
-  const [schemaModel] = useState(() => createEditor({ text: petstoreJson }));
+  // Схема для диаграммы — эталонная test-SCHEMA.json из test-data.
+  const [schemaModel] = useState(() => createEditor({ text: testSchema }));
   const [readOnly, setReadOnly] = useState(false);
   const [theme, setTheme] = useState<ThemeName>('light');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -139,6 +142,18 @@ export default function App() {
             <code>createEditor()</code> + <code>&lt;JsonField editor=&#123;editor&#125; /&gt;</code> — expansion and history live in the model.
           </p>
           <JsonField editor={model} format="auto" label="Document" readOnly={readOnly} maxHeight={420} />
+          <p className="panel-note">
+            Text view with JSON syntax highlighting: <code>allowTextToggle</code> + <code>textRenderer</code>.
+          </p>
+          <JsonField
+            editor={model}
+            format="auto"
+            label="Document with text view"
+            readOnly={readOnly}
+            maxHeight={420}
+            allowTextToggle
+            textRenderer={editor => <CodeEditor editor={editor} readOnly={readOnly} />}
+          />
         </section>
 
         <section className="panel">
