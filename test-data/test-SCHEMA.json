@@ -1,0 +1,289 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.com/shop-skills.schema.json",
+  "title": "Shop Skills Schema",
+  "description": "JSON-схема для файла навыков магазина",
+  "type": "array",
+  "items": {
+    "$ref": "#/definitions/Skill"
+  },
+  "definitions": {
+    "LevelValue": {
+      "type": "object",
+      "required": ["level", "value"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1 },
+        "value": {}
+      },
+      "additionalProperties": true
+    },
+    "LevelTime": {
+      "type": "object",
+      "required": ["level", "time"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1 },
+        "time": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "LevelAmount": {
+      "type": "object",
+      "required": ["level", "amount"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1 },
+        "amount": { "type": "number" }
+      },
+      "additionalProperties": true
+    },
+    "LevelCount": {
+      "type": "object",
+      "required": ["level", "count"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1 },
+        "count": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "LevelArea": {
+      "type": "object",
+      "required": ["level", "area"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1 },
+        "area": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "BonusEntry": {
+      "type": "object",
+      "required": ["level", "value"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1 },
+        "value": {
+          "type": "object",
+          "required": ["bonus"],
+          "properties": {
+            "bonus": { "type": "string" },
+            "value": {},
+            "value2": {}
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "NestedContainer": {
+      "type": "object",
+      "description": "Рекурсивный контейнер с уровнем вложенности не менее 10",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "value": {}
+      },
+      "additionalProperties": true,
+      "patternProperties": {
+        "^level[0-9]+$": {
+          "$ref": "#/definitions/NestedContainer"
+        }
+      }
+    },
+    "Requires": {
+      "type": "object",
+      "properties": {
+        "spcost": { "type": "number", "minimum": 0 },
+        "hpcost": { "type": "number", "minimum": 0 },
+        "spcostPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelAmount" }
+        },
+        "hpcostPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelAmount" }
+        },
+        "itemcost": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["amount", "item"],
+            "properties": {
+              "amount": { "type": "integer", "minimum": 0 },
+              "item": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        },
+        "weaponFlags": {
+          "type": "object",
+          "additionalProperties": { "type": "boolean" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "Skill": {
+      "type": "object",
+      "required": ["id", "name", "maxLevel", "description"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "name": { "type": "string", "pattern": "^[A-Z0-9_]+$" },
+        "description": { "type": "string" },
+        "maxLevel": { "type": "integer", "minimum": 1 },
+        "type": { "type": "string" },
+        "element": { "type": "string" },
+        "damageType": { "type": "string" },
+        "targetType": { "type": "string" },
+        "range": { "type": "integer" },
+        "hitCount": { "type": "integer", "minimum": 0 },
+        "splashArea": { "type": "integer", "minimum": 0 },
+        "aoesize": { "type": "string" },
+        "cooldown": { "type": "integer", "minimum": 0 },
+        "castTime": { "type": "integer", "minimum": 0 },
+        "afterCastActDelay": { "type": "integer", "minimum": 0 },
+        "duration1": { "type": "integer", "minimum": 0 },
+        "duration2": { "type": "integer", "minimum": 0 },
+        "knockback": { "type": "integer" },
+        "castCancel": { "type": "boolean" },
+        "activeInstance": { "type": "integer" },
+        "dmgMatk": { "type": "number" },
+        "dmgWaves": { "type": "integer", "minimum": 0 },
+
+        "basicSkillPerLevel": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["level", "value"],
+            "properties": {
+              "level": { "type": "integer", "minimum": 1 },
+              "value": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        },
+        "bonusToSelf": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/BonusEntry" }
+        },
+        "bonusToTarget": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/BonusEntry" }
+        },
+        "copyflags": {
+          "type": "object",
+          "properties": {
+            "plagiarism": { "type": "boolean" },
+            "reproduce": { "type": "boolean" }
+          },
+          "additionalProperties": true
+        },
+        "damageflags": {
+          "type": "object",
+          "additionalProperties": { "type": "boolean" }
+        },
+        "flags": {
+          "type": "object",
+          "additionalProperties": { "type": "boolean" }
+        },
+        "requires": { "$ref": "#/definitions/Requires" },
+        "skiprequires": { "type": "object" },
+
+        "castTimePerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelTime" }
+        },
+        "afterCastActDelayPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelTime" }
+        },
+        "duration1PerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelTime" }
+        },
+        "duration2PerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelTime" }
+        },
+        "skillDelayInSecPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "hitCountPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelCount" }
+        },
+        "splashAreaPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelArea" }
+        },
+        "dmgAtkPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "dmgMatkPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "dmgOuterPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "dmgDecayPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "dmgWavesPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "knockbackPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "healbasePerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "memosPerLevel": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/LevelValue" }
+        },
+        "unit": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "alternateId": { "type": "string" },
+            "interval": { "type": "integer" },
+            "layout": { "type": "integer" },
+            "target": { "type": "string" },
+            "flag": {
+              "type": "object",
+              "additionalProperties": { "type": "boolean" }
+            },
+            "rangePerLevel": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["level", "size"],
+                "properties": {
+                  "level": { "type": "integer", "minimum": 1 },
+                  "size": { "type": "integer", "minimum": 0 }
+                },
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": true
+        },
+
+        "storeStructure": { "$ref": "#/definitions/NestedContainer" },
+        "cashierContainer": { "$ref": "#/definitions/NestedContainer" },
+        "merchContainer": { "$ref": "#/definitions/NestedContainer" },
+        "storageHierarchy": { "$ref": "#/definitions/NestedContainer" },
+        "bashContainer": { "$ref": "#/definitions/NestedContainer" },
+        "provokeContainer": { "$ref": "#/definitions/NestedContainer" },
+        "magnumContainer": { "$ref": "#/definitions/NestedContainer" },
+        "endureContainer": { "$ref": "#/definitions/NestedContainer" },
+        "energyContainer": { "$ref": "#/definitions/NestedContainer" },
+        "sightContainer": { "$ref": "#/definitions/NestedContainer" }
+      },
+      "additionalProperties": true
+    }
+  }
+}
