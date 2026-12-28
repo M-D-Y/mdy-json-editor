@@ -68,6 +68,19 @@ it('finds a value, counts matches and reveals collapsed ancestors', async () => 
   expect(Array.from(container.querySelectorAll('.jte-key-text')).map(e => e.textContent)).toContain('c');
 });
 
+it('keeps indent guides and the node stem on one 16px grid', () => {
+  const { container } = mount('{"a": {"b": {"c": 1}}}');
+  // guides и branch — внутри одного блока без gap.
+  const wrap = container.querySelector('.jte-indent-wrap') as HTMLElement;
+  expect(wrap).toBeTruthy();
+  expect(wrap.querySelector('.jte-indent-branch')).toBeTruthy();
+  // Стебель считается без сдвига gap: 8 (padding) + depth * 16 + 7.
+  const stem = container.querySelector('.jte-indent-stem') as HTMLElement;
+  expect(stem).toBeTruthy();
+  const depth = Number(stem.closest('[role="row"]')!.getAttribute('aria-level')) - 1;
+  expect(stem.style.left).toBe(`${8 + depth * 16 + 7}px`);
+});
+
 it('filters rows by type, depth and path prefix with a reset banner', () => {
   const { container } = mount('{"name": "user", "age": 25, "tags": ["a", "b"], "address": {"city": "Berlin"}}');
   fireEvent.click(screen.getByRole('button', { name: 'Filters' }));

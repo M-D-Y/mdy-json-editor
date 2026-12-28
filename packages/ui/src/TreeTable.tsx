@@ -725,7 +725,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
             <span className={`jte-depth-bar jte-depth-${node.depth % 6}`} aria-hidden="true" />
           )}
           {node.depth > 0 ? (
-            <>
+            // guides и branch — один flex-блок без gap: иначе branch съезжает на 4px.
+            <span className="jte-indent-wrap" style={{ width: node.depth * 16 }} aria-hidden="true">
               {/* Вертикали предков: у последнего ребёнка последняя обрывается уголком. */}
               {node.depth > 1 && (
                 <span className="jte-indent-guides" style={{ width: (node.depth - 1) * 16 }} aria-hidden="true" />
@@ -734,7 +735,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                 className={`jte-indent-branch${isLastChild ? ' jte-indent-branch-last' : ''}`}
                 aria-hidden="true"
               />
-            </>
+            </span>
           ) : (
             <span className="jte-indent" style={{ width: 0 }} />
           )}
@@ -742,8 +743,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           {hasChildren && (
             <span
               className="jte-indent-stem"
-              // 8px — padding-left ячейки, 4px — gap: стебель встаёт на линию родителя.
-              style={{ left: 8 + node.depth * 16 + 4 + 7 }}
+              // 8px — padding-left ячейки, 7px — линия внутри ветки; та же сетка, что у guides.
+              style={{ left: 8 + node.depth * 16 + 7 }}
               aria-hidden="true"
             />
           )}

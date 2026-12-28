@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright 2026 Muratov Dmitry
  * SPDX-License-Identifier: Apache-2.0
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -55,12 +55,12 @@
   --jte-syntax-comment: #656d76;
   --jte-syntax-punctuation: #57606a;
   /* Полоса глубины: шесть приглушённых цветов по depth % 6. */
-  --jte-depth-0: #0969da;
-  --jte-depth-1: #8250df;
-  --jte-depth-2: #1a7f37;
-  --jte-depth-3: #bf8700;
-  --jte-depth-4: #cf222e;
-  --jte-depth-5: #57606a;
+  --jte-depth-0: #0550ae;
+  --jte-depth-1: #6639ba;
+  --jte-depth-2: #116329;
+  --jte-depth-3: #7d4e00;
+  --jte-depth-4: #a40e26;
+  --jte-depth-5: #424a53;
   /* Подсветка пути выбранного узла. */
   --jte-on-path-bg: #eef4fb;
   --jte-on-path-guide: #0969da;
@@ -134,9 +134,9 @@
   --jte-depth-0: #79c0ff;
   --jte-depth-1: #d2a8ff;
   --jte-depth-2: #7ee787;
-  --jte-depth-3: #e3b341;
-  --jte-depth-4: #ff7b72;
-  --jte-depth-5: #8b949e;
+  --jte-depth-3: #ffd166;
+  --jte-depth-4: #ff8a80;
+  --jte-depth-5: #a5b1bd;
   --jte-on-path-bg: #142133;
   --jte-on-path-guide: #79c0ff;
   --jte-search-mark-bg: #6b5a00;
@@ -203,9 +203,9 @@
     --jte-depth-0: #79c0ff;
     --jte-depth-1: #d2a8ff;
     --jte-depth-2: #7ee787;
-    --jte-depth-3: #e3b341;
-    --jte-depth-4: #ff7b72;
-    --jte-depth-5: #8b949e;
+    --jte-depth-3: #ffd166;
+    --jte-depth-4: #ff8a80;
+    --jte-depth-5: #a5b1bd;
     --jte-on-path-bg: #142133;
     --jte-on-path-guide: #79c0ff;
     --jte-search-mark-bg: #6b5a00;
@@ -453,6 +453,14 @@
 }
 
 /* Направляющие вложенности: тонкие вертикальные линии на каждый уровень отступа. */
+/* guides и branch идут одним блоком без gap, чтобы все линии были на сетке 16px. */
+.jte-indent-wrap {
+  flex: none;
+  display: flex;
+  align-self: stretch;
+  gap: 0;
+}
+
 .jte-indent-guides {
   flex: none;
   align-self: stretch;
@@ -510,7 +518,8 @@
 /* Полоса глубины: 3px у левого края ключа, цвет зависит от уровня (depth % 6). */
 .jte-depth-bar {
   position: absolute;
-  left: 0;
+  /* Полоса глубины — у правого края колонки Key, рядом с ключом. */
+  right: 0;
   top: 0;
   bottom: 0;
   width: 3px;
