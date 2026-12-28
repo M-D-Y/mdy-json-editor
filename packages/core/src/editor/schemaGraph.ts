@@ -4,13 +4,15 @@
 // see the LICENSE file for the full text.
 
 
-// ─── Граф схемы (IR) для диаграммы (пакет add-schema-view) ───────────────────
+// ─── Граф схемы (IR) для диаграммы ───────────────────────────────────────────
 // Чистая функция без DOM: строит узлы, рёбра и группы из документа-схемы.
-// Разрешает локальные $ref, считает кардинальность массивов и ограничения,
-// защищается от циклов: повторная ссылка становится ref-узлом без раскрытия.
+// Разрешает локальные $ref (и внешние — через переданный резолвер), считает
+// кардинальность, ограничения; повторная ссылка становится ref-узлом без раскрытия.
+// Узлы получают стабильные ключи (docId), пригодные для выделения и правок.
 
 import type { DocNode, ScalarValue } from '../document/index.js';
-import { resolveRef, scalarToken, schemaRoots } from './schema.js';
+import { resolveRef, schemaRoots } from './schema.js';
+import { readSchemaKeywords } from './schemaKeywords.js';
 
 /** Вид узла графа. */
 export type SchemaNodeKind = 'root' | 'property' | 'items' | 'ref' | 'composition' | 'group';
@@ -18,15 +20,31 @@ export type SchemaNodeKind = 'root' | 'property' | 'items' | 'ref' | 'compositio
 /** Вид связи. */
 export type SchemaEdgeKind = 'property' | 'items' | 'ref';
 
+/** Вид контейнера узла. */
+export type SchemaContainerKind = 'object' | 'array' | 'composition';
+
 /** Узел графа схемы. */
 export interface SchemaGraphNode {
+  /** Идентификатор внутри графа (эфемерный, для раскладки/рёбер). */
   id: string;
+  /** Идентификатор узла документа (для правок в EditorModel). */
+  docId: string;
+  /** Стабильный ключ выбора: docId основного документа либо `source::docId` для внешнего. */
+  key: string;
+  /** Имя внешней схемы, если узел взят из подключённого файла. */
+  external: string | null;
   kind: SchemaNodeKind;
   /** Имя: ключ свойства, `Items`, `$ref: #/$defs/X`, `oneOf`. */
   name: string;
-  /** Тип: object, array, string, integer, … либо null. */
+  /** Эффективный тип для отображения: объявленный `type` или тип контейнера. */
   type: string | null;
-  /** Ограничения строкой: `Constraints: unique`. */
+  /** Объявленный `type` из документа; null — ключа нет (Any). */
+  declaredType: string | null;
+  /** Вид контейнера: object/array/composition; null — лист. */
+  container: SchemaContainerKind | null;
+  /** Есть ли у массива элементы (`items`/`prefixItems`). */
+  hasItems: boolean;
+  /** Ограничения строкой: `unique`, `1 <= length`, `pattern: ...`. */
   constraints: string[];
   /** Значения enum. */
   enumValues: ScalarValue[];
@@ -51,6 +69,15 @@ export interface SchemaGraphNode {
   parent: string | null;
   /** Узел-контейнер (group). */
   isGroup: boolean;
+  /** Корневая схема документа. */
+  isRoot: boolean;
+  /** Член `properties` (или элемент массива — для required/UI свойств). */
+  isProperty: boolean;
+  /** Определение из definitions/$defs/resourceDefinitions. */
+  isDefinition: boolean;
+  /** Объектный/массивный контейнер (для плейсхолдеров). */
+  isObject: boolean;
+  isArray: boolean;
 }
 
 /** Связь между узлами графа. */
@@ -60,70 +87,42 @@ export interface SchemaGraphEdge {
   kind: SchemaEdgeKind;
 }
 
+/** Ссылка на определение схемы для Overview. */
+export interface SchemaDefinitionRef {
+  name: string;
+  keyword: 'definitions' | '$defs' | 'resourceDefinitions';
+  docId: string;
+}
+
 /** Граф схемы целиком. */
 export interface SchemaGraph {
   nodes: SchemaGraphNode[];
   edges: SchemaGraphEdge[];
-  /** Корневые узлы (обычно один — схема документа). */
+  /** Корневые узлы (схема документа и нерасширенные определения). */
   roots: string[];
+  /** Определения для окна Overview. */
+  definitions: SchemaDefinitionRef[];
   /** Ошибки построения: циклы, неразрешённые ссылки. */
   warnings: string[];
 }
 
-/** Ключевые слова, которые не являются свойствами. */
-const NON_PROPERTY_KEYS = new Set([
-  'type',
-  'format',
-  'enum',
-  'default',
-  'description',
-  'title',
-  'required',
-  'minItems',
-  'maxItems',
-  'uniqueItems',
-  'minimum',
-  'maximum',
-  'minLength',
-  'maxLength',
-  'pattern',
-  '$schema',
-  '$id',
-  '$comment',
-  'examples',
-  'deprecated',
-  'readOnly',
-  'writeOnly',
-]);
-
-/** Скалярный ребёнок по ключу. */
-function childValue(node: DocNode, key: string): { present: boolean; value: ScalarValue } {
-  const child = node.children.find(c => c.key === key);
-  if (!child) return { present: false, value: null };
-  return { present: true, value: child.kind === 'value' ? child.value : null };
-}
-
-/** Числовое ключевое слово схемы. */
-function numberOf(node: DocNode, key: string): number | null {
-  const { value } = childValue(node, key);
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-/** Тип схемы: `type` строкой либо по виду узла (object/array). */
-function typeOf(node: DocNode): string | null {
-  const { value } = childValue(node, 'type');
-  if (typeof value === 'string') return value;
-  if (node.kind === 'object') return 'object';
-  if (node.kind === 'array') return 'array';
-  return null;
+/** Параметры построения графа. */
+export interface SchemaGraphOptions {
+  /** Разрешение внешней ссылки (`./common.json#/definitions/Address`). */
+  resolveExternal?: (ref: string) => DocNode | null;
+  /** Имя подключённой внешней схемы для узла (null — основной документ). */
+  externalSource?: (node: DocNode) => string | null;
+  /** Включать определения JSON Schema как отдельные корни (по умолчанию да). */
+  includeDefinitions?: boolean;
 }
 
 /** Кардинальность массива по minItems / maxItems. */
 export function cardinalityOf(node: DocNode): string | null {
-  // Схема массива — объект с `type: "array"`, а не JSON-массив.
-  if (typeOf(node) !== 'array') return null;
-  const min = numberOf(node, 'minItems');
-  const max = numberOf(node, 'maxItems');
+  const info = readSchemaKeywords(node);
+  const hasItems = node.children.some(child => child.key === 'items' || child.key === 'prefixItems');
+  if (info.declaredType !== 'array' && !(info.declaredType === null && hasItems)) return null;
+  const min = info.minItems;
+  const max = info.maxItems;
   if (min === null && max === null) return '[0]+';
   if (min === 0 && max === 1) return '[0]';
   if (min === 1 && max === null) return '[0]+';
@@ -134,112 +133,148 @@ export function cardinalityOf(node: DocNode): string | null {
   return `0..${max}`;
 }
 
-/** Ограничения схемы строкой. */
+/**
+ * Ограничения схемы для карточки: только применимые к объявленному типу.
+ * Если тип не объявлен (`Any`), показываются все присутствующие ограничения.
+ */
 export function constraintsOf(node: DocNode): string[] {
+  const info = readSchemaKeywords(node);
+  const declared = info.declaredType;
+  const allow = (types: string[]): boolean => declared === null || types.includes(declared);
   const out: string[] = [];
-  if (childValue(node, 'uniqueItems').value === true) out.push('unique');
-  const min = numberOf(node, 'minItems');
-  const max = numberOf(node, 'maxItems');
-  if (typeOf(node) === 'array') {
-    if (min !== null && min > 0) out.push(`minItems ${min}`);
-    if (max !== null) out.push(`maxItems ${max}`);
+  if (allow(['array'])) {
+    if (info.uniqueItems) out.push('unique');
+    if (info.minItems !== null && info.minItems > 0) out.push(`${info.minItems} <= items`);
+    if (info.maxItems !== null) out.push(`items <= ${info.maxItems}`);
   }
-  const minLength = numberOf(node, 'minLength');
-  const maxLength = numberOf(node, 'maxLength');
-  if (minLength !== null) out.push(`minLength ${minLength}`);
-  if (maxLength !== null) out.push(`maxLength ${maxLength}`);
-  const minimum = numberOf(node, 'minimum');
-  const maximum = numberOf(node, 'maximum');
-  if (minimum !== null) out.push(`min ${minimum}`);
-  if (maximum !== null) out.push(`max ${maximum}`);
-  const pattern = childValue(node, 'pattern');
-  if (pattern.present && typeof pattern.value === 'string') out.push(`pattern ${pattern.value}`);
+  if (allow(['string'])) {
+    if (info.minLength !== null) out.push(`${info.minLength} <= length`);
+    if (info.maxLength !== null) out.push(`length <= ${info.maxLength}`);
+    if (info.pattern !== null) out.push(`pattern: ${info.pattern}`);
+  }
+  if (allow(['number', 'integer'])) {
+    if (info.minimum !== null) out.push(`min ${info.minimum}`);
+    if (info.exclusiveMinimum !== null) out.push(`> ${info.exclusiveMinimum}`);
+    if (info.maximum !== null) out.push(`max ${info.maximum}`);
+    if (info.exclusiveMaximum !== null) out.push(`< ${info.exclusiveMaximum}`);
+    if (info.multipleOf !== null) out.push(`multipleOf ${info.multipleOf}`);
+  }
+  if (allow(['object'])) {
+    if (info.minProperties !== null) out.push(`${info.minProperties} <= properties`);
+    if (info.maxProperties !== null) out.push(`properties <= ${info.maxProperties}`);
+  }
   return out;
-}
-
-/** Значения enum. */
-function enumOf(node: DocNode): ScalarValue[] {
-  const child = node.children.find(c => c.key === 'enum');
-  if (!child) return [];
-  if (child.kind === 'array') return child.children.filter(c => c.kind === 'value').map(c => c.value);
-  return child.kind === 'value' ? [child.value] : [];
 }
 
 /** Свойства объекта схемы: члены `properties`. */
 function propertiesOf(node: DocNode): DocNode[] {
-  const props = node.children.find(c => c.key === 'properties');
-  return props && props.kind === 'object' ? props.children.filter(c => c.key !== null) : [];
+  const props = node.children.find(child => child.key === 'properties');
+  return props && props.kind === 'object' ? props.children.filter(child => child.key !== null) : [];
 }
 
 /** Ключевые слова композиции, присутствующие у схемы. */
 function compositionsOf(node: DocNode): { key: string; node: DocNode }[] {
-  return node.children.filter(c => (c.key === 'oneOf' || c.key === 'anyOf' || c.key === 'allOf') && c.kind === 'array')
-    .map(c => ({ key: c.key as string, node: c }));
+  return node.children
+    .filter(child => (child.key === 'oneOf' || child.key === 'anyOf' || child.key === 'allOf') && child.kind === 'array')
+    .map(child => ({ key: child.key as string, node: child }));
 }
 
 /** Схема элемента массива: `items` (или `prefixItems`). */
 function itemsOf(node: DocNode): DocNode | null {
-  const items = node.children.find(c => c.key === 'items');
+  const items = node.children.find(child => child.key === 'items');
   if (items && items.kind === 'object') return items;
-  const prefix = node.children.find(c => c.key === 'prefixItems');
+  const prefix = node.children.find(child => child.key === 'prefixItems');
   if (prefix && prefix.kind === 'array' && prefix.children.length > 0) return prefix.children[0];
   return null;
 }
 
 /** Обязательные имена свойств объекта схемы. */
 function requiredOf(node: DocNode): Set<string> {
-  const list = node.children.find(c => c.key === 'required');
+  const list = node.children.find(child => child.key === 'required');
   if (!list || list.kind !== 'array') return new Set();
-  return new Set(list.children.filter(c => c.kind === 'value' && typeof c.value === 'string').map(c => String(c.value)));
+  return new Set(list.children.filter(child => child.kind === 'value' && typeof child.value === 'string').map(child => String(child.value)));
 }
 
-/** Построитель графа с защитой от циклов. */
+/** Корень документа для узла. */
+function rootOf(node: DocNode): DocNode {
+  let current = node;
+  while (current.parent) current = current.parent;
+  return current;
+}
+
+/** Построитель графа с защитой от циклов (по идентичности DocNode). */
 class GraphBuilder {
   readonly nodes: SchemaGraphNode[] = [];
   readonly edges: SchemaGraphEdge[] = [];
+  readonly definitions: SchemaDefinitionRef[] = [];
   readonly warnings: string[] = [];
-  private readonly byId = new Map<string, SchemaGraphNode>();
-  private readonly visited = new Set<string>();
+  private readonly byDoc = new Map<DocNode, SchemaGraphNode>();
+  private readonly visited = new Set<DocNode>();
   private counter = 0;
+  private readonly options: SchemaGraphOptions;
+
+  constructor(options: SchemaGraphOptions) {
+    this.options = options;
+  }
+
+  /** Был ли узел уже включён в граф (например, через $ref). */
+  isVisited(doc: DocNode): boolean {
+    return this.visited.has(doc);
+  }
 
   /** Узел по документному узлу; повторный визит даёт ref-узел. */
-  visit(doc: DocNode, name: string, parent: string | null, edgeKind: SchemaEdgeKind | null, required: boolean): string {
-    const ref = childValue(doc, '$ref');
-    const refText = typeof ref.value === 'string' ? ref.value : null;
-    const baseId = `n${this.counter++}`;
-    const id = baseId;
+  visit(
+    doc: DocNode,
+    name: string,
+    parent: string | null,
+    edgeKind: SchemaEdgeKind | null,
+    required: boolean,
+    flags: { isRoot?: boolean; isProperty?: boolean; isDefinition?: boolean } = {},
+  ): string {
+    const id = `n${this.counter++}`;
+    const info = readSchemaKeywords(doc);
 
     // Цикл: схема уже раскрыта — показываем ref-узел без детей.
-    if (this.visited.has(doc.id)) {
-      const target = this.byId.get(doc.id)?.id ?? null;
-      const node = this.makeNode(id, {
+    if (this.visited.has(doc)) {
+      const target = this.byDoc.get(doc)?.id ?? null;
+      const node = this.makeNode(id, doc, {
         kind: 'ref',
         name,
-        type: typeOf(doc),
-        doc,
+        type: null,
+        declaredType: null,
+        container: null,
         required,
-        ref: refText,
+        ref: info.ref,
         refTarget: target,
+        isRoot: false,
+        isProperty: false,
+        isDefinition: false,
       });
       this.push(node, parent, edgeKind);
       this.warnings.push(`Cyclic reference at ${name}`);
       return id;
     }
-    this.visited.add(doc.id);
+    this.visited.add(doc);
 
     // Ссылка: узел-ссылка, цель раскрывается отдельно.
-    if (refText) {
-      const targetDoc = resolveRef(rootOf(doc), refText);
-      const existing = targetDoc ? this.byId.get(targetDoc.id) : undefined;
-      const node = this.makeNode(id, {
+    if (info.ref) {
+      const refText = info.ref;
+      const targetDoc = refText.startsWith('#/')
+        ? resolveRef(rootOf(doc), refText)
+        : (this.options.resolveExternal?.(refText) ?? null);
+      const existing = targetDoc ? this.byDoc.get(targetDoc) : undefined;
+      const node = this.makeNode(id, doc, {
         kind: 'ref',
         name,
         type: null,
-        doc,
+        declaredType: null,
+        container: null,
         required,
         ref: refText,
-        // Цель уже раскрыта раньше — ссылка ведёт к ней, не дублируя поддерево.
         refTarget: existing?.id ?? null,
+        isRoot: flags.isRoot === true,
+        isProperty: flags.isProperty === true,
+        isDefinition: flags.isDefinition === true,
       });
       this.push(node, parent, edgeKind);
       if (!targetDoc) {
@@ -247,7 +282,7 @@ class GraphBuilder {
         return id;
       }
       if (existing) return id;
-      const targetId = this.visit(targetDoc, refText, id, 'ref', false);
+      const targetId = this.visit(targetDoc, refText, id, 'ref', false, {});
       node.refTarget = targetId;
       return id;
     }
@@ -255,32 +290,48 @@ class GraphBuilder {
     const props = propertiesOf(doc);
     const items = itemsOf(doc);
     const compositions = compositionsOf(doc);
-    const isContainer = props.length > 0 || items !== null || compositions.length > 0;
-    const node = this.makeNode(id, {
-      kind: isContainer ? 'group' : 'property',
+    const declaredType = info.declaredType;
+    const isObject = declaredType === 'object' || props.length > 0;
+    const isArray = declaredType === 'array' || items !== null;
+    const container: SchemaContainerKind | null = isObject
+      ? 'object'
+      : isArray
+        ? 'array'
+        : compositions.length > 0
+          ? 'composition'
+          : null;
+    const isGroup = container !== null;
+    const effectiveType = declaredType ?? (isObject ? 'object' : isArray ? 'array' : null);
+    const node = this.makeNode(id, doc, {
+      kind: isGroup ? 'group' : 'property',
       name,
-      type: typeOf(doc),
-      doc,
+      type: effectiveType,
+      declaredType,
+      container,
       required,
       ref: null,
       refTarget: null,
+      isRoot: flags.isRoot === true,
+      isProperty: flags.isProperty === true,
+      isDefinition: flags.isDefinition === true,
     });
     this.push(node, parent, edgeKind);
-
-    if (!isContainer) return id;
+    if (!isGroup) return id;
 
     const requiredNames = requiredOf(doc);
     for (const prop of props) {
-      const childId = this.visit(prop, prop.key ?? String(prop.index), id, 'property', requiredNames.has(prop.key ?? ''));
+      const childId = this.visit(prop, prop.key ?? String(prop.index), id, 'property', requiredNames.has(prop.key ?? ''), {
+        isProperty: true,
+      });
       node.children.push(childId);
     }
     if (items) {
       const itemsName = cardinalityOf(doc) ?? 'Items';
-      const childId = this.visit(items, itemsName, id, 'items', false);
+      const childId = this.visit(items, itemsName, id, 'items', false, {});
       node.children.push(childId);
     }
     for (const composition of compositions) {
-      const compId = this.visit(composition.node, composition.key, id, 'property', false);
+      const compId = this.visit(composition.node, composition.key, id, 'property', false, {});
       node.children.push(compId);
     }
     return id;
@@ -288,39 +339,54 @@ class GraphBuilder {
 
   private makeNode(
     id: string,
+    doc: DocNode,
     init: {
       kind: SchemaNodeKind;
       name: string;
       type: string | null;
-      doc: DocNode;
+      declaredType: string | null;
+      container: SchemaContainerKind | null;
       required: boolean;
       ref: string | null;
       refTarget: string | null;
+      isRoot: boolean;
+      isProperty: boolean;
+      isDefinition: boolean;
     },
   ): SchemaGraphNode {
-    const { doc } = init;
-    const description = childValue(doc, 'description');
-    const def = childValue(doc, 'default');
+    const info = readSchemaKeywords(doc);
+    const external = this.options.externalSource?.(doc) ?? null;
     const node: SchemaGraphNode = {
       id,
+      docId: doc.id,
+      key: external ? `${external}::${doc.id}` : doc.id,
+      external,
       kind: init.kind,
       name: init.name,
       type: init.type,
+      declaredType: init.declaredType,
+      container: init.container,
+      hasItems: itemsOf(doc) !== null,
       constraints: constraintsOf(doc),
-      enumValues: enumOf(doc),
-      defaultValue: def.value,
-      hasDefault: def.present,
+      enumValues: info.enumItems,
+      defaultValue: info.defaultValue,
+      hasDefault: info.hasDefault,
       cardinality: cardinalityOf(doc),
       required: init.required,
-      description: description.present && typeof description.value === 'string' ? description.value : null,
+      description: info.description,
       refTarget: init.refTarget,
       ref: init.ref,
       schemaPath: doc.getPath(),
       children: [],
       parent: null,
       isGroup: init.kind === 'group',
+      isRoot: init.isRoot,
+      isProperty: init.isProperty,
+      isDefinition: init.isDefinition,
+      isObject: init.kind === 'group' && init.container === 'object',
+      isArray: init.kind === 'group' && init.container === 'array',
     };
-    this.byId.set(doc.id, node);
+    this.byDoc.set(doc, node);
     return node;
   }
 
@@ -331,26 +397,36 @@ class GraphBuilder {
   }
 }
 
-/** Корень документа для узла. */
-function rootOf(node: DocNode): DocNode {
-  let current = node;
-  while (current.parent) current = current.parent;
-  return current;
-}
-
 /**
  * Граф схемы документа: узлы, рёбра, группы.
  * Для документа, не являющегося схемой, возвращается пустой граф.
+ * Для JSON Schema в граф включаются также нерасширенные определения
+ * (`definitions`, `$defs`, `resourceDefinitions`) — как отдельные корни.
  */
-export function buildSchemaGraph(root: DocNode | null, kind: 'json-schema' | 'openapi' | 'data' | 'empty'): SchemaGraph {
-  const builder = new GraphBuilder();
-  const roots = schemaRoots(root, kind);
-  const rootIds: string[] = [];
-  for (const schemaRoot of roots) {
+export function buildSchemaGraph(
+  root: DocNode | null,
+  kind: 'json-schema' | 'openapi' | 'data' | 'empty',
+  options: SchemaGraphOptions = {},
+): SchemaGraph {
+  const builder = new GraphBuilder(options);
+  const roots: string[] = [];
+  for (const schemaRoot of schemaRoots(root, kind)) {
     const name = schemaRoot.key ?? 'Schema';
-    rootIds.push(builder.visit(schemaRoot, name, null, null, false));
+    roots.push(builder.visit(schemaRoot, name, null, null, false, { isRoot: true }));
   }
-  return { nodes: builder.nodes, edges: builder.edges, roots: rootIds, warnings: builder.warnings };
+  if (root && kind === 'json-schema' && options.includeDefinitions !== false) {
+    for (const mapKey of ['definitions', '$defs', 'resourceDefinitions'] as const) {
+      const map = root.children.find(child => child.key === mapKey);
+      if (!map || map.kind !== 'object') continue;
+      for (const entry of map.children) {
+        if (entry.key === null) continue;
+        builder.definitions.push({ name: entry.key, keyword: mapKey, docId: entry.id });
+        if (builder.isVisited(entry)) continue;
+        roots.push(builder.visit(entry, entry.key, null, null, false, { isDefinition: true }));
+      }
+    }
+  }
+  return { nodes: builder.nodes, edges: builder.edges, roots, definitions: builder.definitions, warnings: builder.warnings };
 }
 
 /** Текст enum для карточки: обрезка с многоточием. */
@@ -362,4 +438,12 @@ export function enumLabel(values: ScalarValue[], limit = 24): string {
 /** Полный текст enum — для подсказки. */
 export function enumTitle(values: ScalarValue[]): string {
   return values.map(scalarToken).join(', ');
+}
+
+/** Текстовое значение enum (без кавычек у строк) для подсказок. */
+function scalarToken(value: ScalarValue): string {
+  if (value === null) return 'null';
+  if (value === true) return 'true';
+  if (value === false) return 'false';
+  return String(value);
 }

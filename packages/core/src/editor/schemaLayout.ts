@@ -4,19 +4,19 @@
 // see the LICENSE file for the full text.
 
 
-// ─── Раскладка графа схемы (пакет add-schema-view) ───────────────────────────
+// ─── Раскладка графа схемы для Design View ───────────────────────────────────
 // Поток слева направо: узел стоит в своей колонке, дети раскладываются сеткой
-// (несколько в ряд) — высокие группы не растягивают диаграмму в длинную колонку.
-// Группа охватывает своих детей; узлы и рамки не пересекаются. Без DOM.
+// (несколько в ряд). Группы охватывают своих детей, узлы и рамки не пересекаются.
+// Поддерживаются настраиваемые ширины/отступы, детали, описания и плейсхолдеры.
 
 import type { SchemaGraph, SchemaGraphNode } from './schemaGraph.js';
 
-/** Размеры карточки узла. */
+/** Размеры карточки узла по умолчанию (базовая ширина и высота с деталями). */
 export const NODE_WIDTH = 200;
 export const NODE_HEIGHT = 64;
-/** Горизонтальный зазор между колонками (место для связей). */
+/** Горизонтальный зазор между колонками (место для связей) по умолчанию. */
 export const COLUMN_GAP = 40;
-/** Вертикальный зазор между соседними карточками. */
+/** Вертикальный зазор между соседними карточками по умолчанию. */
 export const ROW_GAP = 20;
 /** Отступ содержимого внутри группы. */
 export const GROUP_PADDING = 12;
@@ -26,6 +26,41 @@ export const GROUP_HEADER = 24;
 export const SUBTREE_GAP = 16;
 /** Сколько карточек в ряду у группы: держит диаграмму компактной. */
 export const GRID_COLUMNS = 4;
+
+/** Метрики карточки для отрисовки (используются и раскладкой, и UI). */
+export const CARD_FONT_CHAR_WIDTH = 7;
+export const CARD_PADDING_X = 10;
+export const CARD_NAME_Y = 20;
+export const CARD_TYPE_Y = 38;
+export const CARD_DETAIL_Y = 55;
+export const CARD_DETAIL_STEP = 15;
+export const CARD_BASE_HEIGHT = 64;
+export const CARD_COMPACT_HEIGHT = 34;
+export const CARD_DESC_GAP = 8;
+export const CARD_DESC_ASCENT = 10;
+export const CARD_DESC_STEP = 13;
+export const PLACEHOLDER_HEIGHT = 30;
+
+/** Вид плейсхолдера добавления. */
+export type PlaceholderKind = 'property' | 'items';
+
+/** Настройки отображения схемы (сохраняются в профиль). */
+export interface SchemaDisplaySettings {
+  widths: { min: number; max: number };
+  distances: { parentChild: number; childChild: number };
+  showDetails: boolean;
+  descriptions: { show: boolean; limitWidth: number };
+  placeholders: boolean;
+}
+
+/** Значения по умолчанию для настроек отображения. */
+export const DEFAULT_SCHEMA_DISPLAY: SchemaDisplaySettings = {
+  widths: { min: 160, max: 300 },
+  distances: { parentChild: COLUMN_GAP, childChild: ROW_GAP },
+  showDetails: true,
+  descriptions: { show: false, limitWidth: 240 },
+  placeholders: true,
+};
 
 /** Прямоугольник на плоскости. */
 export interface Rect {
@@ -49,19 +84,139 @@ export interface LaidOutGroup extends Rect {
   depth: number;
 }
 
+/** Размещённый плейсхолдер добавления внутри группы. */
+export interface LaidOutPlaceholder extends Rect {
+  parentId: string;
+  kind: PlaceholderKind;
+}
+
 /** Результат раскладки. */
 export interface SchemaLayout {
   nodes: LaidOutNode[];
   groups: LaidOutGroup[];
+  placeholders: LaidOutPlaceholder[];
   /** Видимые связи: от узла к узлу, ортогональные ломаные. */
   edges: { from: string; to: string; kind: string; points: { x: number; y: number }[] }[];
   width: number;
   height: number;
 }
 
-/** Параметры раскладки: свёрнутые группы скрывают детей. */
+/** Параметры раскладки. */
 export interface LayoutOptions {
   collapsed?: ReadonlySet<string>;
+  widths?: { min?: number; max?: number };
+  distances?: { parentChild?: number; childChild?: number };
+  showDetails?: boolean;
+  descriptions?: { show?: boolean; limitWidth?: number };
+  placeholders?: boolean;
+}
+
+/** Приводит параметры раскладки к полным настройкам с допустимыми значениями. */
+export function normalizeDisplaySettings(options: LayoutOptions = {}): SchemaDisplaySettings {
+  const minRaw = Math.round(options.widths?.min ?? DEFAULT_SCHEMA_DISPLAY.widths.min);
+  const maxRaw = Math.round(options.widths?.max ?? DEFAULT_SCHEMA_DISPLAY.widths.max);
+  const min = Math.max(80, minRaw);
+  const max = Math.max(min, maxRaw);
+  return {
+    widths: { min, max },
+    distances: {
+      parentChild: Math.max(8, Math.round(options.distances?.parentChild ?? DEFAULT_SCHEMA_DISPLAY.distances.parentChild)),
+      childChild: Math.max(4, Math.round(options.distances?.childChild ?? DEFAULT_SCHEMA_DISPLAY.distances.childChild)),
+    },
+    showDetails: options.showDetails ?? DEFAULT_SCHEMA_DISPLAY.showDetails,
+    descriptions: {
+      show: options.descriptions?.show ?? DEFAULT_SCHEMA_DISPLAY.descriptions.show,
+      limitWidth: Math.max(80, Math.round(options.descriptions?.limitWidth ?? DEFAULT_SCHEMA_DISPLAY.descriptions.limitWidth)),
+    },
+    placeholders: options.placeholders ?? DEFAULT_SCHEMA_DISPLAY.placeholders,
+  };
+}
+
+/** Подпись типа узла (как на карточке). */
+export function schemaCardTypeLabel(node: SchemaGraphNode): string {
+  if (node.ref) return node.ref;
+  if (node.kind === 'composition') return node.name;
+  return node.type ?? 'schema';
+}
+
+/** Строки деталей карточки: ограничения, enum, default. */
+export function schemaCardLines(node: SchemaGraphNode): string[] {
+  const lines: string[] = [];
+  if (node.constraints.length > 0) lines.push(`Constraints: ${node.constraints.join(', ')}`);
+  if (node.enumValues.length > 0) lines.push(`Enum: ${enumLabel(node.enumValues)}`);
+  if (node.hasDefault) lines.push(`Default: ${scalarText(node.defaultValue)}`);
+  return lines;
+}
+
+function enumLabel(values: unknown[]): string {
+  const text = values.map(scalarText).join(', ');
+  return text.length > 24 ? `${text.slice(0, 24)}…` : text;
+}
+
+function scalarText(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (value === true) return 'true';
+  if (value === false) return 'false';
+  return String(value);
+}
+
+/** Разбивает текст на строки по ширине (оценка по моноширинному шрифту). */
+export function wrapTextLines(text: string, maxWidth: number): string[] {
+  const chars = Math.max(4, Math.floor(maxWidth / CARD_FONT_CHAR_WIDTH));
+  const out: string[] = [];
+  for (const paragraph of text.split(/\r?\n/)) {
+    if (paragraph === '') {
+      out.push('');
+      continue;
+    }
+    let rest = paragraph;
+    while (rest.length > chars) {
+      let cut = rest.lastIndexOf(' ', chars);
+      if (cut <= 0) cut = chars;
+      out.push(rest.slice(0, cut).trimEnd());
+      rest = rest.slice(cut).trimStart();
+    }
+    out.push(rest);
+  }
+  return out.length > 0 ? out : [''];
+}
+
+/** Оценка размеров и текстов карточки узла. */
+export interface SchemaCardLayout {
+  width: number;
+  height: number;
+  /** Высота без описания (до добавления строк описания). */
+  baseHeight: number;
+  showDetails: boolean;
+  typeLine: string | null;
+  detailLines: string[];
+  descriptionLines: string[];
+}
+
+/** Считает ширину/высоту и текстовые строки карточки. */
+export function schemaCardLayout(node: SchemaGraphNode, settings: SchemaDisplaySettings): SchemaCardLayout {
+  const showDetails = settings.showDetails;
+  const detailLines = showDetails ? schemaCardLines(node) : [];
+  const typeLine = showDetails ? `${schemaCardTypeLabel(node)}${node.cardinality ? ` ${node.cardinality}` : ''}` : null;
+  const name = node.required ? `${node.name} *` : node.name;
+  const maxChars = Math.max(
+    name.length,
+    typeLine?.length ?? 0,
+    ...detailLines.map(line => line.length),
+    1,
+  );
+  let desiredWidth = Math.max(NODE_WIDTH, maxChars * CARD_FONT_CHAR_WIDTH + CARD_PADDING_X * 2);
+  if (settings.descriptions.show && node.description) {
+    desiredWidth = Math.max(desiredWidth, Math.min(settings.descriptions.limitWidth + CARD_PADDING_X * 2, settings.widths.max));
+  }
+  const width = Math.min(settings.widths.max, Math.max(settings.widths.min, desiredWidth));
+  const baseHeight = showDetails ? CARD_BASE_HEIGHT + Math.max(0, detailLines.length - 1) * CARD_DETAIL_STEP : CARD_COMPACT_HEIGHT;
+  const descriptionLines =
+    settings.descriptions.show && node.description
+      ? wrapTextLines(node.description, Math.min(settings.descriptions.limitWidth, width - CARD_PADDING_X * 2))
+      : [];
+  const height = baseHeight + (descriptionLines.length > 0 ? CARD_DESC_GAP + descriptionLines.length * CARD_DESC_STEP : 0);
+  return { width, height, baseHeight, showDetails, typeLine, detailLines, descriptionLines };
 }
 
 /** Дети узла по рёбрам: у ref-узла цель связи тоже ребёнок. */
@@ -71,10 +226,25 @@ function childrenOf(graph: SchemaGraph, node: SchemaGraphNode, byId: Map<string,
   return [...ids].map(id => byId.get(id)).filter((n): n is SchemaGraphNode => Boolean(n));
 }
 
-/** Итоговый размер поддерева: ширина и высота вместе с рамками групп. */
 interface Size {
   width: number;
   height: number;
+}
+
+interface PlaceholderSpec {
+  kind: PlaceholderKind;
+  size: Size;
+}
+
+type Cell =
+  | { type: 'node'; node: SchemaGraphNode; size: Size }
+  | { type: 'placeholder'; placeholder: PlaceholderSpec; size: Size };
+
+/** Делит массив на ряды по `columns` элементов. */
+function chunk<T>(items: T[], columns: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += columns) out.push(items.slice(i, i + columns));
+  return out;
 }
 
 /**
@@ -82,62 +252,95 @@ interface Size {
  * Каждый узел попадает ровно на своё место; группы охватывают детей.
  */
 export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {}): SchemaLayout {
+  const settings = normalizeDisplaySettings(options);
   const collapsed = options.collapsed ?? new Set<string>();
   const byId = new Map(graph.nodes.map(n => [n.id, n]));
   const laidNodes: LaidOutNode[] = [];
   const laidGroups: LaidOutGroup[] = [];
+  const laidPlaceholders: LaidOutPlaceholder[] = [];
   const placed = new Map<string, LaidOutNode>();
-
-  // Размер каждого поддерева считается заранее, чтобы родитель знал своё место.
+  const cards = new Map<string, SchemaCardLayout>();
   const sizes = new Map<string, Size>();
-  const kidsOf = (node: SchemaGraphNode): SchemaGraphNode[] =>
-    collapsed.has(node.id) ? [] : childrenOf(graph, node, byId);
+  const gapX = settings.distances.parentChild;
+  const gapY = settings.distances.childChild;
+
+  const cardOf = (node: SchemaGraphNode): SchemaCardLayout => {
+    let card = cards.get(node.id);
+    if (!card) {
+      card = schemaCardLayout(node, settings);
+      cards.set(node.id, card);
+    }
+    return card;
+  };
+
+  const placeholderWidth = (): number => Math.min(settings.widths.max, Math.max(settings.widths.min, 160));
+
+  const kidsOf = (node: SchemaGraphNode): SchemaGraphNode[] => (collapsed.has(node.id) ? [] : childrenOf(graph, node, byId));
+
+  const placeholdersOf = (node: SchemaGraphNode): PlaceholderSpec[] => {
+    if (!settings.placeholders || collapsed.has(node.id) || !node.isGroup) return [];
+    const size = { width: placeholderWidth(), height: PLACEHOLDER_HEIGHT };
+    const out: PlaceholderSpec[] = [];
+    if (node.isObject) out.push({ kind: 'property', size });
+    if (node.isArray && !node.hasItems) out.push({ kind: 'items', size });
+    return out;
+  };
 
   const measure = (node: SchemaGraphNode): Size => {
-    const kids = kidsOf(node);
-    if (kids.length === 0) {
-      const size = { width: NODE_WIDTH, height: NODE_HEIGHT };
+    const cached = sizes.get(node.id);
+    if (cached) return cached;
+    const card = cardOf(node);
+    // Свёрнутая группа и лист — обычная карточка.
+    if (!node.isGroup || collapsed.has(node.id)) {
+      const size = { width: card.width, height: card.height };
       sizes.set(node.id, size);
       return size;
     }
-    const columns = Math.min(GRID_COLUMNS, Math.max(1, Math.ceil(Math.sqrt(kids.length))));
-    const childSizes = kids.map(measure);
-    const rows: Size[][] = [];
-    for (let i = 0; i < childSizes.length; i += columns) rows.push(childSizes.slice(i, i + columns));
-    const columnWidths = Array.from({ length: columns }, (_, c) =>
-      Math.max(0, ...rows.map(row => row[c]?.width ?? 0)),
+    const kids = kidsOf(node);
+    const placeholders = placeholdersOf(node);
+    const cells: Cell[] = [
+      ...kids.map<Cell>(kid => {
+        const childSize = measure(kid);
+        return { type: 'node', node: kid, size: childSize };
+      }),
+      ...placeholders.map<Cell>(placeholder => ({ type: 'placeholder', placeholder, size: placeholder.size })),
+    ];
+    if (cells.length === 0) {
+      const size = { width: card.width + GROUP_PADDING * 2, height: GROUP_HEADER + GROUP_PADDING * 2 };
+      sizes.set(node.id, size);
+      return size;
+    }
+    const columns = Math.min(GRID_COLUMNS, Math.max(1, Math.ceil(Math.sqrt(cells.length))));
+    const rows = chunk(cells, columns);
+    const columnWidths = Array.from({ length: columns }, (_, c) => Math.max(0, ...rows.map(row => row[c]?.size.width ?? 0)));
+    const rowHeights = rows.map(row => Math.max(...row.map(cell => cell.size.height)));
+    const contentWidth = Math.max(
+      card.width,
+      columnWidths.reduce((sum, w) => sum + w, 0) + gapX * Math.max(0, columns - 1),
     );
-    const rowHeights = rows.map(row => Math.max(...row.map(cell => cell.height)));
-    const width =
-      Math.max(
-        NODE_WIDTH,
-        columnWidths.reduce((sum, w) => sum + w, 0) + COLUMN_GAP * (columns - 1),
-      ) +
-      GROUP_PADDING * 2;
+    const width = contentWidth + GROUP_PADDING * 2;
     const height =
-      GROUP_HEADER + GROUP_PADDING + rowHeights.reduce((sum, h) => sum + h, 0) + ROW_GAP * Math.max(0, rows.length - 1) + GROUP_PADDING;
+      GROUP_HEADER +
+      GROUP_PADDING +
+      rowHeights.reduce((sum, h) => sum + h, 0) +
+      gapY * Math.max(0, rows.length - 1) +
+      GROUP_PADDING;
     const size = { width, height };
     sizes.set(node.id, size);
     return size;
   };
-  for (const rootId of graph.roots) {
-    const root = byId.get(rootId);
-    if (root) measure(root);
-  }
 
-  // Колонка узла — суммарная ширина поддеревьев слева, чтобы корни не наезжали.
   const place = (node: SchemaGraphNode, left: number, top: number): void => {
-    const size = sizes.get(node.id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT };
-    const kids = kidsOf(node);
-
+    const card = cardOf(node);
+    const size = sizes.get(node.id) ?? measure(node);
     // Свёрнутая группа и лист — обычная карточка.
-    if (kids.length === 0) {
+    if (!node.isGroup || collapsed.has(node.id)) {
       const laid: LaidOutNode = {
         id: node.id,
         x: left,
         y: top,
-        width: NODE_WIDTH,
-        height: NODE_HEIGHT,
+        width: card.width,
+        height: card.height,
         depth: 0,
         collapsed: node.isGroup && collapsed.has(node.id),
       };
@@ -145,46 +348,58 @@ export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {
       placed.set(node.id, laid);
       return;
     }
-
     const frameLeft = left;
     const frameTop = top;
     laidGroups.push({ id: node.id, x: frameLeft, y: frameTop, width: size.width, height: size.height, depth: 0 });
-
     // Узел группы — её заголовок: связи идут от него.
     placed.set(node.id, {
       id: node.id,
       x: frameLeft,
       y: frameTop,
-      width: Math.min(NODE_WIDTH, size.width),
+      width: Math.min(card.width, size.width),
       height: GROUP_HEADER,
       depth: 0,
       collapsed: false,
     });
-
-    // Дети сеткой: колонки выравниваются по самой широкой карточке ряда.
-    const columns = Math.min(GRID_COLUMNS, Math.max(1, Math.ceil(Math.sqrt(kids.length))));
-    const childSizes = kids.map(kid => sizes.get(kid.id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT });
-    const rows: number[][] = [];
-    for (let i = 0; i < kids.length; i += columns) rows.push(kids.map((_, j) => j).slice(i, i + columns));
-    const columnWidths = Array.from({ length: columns }, (_, c) =>
-      Math.max(0, ...rows.map(row => (row[c] !== undefined ? childSizes[row[c]].width : 0))),
-    );
-
+    const kids = kidsOf(node);
+    const placeholders = placeholdersOf(node);
+    const cells: Cell[] = [
+      ...kids.map<Cell>(kid => ({ type: 'node', node: kid, size: sizes.get(kid.id) ?? measure(kid) })),
+      ...placeholders.map<Cell>(placeholder => ({ type: 'placeholder', placeholder, size: placeholder.size })),
+    ];
+    if (cells.length === 0) return;
+    const columns = Math.min(GRID_COLUMNS, Math.max(1, Math.ceil(Math.sqrt(cells.length))));
+    const rows = chunk(cells, columns);
+    const columnWidths = Array.from({ length: columns }, (_, c) => Math.max(0, ...rows.map(row => row[c]?.size.width ?? 0)));
     let y = frameTop + GROUP_HEADER;
     for (const row of rows) {
       let x = frameLeft + GROUP_PADDING;
       let rowHeight = 0;
-      for (const index of row) {
-        const kid = kids[index];
-        place(kid, x, y);
-        rowHeight = Math.max(rowHeight, childSizes[index].height);
-        x += columnWidths[row.indexOf(index)] + COLUMN_GAP;
+      for (let column = 0; column < row.length; column++) {
+        const cell = row[column];
+        if (cell.type === 'node') {
+          place(cell.node, x, y);
+        } else {
+          laidPlaceholders.push({
+            parentId: node.id,
+            kind: cell.placeholder.kind,
+            x,
+            y,
+            width: cell.placeholder.size.width,
+            height: cell.placeholder.size.height,
+          });
+        }
+        rowHeight = Math.max(rowHeight, cell.size.height);
+        x += columnWidths[column] + gapX;
       }
-      y += rowHeight + ROW_GAP;
+      y += rowHeight + gapY;
     }
   };
 
-  // Корни идут друг под другом с отступом.
+  for (const rootId of graph.roots) {
+    const root = byId.get(rootId);
+    if (root) measure(root);
+  }
   let top = 0;
   for (const rootId of graph.roots) {
     const root = byId.get(rootId);
@@ -230,9 +445,19 @@ export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {
     });
   }
 
-  const width = Math.max(0, ...laidNodes.map(n => n.x + n.width), ...laidGroups.map(g => g.x + g.width));
-  const height = Math.max(0, ...laidNodes.map(n => n.y + n.height), ...laidGroups.map(g => g.y + g.height));
-  return { nodes: laidNodes, groups: laidGroups, edges, width, height };
+  const width = Math.max(
+    0,
+    ...laidNodes.map(n => n.x + n.width),
+    ...laidGroups.map(g => g.x + g.width),
+    ...laidPlaceholders.map(p => p.x + p.width),
+  );
+  const height = Math.max(
+    0,
+    ...laidNodes.map(n => n.y + n.height),
+    ...laidGroups.map(g => g.y + g.height),
+    ...laidPlaceholders.map(p => p.y + p.height),
+  );
+  return { nodes: laidNodes, groups: laidGroups, placeholders: laidPlaceholders, edges, width, height };
 }
 
 /** Пересекаются ли два прямоугольника (для тестов и проверки раскладки). */
