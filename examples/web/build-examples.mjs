@@ -3,32 +3,56 @@
 // Licensed under the Apache License, Version 2.0 (the "License");
 // see the LICENSE file for the full text.
 
-// Сборка примеров web: каждая страница собирается отдельно, одним чанком
+// Сборка демо web: каждая страница собирается отдельно, одним чанком
 // (inlineDynamicImports), с инлайном JS и CSS в HTML — чтобы файлы открывались
 // с диска (file://) без сервера: Chrome блокирует ES-модули на file:// по CORS.
+// Исходные шаблоны — в templates/; готовые самодостаточные страницы пишутся
+// прямо в examples/web/index.html и examples/web/mui.html (публикуемые файлы).
 import { build } from 'vite';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname);
+const tmp = resolve(root, '../../.tmp/web-build');
 const PAGES = [
-  { input: 'index.html', outDir: 'dist', empty: true },
-  { input: 'mui.html', outDir: 'dist', empty: false },
+  { template: 'templates/index.html', output: 'index.html' },
+  { template: 'templates/mui.html', output: 'mui.html' },
 ];
 
+/** Находит собранный HTML в выходной папке Vite (путь зависит от входа). */
+function findHtml(dir) {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      const found = findHtml(full);
+      if (found) return found;
+    } else if (entry.endsWith('.html')) {
+      return full;
+    }
+  }
+  return null;
+}
+
 for (const page of PAGES) {
-  console.log(`\n=== ${page.input} → ${page.outDir} ===`);
+  console.log(`\n=== ${page.template} → examples/web/${page.output} ===`);
+  const outDir = resolve(tmp, page.output.replace(/\.html$/, ''));
+  rmSync(outDir, { recursive: true, force: true });
   await build({
     root,
     configFile: resolve(root, 'vite.config.ts'),
     logLevel: 'warn',
     build: {
-      outDir: resolve(root, page.outDir),
-      emptyOutDir: page.empty,
+      outDir,
+      emptyOutDir: true,
       rollupOptions: {
-        input: resolve(root, page.input),
+        input: resolve(root, page.template),
         output: { inlineDynamicImports: true },
       },
     },
   });
+  const built = findHtml(outDir);
+  if (!built) throw new Error(`Built HTML not found in ${outDir}`);
+  writeFileSync(resolve(root, page.output), readFileSync(built, 'utf8'), 'utf8');
 }
-console.log('\nDone: examples/web/dist/index.html and mui.html are self-contained.');
+rmSync(tmp, { recursive: true, force: true });
+console.log('\nDone: examples/web/index.html and examples/web/mui.html are self-contained.');

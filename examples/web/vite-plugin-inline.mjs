@@ -11,9 +11,15 @@
 export function inlineHtmlPlugin() {
   return {
     name: 'inline-html-for-file-url',
-    apply: 'build',
     enforce: 'post',
     transformIndexHtml(html, ctx) {
+      // Favicon добавляется после обработки HTML, чтобы Vite не переписывал путь на хешированный ассет:
+      // итоговый файл — самодостаточный HTML, favicon.ico лежит рядом с ним.
+      const favicon = '<link rel="icon" type="image/x-icon" href="./favicon.ico" />';
+      if (ctx.server) {
+        const headEnd = html.lastIndexOf('</head>');
+        return headEnd >= 0 ? html.slice(0, headEnd) + favicon + '\n' + html.slice(headEnd) : html;
+      }
       const bundle = ctx.bundle ?? {};
       const keys = Object.keys(bundle);
       const codeOf = (key) => {
@@ -37,7 +43,7 @@ export function inlineHtmlPlugin() {
         .map(k => `<style>${codeOf(k)}</style>`)
         .join('\n');
       const headEnd = lastIndexOf(out, '</head>');
-      if (headEnd >= 0) out = out.slice(0, headEnd) + styleBlock + '\n' + out.slice(headEnd);
+      if (headEnd >= 0) out = out.slice(0, headEnd) + styleBlock + '\n' + favicon + '\n' + out.slice(headEnd);
 
       // Единственный чанк (inlineDynamicImports) — его и инлайним.
       const chunks = keys.filter(k => bundle[k].type === 'chunk');
