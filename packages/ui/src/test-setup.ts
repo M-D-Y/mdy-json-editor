@@ -23,6 +23,37 @@ for (const prop of ['clientWidth', 'offsetWidth', 'scrollWidth'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 800 });
 }
 
+// В этом окружении jsdom localStorage может отсутствовать (Node без --localstorage-file) —
+// подменяем его простым хранилищем в памяти, чтобы проверять запоминание настроек.
+class MemoryStorage {
+  private readonly data = new Map<string, string>();
+  get length(): number {
+    return this.data.size;
+  }
+  key(index: number): string | null {
+    return [...this.data.keys()][index] ?? null;
+  }
+  getItem(key: string): string | null {
+    return this.data.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    this.data.set(key, String(value));
+  }
+  removeItem(key: string): void {
+    this.data.delete(key);
+  }
+  clear(): void {
+    this.data.clear();
+  }
+}
+try {
+  if (!window.localStorage) {
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: new MemoryStorage() });
+  }
+} catch {
+  Object.defineProperty(window, 'localStorage', { configurable: true, value: new MemoryStorage() });
+}
+
 // Без globals Testing Library не размонтирует деревья между тестами.
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
@@ -33,5 +64,11 @@ afterEach(() => {
     window.localStorage.clear();
   } catch {
     // Хранилище недоступно — тестам оно и не нужно.
+  }
+  // Подменённый в тесте буфер обмена не должен переходить в следующий тест.
+  try {
+    delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+  } catch {
+    // Буфер обмена не подменялся.
   }
 });

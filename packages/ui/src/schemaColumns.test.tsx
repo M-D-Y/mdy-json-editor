@@ -43,10 +43,10 @@ const cell = (row: HTMLElement, column: string) => row.querySelector(`[data-colu
 
 it('shows Format, Enum and Default columns only for schema documents', () => {
   const { container } = mount();
-  expect(headers(container)).toEqual(['key', 'type', 'value', 'actions', 'required', 'format', 'enum', 'default']);
+  expect(headers(container)).toEqual(['key', 'type', 'value', 'required', 'format', 'enum', 'default']);
 
   const data = mount('{"a": {"type": "string", "format": "email"}}');
-  expect(headers(data.container)).toEqual(['key', 'type', 'value', 'actions']);
+  expect(headers(data.container)).toEqual(['key', 'type', 'value']);
 });
 
 it('toggles required[] from the Required column', () => {
@@ -127,7 +127,7 @@ it('hides the schema columns when the document stops being a schema', () => {
   act(() => {
     editor.setText('{"a": 1}');
   });
-  expect(headers(container)).toEqual(['key', 'type', 'value', 'actions']);
+  expect(headers(container)).toEqual(['key', 'type', 'value']);
 });
 
 it('shows the last valid table while the text has syntax errors', () => {

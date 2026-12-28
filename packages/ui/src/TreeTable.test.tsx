@@ -4,8 +4,8 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createEditor } from '@mdy-json-editor/core';
 import { TreeTable } from './TreeTable.js';
 
@@ -239,4 +239,73 @@ it('resizes columns with the separator, keyboard and double-click reset', () => 
   // Двойной клик возвращает ширину по умолчанию.
   fireEvent.doubleClick(handle);
   expect(rowTemplate()).toContain('minmax(200px, 320px)');
+});
+
+it('shows List/Table as a row overlay without an actions column', () => {
+  const { container } = mount();
+  const headers = Array.from(container.querySelectorAll('.jte-header [role="columnheader"]')).map(e => e.textContent);
+  expect(headers).toEqual(['key', 'type', 'value']);
+  expect(container.querySelector('.jte-header [data-column="actions"]')).toBeNull();
+  const row = Array.from(container.querySelectorAll('.jte-row')).find(r => r.querySelector('.jte-key-text')?.textContent === 'list')!;
+  const overlay = row.querySelector('.jte-mode-overlay') as HTMLElement;
+  expect(overlay).toBeTruthy();
+  expect(overlay.getAttribute('aria-label')).toBe('Show the array as');
+  expect(within(overlay).getByRole('button', { name: 'List' })).toBeTruthy();
+  expect(within(overlay).getByRole('button', { name: 'Table' })).toBeTruthy();
+  expect(row.querySelector('[data-column="actions"]')).toBeNull();
+  expect(row.style.gridTemplateColumns).not.toContain('128px');
+});
+
+it('toggles compact density with 26px rows and remembers the choice', () => {
+  const first = render(<TreeTable editor={createEditor({ text })} />);
+  const rowHeight = (container: HTMLElement) => (container.querySelector('.jte-row') as HTMLElement).style.height;
+  expect(rowHeight(first.container)).toBe('30px');
+  const compact = screen.getByRole('button', { name: 'Compact' });
+  expect(compact.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(compact);
+  expect(compact.getAttribute('aria-pressed')).toBe('true');
+  expect(rowHeight(first.container)).toBe('26px');
+  expect(first.container.querySelector('.jte-table')?.classList.contains('jte-compact')).toBe(true);
+  expect(window.localStorage.getItem('mdy-json-editor.density')).toBe('compact');
+  first.unmount();
+  // Выбор запоминается между сессиями.
+  const second = render(<TreeTable editor={createEditor({ text })} />);
+  expect(rowHeight(second.container)).toBe('26px');
+  expect(screen.getByRole('button', { name: 'Compact' }).getAttribute('aria-pressed')).toBe('true');
+  // Повторное нажатие возвращает обычную плотность.
+  fireEvent.click(screen.getByRole('button', { name: 'Compact' }));
+  expect(rowHeight(second.container)).toBe('30px');
+});
+
+it('copies the path and value from the row context menu', () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  const { container } = mount();
+  const rowOf = (key: string) =>
+    Array.from(container.querySelectorAll('.jte-row')).find(r => r.querySelector('.jte-key-text')?.textContent === key) as HTMLElement;
+  fireEvent.contextMenu(rowOf('b'));
+  expect(screen.getByRole('menu')).toBeTruthy();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy path' }));
+  expect(writeText).toHaveBeenLastCalledWith('$.b');
+  expect(screen.queryByRole('menu')).toBeNull();
+  fireEvent.contextMenu(rowOf('a'));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy value' }));
+  expect(writeText).toHaveBeenLastCalledWith('1');
+  fireEvent.contextMenu(rowOf('b'));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy value' }));
+  expect(writeText).toHaveBeenLastCalledWith('{"c": {"d": 2}}');
+  // Escape закрывает меню.
+  fireEvent.contextMenu(rowOf('b'));
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('shows the maximum subtree depth for containers', () => {
+  let value = '1';
+  for (let i = 0; i < 10; i++) value = `{"k${i}": ${value}}`;
+  const { container } = mount(`{"storeStructure": ${value}}`);
+  const row = Array.from(container.querySelectorAll('.jte-row')).find(
+    r => r.querySelector('.jte-key-text')?.textContent === 'storeStructure',
+  )!;
+  expect(row.querySelector('.jte-depth-badge')?.textContent).toBe('depth: 11');
 });

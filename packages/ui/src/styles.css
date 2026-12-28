@@ -659,6 +659,38 @@
 .jte-type-object { background: var(--jte-type-object-bg); border-color: var(--jte-type-object-border); }
 .jte-type-array { background: var(--jte-type-array-bg); border-color: var(--jte-type-array-border); }
 
+/* Бейдж максимальной глубины поддерева у контейнеров: depth: N рядом с типом. */
+.jte-depth-badge {
+  flex: none;
+  font-family: var(--jte-mono);
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 4px;
+  border-radius: 2px;
+  color: var(--jte-muted);
+  background: var(--jte-hover);
+  border: 1px solid var(--jte-row-line-strong);
+  white-space: nowrap;
+}
+
+/* Компактная плотность: строки 26px и уменьшенные бейджи типов. */
+.jte-compact .jte-cell {
+  height: 26px;
+}
+
+.jte-compact .jte-type {
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 5px;
+  min-width: 56px;
+}
+
+.jte-compact .jte-depth-badge {
+  font-size: 9px;
+  line-height: 12px;
+  padding: 0 3px;
+}
+
 .jte-value {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -853,6 +885,25 @@
   /* Переключатель List/Table — контекстное действие: видно при наведении или у активной строки. */
   opacity: 0;
   transition: opacity 0.12s ease;
+}
+
+/* Overlay-панель List/Table: поверх правого края строки, в покое места не занимает. */
+.jte-mode-overlay {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  bottom: 0;
+  align-items: center;
+  margin-left: 0;
+  padding-left: 6px;
+  background: inherit;
+  pointer-events: none;
+}
+
+.jte-row:hover .jte-mode-overlay,
+.jte-row:focus-within .jte-mode-overlay,
+.jte-row-active .jte-mode-overlay {
+  pointer-events: auto;
 }
 
 .jte-row:hover .jte-mode,
@@ -1420,6 +1471,41 @@
 }
 
 /* ─── Поиск и фильтры (пакет dark-theme-gaps) ─────────────────────────────── */
+/* Контекстное меню строки: копирование пути и значения. */
+.jte-context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  box-shadow: var(--jte-shadow);
+}
+
+.jte-context-item {
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.jte-context-item:hover,
+.jte-context-item:focus-visible {
+  background: var(--jte-accent);
+  color: var(--jte-on-accent);
+  outline: none;
+}
+
 .jte-find-bar {
   display: flex;
   align-items: center;

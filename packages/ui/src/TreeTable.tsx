@@ -58,9 +58,11 @@ interface ActiveCell {
 type Editing = ActiveCell & { typedChar?: string };
 
 const ROW_HEIGHT = 30;
+/** Высота строки в компактном режиме плотности. */
+const COMPACT_ROW_HEIGHT = 26;
 /** Ширина пустой колонки под стрелку раскрытия (слева от колонок данных). */
 const EXPAND_COLUMN_WIDTH = 30;
-const DEFAULT_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value', 'actions'];
+const DEFAULT_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value'];
 const SCHEMA_COLUMNS: readonly SchemaColumnId[] = ['required', 'format', 'enum', 'default'];
 /** Колонки, которые можно выделить клавишей Tab. */
 const FOCUSABLE: readonly ColumnId[] = ['key', 'type', 'value', 'required', 'format', 'enum', 'default'];
@@ -80,7 +82,7 @@ const MIN_COLUMN_WIDTH: Record<ColumnId, number> = {
 /** Ширина трека по умолчанию (для minmax — нижняя граница, для фиксированных — сама ширина). */
 const DEFAULT_MIN_TRACK: Record<ColumnId, number> = {
   key: 200,
-  type: 96,
+  type: 172,
   value: 180,
   actions: 128,
   required: 80,
@@ -89,12 +91,13 @@ const DEFAULT_MIN_TRACK: Record<ColumnId, number> = {
   default: 140,
 };
 const WIDTHS_STORAGE_KEY = 'mdy-json-editor.column-widths';
+const DENSITY_STORAGE_KEY = 'mdy-json-editor.density';
 
 const COLUMN_WIDTH: Record<ColumnId, string> = {
   // Key ограничена по ширине, чтобы Type стоял ближе к ключам; Type — фиксированная
   // колонка, бейджи в ней выровнены по левому краю независимо от отступа вложенности.
   key: 'minmax(200px, 320px)',
-  type: '96px',
+  type: '172px',
   value: 'minmax(180px, 2fr)',
   actions: '128px',
   required: '80px',
@@ -140,6 +143,29 @@ function storeColumnWidths(widths: ColumnWidths): void {
     storage.setItem(WIDTHS_STORAGE_KEY, JSON.stringify(widths));
   } catch {
     // Хранилище недоступно (приватный режим, запрет) — ширины остаются только в состоянии.
+  }
+}
+
+type Density = 'comfortable' | 'compact';
+
+/** Режим плотности строк: по умолчанию обычный (30px), компактный включается вручную. */
+function readStoredDensity(): Density {
+  const storage = storageOrNull();
+  if (!storage) return 'comfortable';
+  try {
+    return storage.getItem(DENSITY_STORAGE_KEY) === 'compact' ? 'compact' : 'comfortable';
+  } catch {
+    return 'comfortable';
+  }
+}
+
+function storeDensity(density: Density): void {
+  const storage = storageOrNull();
+  if (!storage) return;
+  try {
+    storage.setItem(DENSITY_STORAGE_KEY, density);
+  } catch {
+    // Хранилище недоступно — режим остаётся только в состоянии.
   }
 }
 
@@ -231,6 +257,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const [activeField, setActiveField] = useState<string | null>(null);
   const [columnWidths, setColumnWidths] = useState<ColumnWidths>(readStoredColumnWidths);
   const resizeCleanupRef = useRef<(() => void) | null>(null);
+  const [density, setDensity] = useState<Density>(readStoredDensity);
+  const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
   const controllers = useRef(new Map<string, ArrayTableHandle>());
   const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
   const observer = useRef<ResizeObserver | null>(null);
@@ -283,6 +311,22 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     if (root) walk(root);
     return out;
   }, [editor, rows]);
+
+  /** Максимальная абсолютная глубина узлов поддерева — для бейджа depth: N у контейнеров. */
+  const subtreeMaxDepth = useMemo(() => {
+    const out = new Map<string, number>();
+    // allNodes — обход в прямом порядке (родитель раньше детей), поэтому с конца дети уже посчитаны.
+    for (let i = allNodes.length - 1; i >= 0; i--) {
+      const node = allNodes[i];
+      let max = node.depth;
+      for (const child of node.children) {
+        const depth = out.get(child.id);
+        if (depth !== undefined && depth > max) max = depth;
+      }
+      out.set(node.id, max);
+    }
+    return out;
+  }, [allNodes]);
 
   // Совпадения по ключу, значению и пути.
   const matches = useMemo(() => {
@@ -432,20 +476,46 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   useEffect(() => {
     storeColumnWidths(columnWidths);
   }, [columnWidths]);
+  useEffect(() => {
+    storeDensity(density);
+  }, [density]);
+  // Контекстное меню закрывается по Escape и по клику вне меню.
+  useEffect(() => {
+    if (!menu) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target as HTMLElement).closest('.jte-context-menu')) setMenu(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menu]);
   useEffect(() => () => resizeCleanupRef.current?.(), []);
 
   const activeRef = useRef<ActiveCell | null>(null);
   activeRef.current = active;
 
+  const compact = density === 'compact';
+  const rowHeight = compact ? COMPACT_ROW_HEIGHT : ROW_HEIGHT;
+
   const virtualizer = useVirtualizer({
     count: displayRows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: index => heights.get(displayRows[index]?.id) ?? ROW_HEIGHT,
+    estimateSize: index => heights.get(displayRows[index]?.id) ?? rowHeight,
     overscan: 12,
   });
   useEffect(() => {
     virtualizer.measure();
-  }, [heights, virtualizer]);
+  }, [heights, rowHeight, virtualizer]);
+  // Смена плотности сбрасывает измеренные высоты: строки снова оцениваются по rowHeight.
+  useEffect(() => {
+    setHeights(new Map());
+  }, [density]);
 
   const columnTrack = useCallback(
     (column: ColumnId) => {
@@ -865,6 +935,31 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     else editor.toggle(node.id);
   };
 
+  /** Кнопки List/Table: в колонке actions (если она включена явно) или overlay поверх строки. */
+  const arrayModeSwitch = (node: DocNode, overlay: boolean) => (
+    <span
+      className={`jte-mode${overlay ? ' jte-mode-overlay' : ''}`}
+      role="group"
+      aria-label="Show the array as"
+      title={node.kind === 'array' ? undefined : 'Only arrays can be shown as a table'}
+      onMouseDown={event => event.stopPropagation()}
+    >
+      {[false, true].map(table => (
+        <button
+          key={table ? 'table' : 'list'}
+          type="button"
+          className="jte-tool jte-mode-btn"
+          aria-pressed={isTable(node) === table}
+          disabled={node.kind !== 'array'}
+          tabIndex={-1}
+          onClick={() => setArrayMode(node, table)}
+        >
+          {table ? 'Table' : 'List'}
+        </button>
+      ))}
+    </span>
+  );
+
   const renderCell = (node: DocNode, column: ColumnId) => {
     const isActive = active?.rowId === node.id && active.column === column;
     const classes = `jte-cell jte-cell-${column}${isActive ? ' jte-cell-active' : ''}`;
@@ -956,7 +1051,16 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     if (column === 'type') {
       return (
         <div className={classes} data-column="type" onDoubleClick={edit}>
-          {inline ?? <span className={`jte-type jte-type-${node.valueType}`}>{displayType(node)}</span>}
+          {inline ?? (
+            <>
+              <span className={`jte-type jte-type-${node.valueType}`}>{displayType(node)}</span>
+              {node.kind !== 'value' && (
+                <span className="jte-depth-badge" title="Maximum depth of the subtree">
+                  depth: {subtreeMaxDepth.get(node.id) ?? node.depth}
+                </span>
+              )}
+            </>
+          )}
         </div>
       );
     }
@@ -994,36 +1098,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     }
     // Свёрнутый контейнер показывает стрелку: видно, что узел можно раскрыть.
     const text = node.kind === 'value' ? displayValue(node.value) : node.expanded ? '' : collapsedPreviewOf(node);
-    // Массив с объектами показывается списком (дерево) или таблицей.
-    // Таблица доступна для любого массива: для массива скаляров — одна колонка значения.
-    const tableAvailable = node.kind === 'array';
     if (column === 'actions') {
-      // Кнопки List/Table — в отдельной колонке действий, чтобы не спорить со значением.
-      if (node.kind !== 'array') return <div className={classes} data-column="actions" />;
-      const mode = (table: boolean) => (
-        <button
-          type="button"
-          className="jte-tool jte-mode-btn"
-          aria-pressed={isTable(node) === table}
-          disabled={!tableAvailable}
-          tabIndex={-1}
-          onClick={() => setArrayMode(node, table)}
-        >
-          {table ? 'Table' : 'List'}
-        </button>
-      );
+      // Колонка actions остаётся только при явном columns={[..., 'actions']}.
       return (
         <div className={classes} data-column="actions">
-          <span
-            className="jte-mode"
-            role="group"
-            aria-label="Show the array as"
-            title={tableAvailable ? undefined : 'Only arrays can be shown as a table'}
-            onMouseDown={event => event.stopPropagation()}
-          >
-            {mode(false)}
-            {mode(true)}
-          </span>
+          {node.kind === 'array' && arrayModeSwitch(node, false)}
         </div>
       );
     }
@@ -1059,6 +1138,44 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         )}
       </div>
     );
+  };
+
+  /** Копирование в буфер: Clipboard API, при недоступности — запасной execCommand. */
+  const copyText = async (text: string): Promise<void> => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+    } catch {
+      // Clipboard API запрещён (например, file://) — пробуем запасной способ.
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    try {
+      if (typeof document.execCommand === 'function') document.execCommand('copy');
+    } finally {
+      area.remove();
+    }
+  };
+
+  /** «Copy value»: скаляр — текстом, контейнер — исходным фрагментом документа (JSON/YAML). */
+  const copyNode = (nodeId: string, kind: 'path' | 'value'): void => {
+    const node = editor.getNode(nodeId);
+    if (!node) return;
+    const text =
+      kind === 'path'
+        ? formatPath(node.getPath())
+        : node.kind === 'value'
+          ? String(node.value)
+          : editor.text.slice(node.range.valueStart, node.range.valueEnd);
+    void copyText(text);
   };
 
   const body = (
@@ -1107,7 +1224,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                 style={{
                   display: 'grid',
                   gridTemplateColumns: gridTemplate,
-                  height: ROW_HEIGHT,
+                  height: rowHeight,
                 }}
               onMouseDown={event => {
                 // Клик по ячейке переносит выделение; двойной щелчок начинает правку.
@@ -1116,6 +1233,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   | ColumnId
                   | undefined;
                 move(node.id, column && FOCUSABLE.includes(column) ? column : active?.rowId === node.id ? active.column : focusable[0]);
+              }}
+              onContextMenu={event => {
+                event.preventDefault();
+                event.stopPropagation();
+                setMenu({ x: event.clientX, y: event.clientY, nodeId: node.id });
               }}
             >
               <div className="jte-cell jte-cell-expand" data-column="expand">
@@ -1126,6 +1248,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   {renderCell(node, column)}
                 </div>
               ))}
+              {/* Переключатель List/Table — поверх правого края строки, в покое места не занимает. */}
+              {node.kind === 'array' && !columns.includes('actions') && arrayModeSwitch(node, true)}
               {/* Цветовая полоса глубины — у самого правого края окна. */}
               {node.depth > 0 && (
                 <span className={`jte-depth-bar jte-depth-${node.depth % 6}`} aria-hidden="true" />
@@ -1161,7 +1285,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   );
 
   return (
-    <div className={`jte-table${className ? ` ${className}` : ''}`}>
+    <div className={`jte-table${compact ? ' jte-compact' : ''}${className ? ` ${className}` : ''}`}>
       {/* Поиск по ключу, значению и пути; Ctrl+F ставит фокус сюда. */}
       <div className="jte-find-bar" role="search">
         <input
@@ -1204,6 +1328,15 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         </button>
         <button type="button" className="jte-tool" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>
           Filters
+        </button>
+        <button
+          type="button"
+          className="jte-tool"
+          aria-pressed={compact}
+          title="Compact rows (26px) instead of comfortable (30px)"
+          onClick={() => setDensity(compact ? 'comfortable' : 'compact')}
+        >
+          Compact
         </button>
       </div>
       {filtersOpen && (
@@ -1299,6 +1432,43 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           body
         )}
       </div>
+      {menu !== null &&
+        (() => {
+          const node = editor.getNode(menu.nodeId);
+          if (!node) return null;
+          return (
+            <div
+              className="jte-context-menu"
+              role="menu"
+              style={{ left: menu.x, top: menu.y }}
+              onMouseDown={event => event.stopPropagation()}
+              onContextMenu={event => event.preventDefault()}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="jte-context-item"
+                onClick={() => {
+                  copyNode(node.id, 'path');
+                  setMenu(null);
+                }}
+              >
+                Copy path
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="jte-context-item"
+                onClick={() => {
+                  copyNode(node.id, 'value');
+                  setMenu(null);
+                }}
+              >
+                Copy value
+              </button>
+            </div>
+          );
+        })()}
     </div>
   );
 });
