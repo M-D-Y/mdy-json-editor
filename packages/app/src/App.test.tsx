@@ -9,6 +9,10 @@
 import { afterEach, expect, it } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createEditor } from '@mdy-json-editor/core';
+import { SchemaDiagram } from '@mdy-json-editor/ui';
 import App from './App';
 
 afterEach(() => cleanup());
@@ -64,4 +68,15 @@ it('opens the settings dialog from the toolbar', () => {
   }
   fireEvent.click(settings);
   expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+it('shows the diagram for the reference schema', () => {
+  // Эталонная схема из test-data: диаграмма должна строиться в окне приложения.
+  const schema = readFileSync(resolve(process.cwd(), '../../test-data/test-SCHEMA.json'), 'utf8');
+  const editor = createEditor({ text: schema });
+  const { container } = render(<SchemaDiagram editor={editor} />);
+  expect(container.querySelectorAll('.jte-schema-node').length).toBeGreaterThan(0);
+  expect(container.querySelectorAll('.jte-schema-group-frame').length).toBeGreaterThan(0);
+  // Ссылки на definitions показаны как ref-узлы.
+  expect(container.querySelectorAll('.jte-schema-node-ref').length).toBeGreaterThan(0);
 });

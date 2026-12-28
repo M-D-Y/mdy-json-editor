@@ -110,3 +110,43 @@ it('exports the diagram as SVG markup', () => {
   expect(exported).toContain('xmlns="http://www.w3.org/2000/svg"');
   expect(exported).toContain('administrators');
 });
+
+it('highlights the edges of the selected node', () => {
+  const { container } = mount();
+  const edgesBefore = Array.from(container.querySelectorAll('.jte-schema-edge'));
+  expect(edgesBefore.length).toBeGreaterThan(0);
+  // До выбора ни одна связь не приглушена.
+  expect(container.querySelectorAll('.jte-schema-dim').length).toBe(0);
+  const node = Array.from(container.querySelectorAll('.jte-schema-node')).find(
+    n => n.querySelector('.jte-schema-name')?.textContent === 'name',
+  )!;
+  fireEvent.click(node);
+  // Часть связей вне выбранного узла приглушается.
+  expect(container.querySelectorAll('.jte-schema-dim').length).toBeGreaterThan(0);
+});
+
+it('truncates a long enum and keeps the full list in a tooltip', () => {
+  const long = JSON.stringify({
+    type: 'object',
+    properties: {
+      role: { type: 'string', enum: ['administrator', 'supervisor', 'accountant', 'employee', 'guest'] },
+    },
+  });
+  const { container } = mount(long);
+  const line = Array.from(container.querySelectorAll('.jte-schema-line')).map(e => e.textContent).find(t => t?.startsWith('Enum:'));
+  expect(line).toContain('…');
+  const title = container.querySelector('.jte-schema-node title');
+  expect(title?.textContent).toContain('administrator');
+  expect(title?.textContent).toContain('guest');
+});
+
+it('pans the canvas by dragging', () => {
+  const { container } = mount();
+  const svg = container.querySelector('.jte-schema-canvas')!;
+  const group = () => container.querySelector('.jte-schema-canvas g')!;
+  const before = group().getAttribute('transform');
+  fireEvent.mouseDown(svg, { button: 0, clientX: 100, clientY: 100 });
+  fireEvent.mouseMove(svg, { clientX: 160, clientY: 140 });
+  fireEvent.mouseUp(svg);
+  expect(group().getAttribute('transform')).not.toBe(before);
+});
