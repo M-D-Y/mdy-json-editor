@@ -69,7 +69,7 @@ const COLUMN_WIDTH: Record<ColumnId, string> = {
   key: 'minmax(200px, 320px)',
   type: '96px',
   value: 'minmax(180px, 2fr)',
-  actions: '96px',
+  actions: '128px',
   required: '64px',
   format: '110px',
   enum: 'minmax(140px, 1fr)',

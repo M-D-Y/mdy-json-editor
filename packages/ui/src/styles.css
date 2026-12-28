@@ -532,8 +532,13 @@
   right: 0;
   top: 0;
   bottom: 0;
-  width: 3px;
+  width: 6px;
   pointer-events: none;
+}
+
+/* Кнопки List/Table не заходят на полосу глубины у правого края окна. */
+.jte-cell-actions {
+  padding-right: 14px;
 }
 
 .jte-depth-0 { background: var(--jte-depth-0); }
