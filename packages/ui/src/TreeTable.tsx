@@ -116,21 +116,25 @@ function storageOrNull(): Storage | null {
   }
 }
 
+/** Проверяет и нормализует ширины колонок из хранилища (localStorage или настроек Electron). */
+function normalizeColumnWidths(parsed: unknown): ColumnWidths {
+  if (!parsed || typeof parsed !== 'object') return {};
+  const out: ColumnWidths = {};
+  for (const column of RESIZABLE_COLUMNS) {
+    const value = (parsed as Record<string, unknown>)[column];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      out[column] = Math.round(Math.max(MIN_COLUMN_WIDTH[column], value));
+    }
+  }
+  return out;
+}
+
 /** Сохранённые ширины колонок; битые или чужие значения игнорируются. */
 function readStoredColumnWidths(): ColumnWidths {
   const storage = storageOrNull();
   if (!storage) return {};
   try {
-    const parsed: unknown = JSON.parse(storage.getItem(WIDTHS_STORAGE_KEY) ?? '{}');
-    if (!parsed || typeof parsed !== 'object') return {};
-    const out: ColumnWidths = {};
-    for (const column of RESIZABLE_COLUMNS) {
-      const value = (parsed as Record<string, unknown>)[column];
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        out[column] = Math.round(Math.max(MIN_COLUMN_WIDTH[column], value));
-      }
-    }
-    return out;
+    return normalizeColumnWidths(JSON.parse(storage.getItem(WIDTHS_STORAGE_KEY) ?? '{}'));
   } catch {
     return {};
   }
@@ -148,12 +152,17 @@ function storeColumnWidths(widths: ColumnWidths): void {
 
 type Density = 'comfortable' | 'compact';
 
+/** Допустимое значение плотности; всё остальное — null. */
+function normalizeDensity(value: unknown): Density | null {
+  return value === 'compact' || value === 'comfortable' ? value : null;
+}
+
 /** Режим плотности строк: по умолчанию обычный (30px), компактный включается вручную. */
 function readStoredDensity(): Density {
   const storage = storageOrNull();
   if (!storage) return 'comfortable';
   try {
-    return storage.getItem(DENSITY_STORAGE_KEY) === 'compact' ? 'compact' : 'comfortable';
+    return normalizeDensity(storage.getItem(DENSITY_STORAGE_KEY)) ?? 'comfortable';
   } catch {
     return 'comfortable';
   }
@@ -167,6 +176,26 @@ function storeDensity(density: Density): void {
   } catch {
     // Хранилище недоступно — режим остаётся только в состоянии.
   }
+}
+
+/**
+ * Настройки Electron (preload): асинхронное чтение/запись без localStorage.
+ * Первое синхронное обращение к localStorage в окне Electron задерживает первую отрисовку
+ * на несколько секунд, поэтому в настольном приложении ширины и плотность хранятся здесь.
+ */
+interface ElectronSettingsApi {
+  readSettings: () => Promise<{ density?: unknown; columnWidths?: unknown }>;
+  writeSettings: (settings: { density?: Density; columnWidths?: ColumnWidths }) => Promise<unknown>;
+}
+
+function electronSettingsApi(): ElectronSettingsApi | null {
+  const api =
+    typeof window !== 'undefined'
+      ? (window as unknown as { electronAPI?: Partial<ElectronSettingsApi> }).electronAPI
+      : undefined;
+  return api && typeof api.readSettings === 'function' && typeof api.writeSettings === 'function'
+    ? (api as ElectronSettingsApi)
+    : null;
 }
 
 /** Подсказка ключа: полный ключ/индекс и комментарий узла, если он есть. */
@@ -255,9 +284,10 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   /** Развёрнутые вложенные значения в ячейках таблицы массива (по id узла). */
   const [nestedOpen, setNestedOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [activeField, setActiveField] = useState<string | null>(null);
-  const [columnWidths, setColumnWidths] = useState<ColumnWidths>(readStoredColumnWidths);
+  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
   const resizeCleanupRef = useRef<(() => void) | null>(null);
-  const [density, setDensity] = useState<Density>(readStoredDensity);
+  const [density, setDensity] = useState<Density>('comfortable');
+  const [storageReady, setStorageReady] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
   const controllers = useRef(new Map<string, ArrayTableHandle>());
   const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
@@ -472,13 +502,50 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   }, []);
   useEffect(() => () => observer.current?.disconnect(), []);
 
-  // Ширины колонок запоминаются между сессиями (если доступно хранилище).
+  // В Electron ширины и плотность читаются асинхронно через preload: синхронное обращение
+  // к localStorage при первой отрисовке задерживает появление таблицы на несколько секунд.
+  // В вебе (без electronAPI) используется localStorage.
   useEffect(() => {
-    storeColumnWidths(columnWidths);
-  }, [columnWidths]);
+    const api = electronSettingsApi();
+    if (api) {
+      let cancelled = false;
+      void api
+        .readSettings()
+        .then(settings => {
+          if (cancelled) return;
+          const storedWidths = normalizeColumnWidths(settings?.columnWidths);
+          if (Object.keys(storedWidths).length > 0) setColumnWidths(storedWidths);
+          const storedDensity = normalizeDensity(settings?.density);
+          if (storedDensity) setDensity(storedDensity);
+          setStorageReady(true);
+        })
+        .catch(() => {
+          if (!cancelled) setStorageReady(true);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+    const storedWidths = readStoredColumnWidths();
+    if (Object.keys(storedWidths).length > 0) setColumnWidths(storedWidths);
+    const storedDensity = readStoredDensity();
+    if (storedDensity !== 'comfortable') setDensity(storedDensity);
+    setStorageReady(true);
+    return undefined;
+  }, []);
+  // Ширины колонок и плотность запоминаются между сессиями (Electron — настройки, веб — localStorage).
   useEffect(() => {
-    storeDensity(density);
-  }, [density]);
+    if (!storageReady) return;
+    const api = electronSettingsApi();
+    if (api) void api.writeSettings({ columnWidths }).catch(() => undefined);
+    else storeColumnWidths(columnWidths);
+  }, [columnWidths, storageReady]);
+  useEffect(() => {
+    if (!storageReady) return;
+    const api = electronSettingsApi();
+    if (api) void api.writeSettings({ density }).catch(() => undefined);
+    else storeDensity(density);
+  }, [density, storageReady]);
   // Контекстное меню закрывается по Escape и по клику вне меню.
   useEffect(() => {
     if (!menu) return;

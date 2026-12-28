@@ -28,7 +28,11 @@ const api = {
   /** Чтение настроек. */
   readSettings: () => ipcRenderer.invoke('settings:read'),
   /** Запись настроек. */
-  writeSettings: (settings: { yamlParser?: 'yaml' | 'ast' }) => ipcRenderer.invoke('settings:write', settings),
+  writeSettings: (settings: {
+    yamlParser?: 'yaml' | 'ast';
+    density?: 'comfortable' | 'compact';
+    columnWidths?: Record<string, number>;
+  }) => ipcRenderer.invoke('settings:write', settings),
   /** Подписка на команды меню; возвращает функцию отписки. */
   onMenuCommand: (listener: (command: string) => void) => {
     const handler = (_event: unknown, command: string) => listener(command);

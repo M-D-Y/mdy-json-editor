@@ -623,7 +623,8 @@
   align-self: center;
   width: 16px;
   height: 16px;
-  font-size: 14px;
+  /* Шеврон — вдвое крупнее прежнего (14px → 28px); колонка и сетка остаются 16px. */
+  font-size: 28px;
   line-height: 1;
   border-radius: 3px;
 }
@@ -747,7 +748,8 @@
 /* Стрелка раскрытия в превью — заметнее остального текста. */
 .jte-preview-btn::first-letter {
   color: var(--jte-toggle-fg);
-  font-size: 12px;
+  font-size: 24px;
+  line-height: 1;
 }
 
 .jte-badge {
@@ -761,8 +763,12 @@
 }
 
 .jte-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font: inherit;
-  font-size: 15px;
+  /* Шеврон — вдвое крупнее прежнего (15px → 30px). */
+  font-size: 30px;
   line-height: 1;
   width: 24px;
   height: 24px;
@@ -1017,8 +1023,10 @@
 
 .jte-nested-btn {
   flex: none;
-  padding: 0 5px;
-  line-height: 18px;
+  padding: 0 4px;
+  /* Шеврон — вдвое крупнее прежнего (12px → 24px). */
+  font-size: 24px;
+  line-height: 22px;
 }
 
 .jte-nested-wrap {

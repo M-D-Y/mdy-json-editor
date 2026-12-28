@@ -56,6 +56,29 @@ describe('settings', () => {
     writeSettings(dir, { yamlParser: 'ast' });
     expect(readSettings(dir)).toEqual({ yamlParser: 'ast', theme: 'light' });
   });
+
+  it('keeps table density and column widths without touching other settings', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'jte-settings-'));
+    writeSettings(dir, { yamlParser: 'yaml', theme: 'dark' });
+    writeSettings(dir, { density: 'compact', columnWidths: { key: 300, value: 500, bogus: 10 } });
+    expect(readSettings(dir)).toEqual({
+      yamlParser: 'yaml',
+      theme: 'dark',
+      density: 'compact',
+      columnWidths: { key: 300, value: 500 },
+    });
+    // Другие настройки не затирают ширины и плотность.
+    writeSettings(dir, { yamlParser: 'ast' });
+    expect(readSettings(dir)).toEqual({
+      yamlParser: 'ast',
+      theme: 'dark',
+      density: 'compact',
+      columnWidths: { key: 300, value: 500 },
+    });
+    // Пустой объект ширин — сброс к значениям по умолчанию.
+    writeSettings(dir, { columnWidths: {} });
+    expect(readSettings(dir)).toEqual({ yamlParser: 'ast', theme: 'dark', density: 'compact' });
+  });
 });
 
 describe('menu', () => {

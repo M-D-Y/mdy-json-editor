@@ -391,6 +391,7 @@ export default function App() {
               onShowText={showText}
               onActiveChange={setActiveNodeId}
               hideUndoRedo
+              hideExpandCollapse={provider.available}
             />
           </section>
         )}

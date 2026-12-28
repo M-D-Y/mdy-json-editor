@@ -71,4 +71,9 @@ afterEach(() => {
   } catch {
     // Буфер обмена не подменялся.
   }
+  try {
+    delete (window as unknown as { electronAPI?: unknown }).electronAPI;
+  } catch {
+    // API Electron не подменялось.
+  }
 });

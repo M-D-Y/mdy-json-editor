@@ -5,7 +5,7 @@
 
 
 import { expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createEditor } from '@mdy-json-editor/core';
 import { TreeTable } from './TreeTable.js';
 
@@ -334,4 +334,37 @@ it('keeps the path and the collapsed heading when an ancestor of the active row 
   expect(activeRow.querySelector('.jte-preview-btn')?.textContent).toContain('{c}');
   const onPath = Array.from(container.querySelectorAll('.jte-row-on-path .jte-key-text')).map(e => e.textContent);
   expect(onPath).toContain('(root)');
+});
+
+it('expands to a level N and collapses deeper nodes', () => {
+  const { container } = mount('{"a": {"b": {"c": {"d": 1}}}, "x": 2}');
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  const levels = () => Array.from(container.querySelectorAll('.jte-row')).map(r => Number(r.getAttribute('aria-level')));
+  fireEvent.change(screen.getByLabelText('Expand to level'), { target: { value: '3' } });
+  // Развёрнуты узлы с depth < 3: видны c (уровень 4), но не d; свёрнутые ветви скрывают потомков.
+  expect(levels()).toEqual([1, 2, 3, 4, 2]);
+  fireEvent.change(screen.getByLabelText('Expand to level'), { target: { value: '1' } });
+  // Развёрнут только корень: видны a и x, внутренности a свёрнуты.
+  expect(levels()).toEqual([1, 2, 2]);
+});
+
+it('keeps density and column widths in Electron settings instead of localStorage', async () => {
+  const writeSettings = vi.fn().mockResolvedValue({});
+  const readSettings = vi.fn().mockResolvedValue({
+    yamlParser: 'yaml',
+    theme: 'light',
+    density: 'compact',
+    columnWidths: { key: 300 },
+  });
+  (window as unknown as { electronAPI?: unknown }).electronAPI = { readSettings, writeSettings };
+  const { container } = render(<TreeTable editor={createEditor({ text })} />);
+  // Настройки приходят асинхронно через preload; localStorage при этом не трогаем.
+  await waitFor(() => expect((container.querySelector('.jte-row') as HTMLElement).style.height).toBe('26px'));
+  await waitFor(() =>
+    expect((container.querySelector('.jte-row') as HTMLElement).style.gridTemplateColumns).toContain('300px'),
+  );
+  expect(window.localStorage.getItem('mdy-json-editor.density')).toBeNull();
+  expect(window.localStorage.getItem('mdy-json-editor.column-widths')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Compact' }));
+  await waitFor(() => expect(writeSettings).toHaveBeenCalledWith({ density: 'comfortable' }));
 });
