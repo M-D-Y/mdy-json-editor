@@ -563,18 +563,33 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       // Последний ребёнок группы получает уголок └ — видно, где блок заканчивается.
       const siblings = node.parent?.children ?? [];
       const isLastChild = node.parent !== null && siblings[siblings.length - 1] === node;
+      const hasChildren = node.children.length > 0;
       return (
         <div className={classes} data-column="key" onDoubleClick={edit}>
           {node.depth > 0 ? (
-            <span
-              className={`jte-indent-guides${isLastChild ? ' jte-indent-last' : ''}`}
-              style={{ width: node.depth * 16 }}
-              aria-hidden="true"
-            />
+            <>
+              {/* Вертикали предков: у последнего ребёнка последняя обрывается уголком. */}
+              {node.depth > 1 && (
+                <span className="jte-indent-guides" style={{ width: (node.depth - 1) * 16 }} aria-hidden="true" />
+              )}
+              <span
+                className={`jte-indent-branch${isLastChild ? ' jte-indent-branch-last' : ''}`}
+                aria-hidden="true"
+              />
+            </>
           ) : (
             <span className="jte-indent" style={{ width: 0 }} />
           )}
-          {node.children.length > 0 && (
+          {/* Стебель узла: вертикаль на месте линии родителя, на всю высоту строки. */}
+          {hasChildren && (
+            <span
+              className="jte-indent-stem"
+              // 8px — padding-left ячейки, 4px — gap: стебель встаёт на линию родителя.
+              style={{ left: 8 + node.depth * 16 + 4 + 7 }}
+              aria-hidden="true"
+            />
+          )}
+          {hasChildren && (
             // Стрелка раскрытия стоит у самого ключа: видно, что узел раскрывается.
             <button
               type="button"
