@@ -53,6 +53,8 @@ export interface JsonFieldProps {
   onActiveChange?: (nodeId: string | null) => void;
   /** Скрыть кнопки Undo/Redo во встроенной панели (если история уже есть в тулбаре приложения). */
   hideUndoRedo?: boolean;
+  /** Скрыть кнопки Expand all / Collapse all во встроенной панели (если они уже есть в тулбаре приложения). */
+  hideExpandCollapse?: boolean;
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -94,6 +96,7 @@ export function JsonField({
   onShowText,
   onActiveChange,
   hideUndoRedo = false,
+  hideExpandCollapse = false,
 }: JsonFieldProps): ReactNode {
   const controlled = external === undefined;
   const [created] = useState<EditorModel | null>(() =>
@@ -206,24 +209,28 @@ export function JsonField({
 
       {!textShown && (
         <div className="jte-toolbar" role="toolbar" aria-label="Table actions">
-          <button
-            type="button"
-            className="jte-tool"
-            onClick={() => editor.expandAll()}
-            disabled={disabled || editor.getRows().length === 0}
-            title="Expand all"
-          >
-            Expand all
-          </button>
-          <button
-            type="button"
-            className="jte-tool"
-            onClick={() => editor.collapseAll()}
-            disabled={disabled || editor.getRows().length === 0}
-            title="Collapse all"
-          >
-            Collapse all
-          </button>
+          {!hideExpandCollapse && (
+            <>
+              <button
+                type="button"
+                className="jte-tool"
+                onClick={() => editor.expandAll()}
+                disabled={disabled || editor.getRows().length === 0}
+                title="Expand all"
+              >
+                Expand all
+              </button>
+              <button
+                type="button"
+                className="jte-tool"
+                onClick={() => editor.collapseAll()}
+                disabled={disabled || editor.getRows().length === 0}
+                title="Collapse all"
+              >
+                Collapse all
+              </button>
+            </>
+          )}
           {/* В режиме просмотра (§8) остаются только разворот и сворачивание. */}
           {!readOnly && (
             <>

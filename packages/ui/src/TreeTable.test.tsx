@@ -4,8 +4,8 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createEditor } from '@mdy-json-editor/core';
 import { TreeTable } from './TreeTable.js';
 
@@ -190,4 +190,211 @@ it('undoes and redoes with keyboard shortcuts', () => {
 it('shows an empty message for an empty document', () => {
   render(<TreeTable editor={createEditor({ text: '' })} emptyText="Nothing here" />);
   expect(screen.getByText('Nothing here')).toBeTruthy();
+});
+
+it('zebras rows by parent: one parent has one background, groups alternate', () => {
+  const { container } = mount('{"a": {"x": 1, "y": 2}, "b": {"z": 3}, "c": {"w": 4}}');
+  const zebraKeys = () => Array.from(container.querySelectorAll('.jte-row-zebra .jte-key-text')).map(e => e.textContent);
+  // Дети a (x, y) и дети c (w) — в зебре; дети b (z) и верхний уровень (a, b, c) — без зебры.
+  expect(zebraKeys()).toEqual(['x', 'y', 'w']);
+  const rows = Array.from(container.querySelectorAll('.jte-row'));
+  const rowOf = (key: string) => rows.find(r => r.querySelector('.jte-key-text')?.textContent === key)!;
+  expect(rowOf('x').classList.contains('jte-row-zebra')).toBe(true);
+  expect(rowOf('y').classList.contains('jte-row-zebra')).toBe(true);
+  expect(rowOf('z').classList.contains('jte-row-zebra')).toBe(false);
+  expect(rowOf('a').classList.contains('jte-row-zebra')).toBe(false);
+});
+
+it('mutes array indices and keeps the full key in the tooltip', () => {
+  const longKey = 'aVeryLongPropertyNameThatIsClippedInTheColumn';
+  const { container } = mount(`{"${longKey}": 1, "list": [2, 3]}`);
+  const keyCells = Array.from(container.querySelectorAll('.jte-key-text'));
+  const key = keyCells.find(e => e.textContent === longKey) as HTMLElement;
+  expect(key.getAttribute('title')).toBe(longKey);
+  expect(key.classList.contains('jte-key-index')).toBe(false);
+  const idx = keyCells.find(e => e.textContent === '[0]') as HTMLElement;
+  expect(idx.classList.contains('jte-key-index')).toBe(true);
+  expect(idx.getAttribute('title')).toBe('[0]');
+});
+
+it('resizes columns with the separator, keyboard and double-click reset', () => {
+  const { container } = mount();
+  const handle = screen.getByRole('separator', { name: 'Resize key column' });
+  const rowTemplate = () => (container.querySelector('.jte-row') as HTMLElement).style.gridTemplateColumns;
+  const headerTemplate = () => (container.querySelector('.jte-header') as HTMLElement).style.gridTemplateColumns;
+  // В jsdom getBoundingClientRect даёт 800px: тянем влево на 500px → 300px.
+  fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+  fireEvent.pointerMove(window, { clientX: 0 });
+  fireEvent.pointerUp(window);
+  expect(rowTemplate()).toContain('300px');
+  expect(headerTemplate()).toContain('300px');
+  // Клавиатура: шаг 8px.
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(rowTemplate()).toContain('308px');
+  // Ниже 160px колонка не сжимается.
+  fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+  fireEvent.pointerMove(window, { clientX: -500 });
+  fireEvent.pointerUp(window);
+  expect(rowTemplate()).toContain('160px');
+  // Двойной клик возвращает ширину по умолчанию.
+  fireEvent.doubleClick(handle);
+  expect(rowTemplate()).toContain('minmax(200px, 320px)');
+});
+
+it('shows List/Table as a row overlay without an actions column', () => {
+  const { container } = mount();
+  const headers = Array.from(container.querySelectorAll('.jte-header [role="columnheader"]')).map(e => e.textContent);
+  expect(headers).toEqual(['key', 'type', 'value']);
+  expect(container.querySelector('.jte-header [data-column="actions"]')).toBeNull();
+  const row = Array.from(container.querySelectorAll('.jte-row')).find(r => r.querySelector('.jte-key-text')?.textContent === 'list')!;
+  const overlay = row.querySelector('.jte-mode-overlay') as HTMLElement;
+  expect(overlay).toBeTruthy();
+  expect(overlay.getAttribute('aria-label')).toBe('Show the array as');
+  expect(within(overlay).getByRole('button', { name: 'List' })).toBeTruthy();
+  expect(within(overlay).getByRole('button', { name: 'Table' })).toBeTruthy();
+  expect(row.querySelector('[data-column="actions"]')).toBeNull();
+  expect(row.style.gridTemplateColumns).not.toContain('128px');
+});
+
+it('toggles compact density with 26px rows and remembers the choice', () => {
+  const first = render(<TreeTable editor={createEditor({ text })} />);
+  const rowHeight = (container: HTMLElement) => (container.querySelector('.jte-row') as HTMLElement).style.height;
+  expect(rowHeight(first.container)).toBe('30px');
+  const compact = screen.getByRole('button', { name: 'Compact' });
+  expect(compact.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(compact);
+  expect(compact.getAttribute('aria-pressed')).toBe('true');
+  expect(rowHeight(first.container)).toBe('26px');
+  expect(first.container.querySelector('.jte-table')?.classList.contains('jte-compact')).toBe(true);
+  expect(window.localStorage.getItem('mdy-json-editor.density')).toBe('compact');
+  first.unmount();
+  // Выбор запоминается между сессиями.
+  const second = render(<TreeTable editor={createEditor({ text })} />);
+  expect(rowHeight(second.container)).toBe('26px');
+  expect(screen.getByRole('button', { name: 'Compact' }).getAttribute('aria-pressed')).toBe('true');
+  // Повторное нажатие возвращает обычную плотность.
+  fireEvent.click(screen.getByRole('button', { name: 'Compact' }));
+  expect(rowHeight(second.container)).toBe('30px');
+});
+
+it('copies the path and value from the row context menu', () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  const { container } = mount();
+  const rowOf = (key: string) =>
+    Array.from(container.querySelectorAll('.jte-row')).find(r => r.querySelector('.jte-key-text')?.textContent === key) as HTMLElement;
+  fireEvent.contextMenu(rowOf('b'));
+  expect(screen.getByRole('menu')).toBeTruthy();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy path' }));
+  expect(writeText).toHaveBeenLastCalledWith('$.b');
+  expect(screen.queryByRole('menu')).toBeNull();
+  fireEvent.contextMenu(rowOf('a'));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy value' }));
+  expect(writeText).toHaveBeenLastCalledWith('1');
+  fireEvent.contextMenu(rowOf('b'));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy value' }));
+  expect(writeText).toHaveBeenLastCalledWith('{"c": {"d": 2}}');
+  // Escape закрывает меню.
+  fireEvent.contextMenu(rowOf('b'));
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('shows the maximum subtree depth for containers', () => {
+  let value = '1';
+  for (let i = 0; i < 10; i++) value = `{"k${i}": ${value}}`;
+  const { container } = mount(`{"storeStructure": ${value}}`);
+  const row = Array.from(container.querySelectorAll('.jte-row')).find(
+    r => r.querySelector('.jte-key-text')?.textContent === 'storeStructure',
+  )!;
+  expect(row.querySelector('.jte-depth-badge')?.textContent).toBe('depth: 11');
+});
+
+it('keeps the path and the collapsed heading when an ancestor of the active row is collapsed', () => {
+  const editor = createEditor({ text });
+  const onActiveChange = vi.fn();
+  const { container } = render(<TreeTable editor={editor} onActiveChange={onActiveChange} />);
+  const tree = container.querySelector('[role="treegrid"]') as HTMLElement;
+  fireEvent.focus(tree);
+  // root → a → b → c: выбираем c (глубина 2), затем сворачиваем b.
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  expect(activeKey(container)).toBe('c');
+  const rowB = Array.from(container.querySelectorAll('.jte-row')).find(
+    row => row.querySelector('.jte-key-text')?.textContent === 'b',
+  )!;
+  const bId = editor.getRows().find(row => row.key === 'b')!.id;
+  fireEvent.click(rowB.querySelector('.jte-toggle') as HTMLElement);
+  // Выделение на свёрнутом b: путь (root → b) подсвечен, строка показывает превью.
+  expect(activeKey(container)).toBe('b');
+  expect(onActiveChange).toHaveBeenLastCalledWith(bId);
+  const activeRow = container.querySelector('.jte-row-active') as HTMLElement;
+  expect(activeRow.getAttribute('aria-expanded')).toBe('false');
+  expect(activeRow.querySelector('.jte-preview-btn')?.textContent).toContain('{c}');
+  const onPath = Array.from(container.querySelectorAll('.jte-row-on-path .jte-key-text')).map(e => e.textContent);
+  expect(onPath).toContain('(root)');
+});
+
+it('expands to a level N and collapses deeper nodes', () => {
+  const { container } = mount('{"a": {"b": {"c": {"d": 1}}}, "x": 2}');
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  const levels = () => Array.from(container.querySelectorAll('.jte-row')).map(r => Number(r.getAttribute('aria-level')));
+  fireEvent.change(screen.getByLabelText('Expand to level'), { target: { value: '3' } });
+  // Развёрнуты узлы с depth < 3: видны c (уровень 4), но не d; свёрнутые ветви скрывают потомков.
+  expect(levels()).toEqual([1, 2, 3, 4, 2]);
+  fireEvent.change(screen.getByLabelText('Expand to level'), { target: { value: '1' } });
+  // Развёрнут только корень: видны a и x, внутренности a свёрнуты.
+  expect(levels()).toEqual([1, 2, 2]);
+});
+
+it('keeps density and column widths in Electron settings instead of localStorage', async () => {
+  const writeSettings = vi.fn().mockResolvedValue({});
+  const readSettings = vi.fn().mockResolvedValue({
+    yamlParser: 'yaml',
+    theme: 'light',
+    density: 'compact',
+    columnWidths: { key: 300 },
+  });
+  (window as unknown as { electronAPI?: unknown }).electronAPI = { readSettings, writeSettings };
+  const { container } = render(<TreeTable editor={createEditor({ text })} />);
+  // Настройки приходят асинхронно через preload; localStorage при этом не трогаем.
+  await waitFor(() => expect((container.querySelector('.jte-row') as HTMLElement).style.height).toBe('26px'));
+  await waitFor(() =>
+    expect((container.querySelector('.jte-row') as HTMLElement).style.gridTemplateColumns).toContain('300px'),
+  );
+  expect(window.localStorage.getItem('mdy-json-editor.density')).toBeNull();
+  expect(window.localStorage.getItem('mdy-json-editor.column-widths')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Compact' }));
+  await waitFor(() => expect(writeSettings).toHaveBeenCalledWith({ density: 'comfortable' }));
+});
+
+it('draws an ancestor guide only while there are later siblings at that level', () => {
+  const rowOf = (container: HTMLElement, key: string) =>
+    Array.from(container.querySelectorAll('.jte-row')).find(
+      r => r.querySelector('.jte-key-text')?.textContent === key,
+    ) as HTMLElement;
+  const guideLines = (container: HTMLElement, key: string) =>
+    Array.from(rowOf(container, key).querySelectorAll('.jte-indent-guide-line')).map(
+      el => (el as HTMLElement).style.left,
+    );
+
+  // address — последний ребёнок корня и раскрыт: под ним (city, zip) линия уровня root не продолжается.
+  const single = mount('{"address": {"city": "Berlin", "zip": "10115"}}');
+  expect(single.container.querySelectorAll('.jte-indent-guide-line').length).toBe(0);
+  expect(rowOf(single.container, 'address').querySelector('.jte-indent-branch-last')).toBeTruthy();
+  expect(guideLines(single.container, 'city')).toEqual([]);
+  expect(guideLines(single.container, 'zip')).toEqual([]);
+
+  // Если после address есть ещё поле, линия уровня root продолжается на потомках address.
+  const withSibling = mount('{"address": {"city": "Berlin", "zip": "10115"}, "name": "x"}');
+  expect(guideLines(withSibling.container, 'city')).toEqual(['8px']);
+  expect(guideLines(withSibling.container, 'zip')).toEqual(['8px']);
+
+  // Три уровня: a не последний (есть x) — его линия идёт на c/d; b — последний ребёнок a, линия уровня a не идёт.
+  const editor = createEditor({ text: '{"a": {"b": {"c": 1, "d": 2}}, "x": 3}' });
+  const { container } = render(<TreeTable editor={editor} />);
+  act(() => editor.expandAll());
+  expect(guideLines(container, 'c')).toEqual(['8px']);
+  expect(guideLines(container, 'd')).toEqual(['8px']);
 });

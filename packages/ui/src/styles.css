@@ -86,6 +86,8 @@
   /* Зебра строк и направляющие вложенности. */
   --jte-zebra: #f8f9fa;
   --jte-guide: #d0d0d0;
+  /* Направляющие дерева контрастнее разделителей колонок (≥ 3:1 на фонах строк). */
+  --jte-tree-guide: #888888;
   --jte-root-bg: #f0f2f5;
   --jte-toggle-fg: #555555;
   --jte-row-line: #f0f0f0;
@@ -157,6 +159,7 @@
   --jte-type-array-border: #4d5c2c;
   --jte-zebra: #161c24;
   --jte-guide: #5a6673;
+  --jte-tree-guide: #5f6c7a;
   --jte-root-bg: #1b2129;
   --jte-toggle-fg: #c9d1d9;
   --jte-row-line: #2f3a46;
@@ -226,6 +229,7 @@
     --jte-type-array-border: #4d5c2c;
     --jte-zebra: #161c24;
     --jte-guide: #5a6673;
+    --jte-tree-guide: #5f6c7a;
     --jte-root-bg: #1b2129;
     --jte-toggle-fg: #c9d1d9;
     --jte-row-line: #2f3a46;
@@ -386,6 +390,33 @@
   border-right: none;
 }
 
+.jte-header-cell {
+  position: relative;
+}
+
+/* Ручка изменения ширины колонки: тянется мышью, двигается стрелками с клавиатуры. */
+.jte-col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.jte-col-resizer:hover {
+  background: var(--jte-active-border);
+  opacity: 0.5;
+}
+
+.jte-col-resizer:focus-visible {
+  outline: 2px solid var(--jte-active-border);
+  outline-offset: -2px;
+}
+
 .jte-row {
   /* Горизонтальный разделитель рисует .jte-row-sep от границы уровня, не пересекая отступы. */
   position: relative;
@@ -408,8 +439,8 @@
   background: var(--jte-nested-bg);
 }
 
-/* Зебра: очень низкий контраст, активная строка и hover важнее. */
-.jte-row:nth-child(even) {
+/* Зебра по родителю: класс назначается строке, активная строка и hover важнее. */
+.jte-row-zebra {
   background: var(--jte-zebra);
 }
 
@@ -472,19 +503,24 @@
 }
 
 .jte-indent-guides {
+  position: relative;
   flex: none;
   align-self: stretch;
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--jte-guide) 0,
-    var(--jte-guide) 1px,
-    transparent 1px,
-    transparent 16px
-  );
-  /* Линия — центр 16px-колонки стрелки: 8px внутри уровня. */
-  background-position: 8px 0;
   /* Линии идут до конца блока строки, а не обрываются по высоте текста. */
   min-height: 100%;
+}
+
+/*
+ * Одна направляющая уровня. Рисуется отдельным элементом: линия продолжается,
+ * только пока у ребёнка предка на этом уровне есть более поздние соседи.
+ * Поэтому под последним ребёнком (уголок └) его потомки линию не получают.
+ */
+.jte-indent-guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--jte-tree-guide);
 }
 
 /*
@@ -496,7 +532,7 @@
   flex: none;
   align-self: stretch;
   width: 16px;
-  background-image: linear-gradient(to right, var(--jte-guide) 0, var(--jte-guide) 1px, transparent 1px);
+  background-image: linear-gradient(to right, var(--jte-tree-guide) 0, var(--jte-tree-guide) 1px, transparent 1px);
   background-position: 8px 0;
   background-size: 100% 100%;
   background-repeat: no-repeat;
@@ -505,8 +541,8 @@
 /* Последний ребёнок: вертикаль обрывается на середине строки, дальше идёт отвод. */
 .jte-indent-branch-last {
   background-image:
-    linear-gradient(to right, var(--jte-guide) 0, var(--jte-guide) 1px, transparent 1px),
-    linear-gradient(to right, transparent 8px, var(--jte-guide) 8px, var(--jte-guide) 16px, transparent 16px);
+    linear-gradient(to right, var(--jte-tree-guide) 0, var(--jte-tree-guide) 1px, transparent 1px),
+    linear-gradient(to right, transparent 8px, var(--jte-tree-guide) 8px, var(--jte-tree-guide) 16px, transparent 16px);
   background-position: 8px 0, 0 0;
   background-size: 100% 50%, 100% 1px;
   background-repeat: no-repeat, no-repeat;
@@ -523,7 +559,7 @@
   top: 50%;
   bottom: 0;
   width: 1px;
-  background: var(--jte-guide);
+  background: var(--jte-tree-guide);
 }
 
 /* Полоса глубины: 3px у самого правого края окна (строки), цвет зависит от уровня. */
@@ -556,7 +592,7 @@
 .jte-row-on-path .jte-indent-guides,
 .jte-row-on-path .jte-indent-branch,
 .jte-row-on-path .jte-indent-stem {
-  --jte-guide: var(--jte-on-path-guide);
+  --jte-tree-guide: var(--jte-on-path-guide);
 }
 
 .jte-key-text {
@@ -564,6 +600,11 @@
   text-overflow: ellipsis;
   /* Ключи не липнут к разделителю. */
   padding-left: 2px;
+}
+
+/* Индекс элемента массива — приглушённый, чтобы отличался от ключей полей. */
+.jte-key-index {
+  color: var(--jte-muted);
 }
 
 /* Иконка типа перед ключом: {} object, [] array, # числа, T строка. */
@@ -587,7 +628,8 @@
   align-self: center;
   width: 16px;
   height: 16px;
-  font-size: 14px;
+  /* Шеврон крупнее прежнего на 50% (14px → 21px); колонка и сетка остаются 16px. */
+  font-size: 21px;
   line-height: 1;
   border-radius: 3px;
 }
@@ -622,6 +664,38 @@
 .jte-type-null { background: var(--jte-type-null-bg); border-color: var(--jte-type-null-border); }
 .jte-type-object { background: var(--jte-type-object-bg); border-color: var(--jte-type-object-border); }
 .jte-type-array { background: var(--jte-type-array-bg); border-color: var(--jte-type-array-border); }
+
+/* Бейдж максимальной глубины поддерева у контейнеров: depth: N рядом с типом. */
+.jte-depth-badge {
+  flex: none;
+  font-family: var(--jte-mono);
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 4px;
+  border-radius: 2px;
+  color: var(--jte-muted);
+  background: var(--jte-hover);
+  border: 1px solid var(--jte-row-line-strong);
+  white-space: nowrap;
+}
+
+/* Компактная плотность: строки 26px и уменьшенные бейджи типов. */
+.jte-compact .jte-cell {
+  height: 26px;
+}
+
+.jte-compact .jte-type {
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 5px;
+  min-width: 56px;
+}
+
+.jte-compact .jte-depth-badge {
+  font-size: 9px;
+  line-height: 12px;
+  padding: 0 3px;
+}
 
 .jte-value {
   overflow: hidden;
@@ -679,7 +753,8 @@
 /* Стрелка раскрытия в превью — заметнее остального текста. */
 .jte-preview-btn::first-letter {
   color: var(--jte-toggle-fg);
-  font-size: 12px;
+  font-size: 18px;
+  line-height: 1;
 }
 
 .jte-badge {
@@ -693,8 +768,12 @@
 }
 
 .jte-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font: inherit;
-  font-size: 15px;
+  /* Шеврон крупнее прежнего на 50% (15px → 22.5px). */
+  font-size: 22.5px;
   line-height: 1;
   width: 24px;
   height: 24px;
@@ -819,6 +898,25 @@
   transition: opacity 0.12s ease;
 }
 
+/* Overlay-панель List/Table: поверх правого края строки, в покое места не занимает. */
+.jte-mode-overlay {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  bottom: 0;
+  align-items: center;
+  margin-left: 0;
+  padding-left: 6px;
+  background: inherit;
+  pointer-events: none;
+}
+
+.jte-row:hover .jte-mode-overlay,
+.jte-row:focus-within .jte-mode-overlay,
+.jte-row-active .jte-mode-overlay {
+  pointer-events: auto;
+}
+
 .jte-row:hover .jte-mode,
 .jte-row:focus-within .jte-mode,
 .jte-row-active .jte-mode {
@@ -930,8 +1028,10 @@
 
 .jte-nested-btn {
   flex: none;
-  padding: 0 5px;
-  line-height: 18px;
+  padding: 0 4px;
+  /* Шеврон крупнее прежнего на 50% (12px → 18px). */
+  font-size: 18px;
+  line-height: 22px;
 }
 
 .jte-nested-wrap {
@@ -1384,6 +1484,41 @@
 }
 
 /* ─── Поиск и фильтры (пакет dark-theme-gaps) ─────────────────────────────── */
+/* Контекстное меню строки: копирование пути и значения. */
+.jte-context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  box-shadow: var(--jte-shadow);
+}
+
+.jte-context-item {
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.jte-context-item:hover,
+.jte-context-item:focus-visible {
+  background: var(--jte-accent);
+  color: var(--jte-on-accent);
+  outline: none;
+}
+
 .jte-find-bar {
   display: flex;
   align-items: center;

@@ -58,23 +58,171 @@ interface ActiveCell {
 type Editing = ActiveCell & { typedChar?: string };
 
 const ROW_HEIGHT = 30;
-const DEFAULT_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value', 'actions'];
+/** Высота строки в компактном режиме плотности. */
+const COMPACT_ROW_HEIGHT = 26;
+/** Ширина пустой колонки под стрелку раскрытия (слева от колонок данных). */
+const EXPAND_COLUMN_WIDTH = 30;
+const DEFAULT_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value'];
 const SCHEMA_COLUMNS: readonly SchemaColumnId[] = ['required', 'format', 'enum', 'default'];
 /** Колонки, которые можно выделить клавишей Tab. */
 const FOCUSABLE: readonly ColumnId[] = ['key', 'type', 'value', 'required', 'format', 'enum', 'default'];
+/** Колонки, ширину которых пользователь может менять перетаскиванием границы. */
+const RESIZABLE_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value', 'required', 'format', 'enum', 'default'];
+/** Нижняя граница ширины колонки при ресайзе. */
+const MIN_COLUMN_WIDTH: Record<ColumnId, number> = {
+  key: 160,
+  type: 80,
+  value: 180,
+  actions: 60,
+  required: 80,
+  format: 80,
+  enum: 80,
+  default: 80,
+};
+/** Ширина трека по умолчанию (для minmax — нижняя граница, для фиксированных — сама ширина). */
+const DEFAULT_MIN_TRACK: Record<ColumnId, number> = {
+  key: 200,
+  type: 172,
+  value: 180,
+  actions: 128,
+  required: 80,
+  format: 110,
+  enum: 140,
+  default: 140,
+};
+const WIDTHS_STORAGE_KEY = 'mdy-json-editor.column-widths';
+const DENSITY_STORAGE_KEY = 'mdy-json-editor.density';
 
 const COLUMN_WIDTH: Record<ColumnId, string> = {
   // Key ограничена по ширине, чтобы Type стоял ближе к ключам; Type — фиксированная
   // колонка, бейджи в ней выровнены по левому краю независимо от отступа вложенности.
   key: 'minmax(200px, 320px)',
-  type: '96px',
+  type: '172px',
   value: 'minmax(180px, 2fr)',
   actions: '128px',
-  required: '64px',
+  required: '80px',
   format: '110px',
   enum: 'minmax(140px, 1fr)',
   default: 'minmax(140px, 1fr)',
 };
+
+type ColumnWidths = Partial<Record<ColumnId, number>>;
+
+function storageOrNull(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Проверяет и нормализует ширины колонок из хранилища (localStorage или настроек Electron). */
+function normalizeColumnWidths(parsed: unknown): ColumnWidths {
+  if (!parsed || typeof parsed !== 'object') return {};
+  const out: ColumnWidths = {};
+  for (const column of RESIZABLE_COLUMNS) {
+    const value = (parsed as Record<string, unknown>)[column];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      out[column] = Math.round(Math.max(MIN_COLUMN_WIDTH[column], value));
+    }
+  }
+  return out;
+}
+
+/** Сохранённые ширины колонок; битые или чужие значения игнорируются. */
+function readStoredColumnWidths(): ColumnWidths {
+  const storage = storageOrNull();
+  if (!storage) return {};
+  try {
+    return normalizeColumnWidths(JSON.parse(storage.getItem(WIDTHS_STORAGE_KEY) ?? '{}'));
+  } catch {
+    return {};
+  }
+}
+
+function storeColumnWidths(widths: ColumnWidths): void {
+  const storage = storageOrNull();
+  if (!storage) return;
+  try {
+    storage.setItem(WIDTHS_STORAGE_KEY, JSON.stringify(widths));
+  } catch {
+    // Хранилище недоступно (приватный режим, запрет) — ширины остаются только в состоянии.
+  }
+}
+
+type Density = 'comfortable' | 'compact';
+
+/** Допустимое значение плотности; всё остальное — null. */
+function normalizeDensity(value: unknown): Density | null {
+  return value === 'compact' || value === 'comfortable' ? value : null;
+}
+
+/** Режим плотности строк: по умолчанию обычный (30px), компактный включается вручную. */
+function readStoredDensity(): Density {
+  const storage = storageOrNull();
+  if (!storage) return 'comfortable';
+  try {
+    return normalizeDensity(storage.getItem(DENSITY_STORAGE_KEY)) ?? 'comfortable';
+  } catch {
+    return 'comfortable';
+  }
+}
+
+function storeDensity(density: Density): void {
+  const storage = storageOrNull();
+  if (!storage) return;
+  try {
+    storage.setItem(DENSITY_STORAGE_KEY, density);
+  } catch {
+    // Хранилище недоступно — режим остаётся только в состоянии.
+  }
+}
+
+/**
+ * Настройки Electron (preload): асинхронное чтение/запись без localStorage.
+ * Первое синхронное обращение к localStorage в окне Electron задерживает первую отрисовку
+ * на несколько секунд, поэтому в настольном приложении ширины и плотность хранятся здесь.
+ */
+interface ElectronSettingsApi {
+  readSettings: () => Promise<{ density?: unknown; columnWidths?: unknown }>;
+  writeSettings: (settings: { density?: Density; columnWidths?: ColumnWidths }) => Promise<unknown>;
+}
+
+function electronSettingsApi(): ElectronSettingsApi | null {
+  const api =
+    typeof window !== 'undefined'
+      ? (window as unknown as { electronAPI?: Partial<ElectronSettingsApi> }).electronAPI
+      : undefined;
+  return api && typeof api.readSettings === 'function' && typeof api.writeSettings === 'function'
+    ? (api as ElectronSettingsApi)
+    : null;
+}
+
+/** Подсказка ключа: полный ключ/индекс и комментарий узла, если он есть. */
+function keyTitle(node: DocNode): string {
+  const key = displayKey(node);
+  const comment = node.meta.commentBefore || node.meta.comment;
+  return comment ? `${key}\n${comment}` : key;
+}
+
+/**
+ * Видимость направляющих верхних уровней для строки: линия уровня L (0 … depth-2)
+ * продолжается, только пока у ребёнка предка на этом уровне есть более поздние соседи.
+ * Под последним ребёнком (уголок └) линия уровня обрывается и его потомкам не рисуется.
+ */
+function ancestorGuideLevels(node: DocNode): boolean[] {
+  const levels: boolean[] = [];
+  if (node.depth < 2) return levels;
+  const chain: DocNode[] = [];
+  for (let current: DocNode | null = node; current; current = current.parent) chain.unshift(current);
+  // chain[0] — корень (depth 0); chain[level + 1] — ребёнок предка уровня level.
+  for (let level = 0; level <= node.depth - 2; level++) {
+    const child = chain[level + 1];
+    const parent = child?.parent;
+    levels.push(Boolean(parent && parent.children[parent.children.length - 1] !== child));
+  }
+  return levels;
+}
 
 export const isSchemaColumn = (column: ColumnId): column is SchemaColumnId =>
   column === 'required' || column === 'format' || column === 'enum' || column === 'default';
@@ -155,6 +303,18 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   /** Развёрнутые вложенные значения в ячейках таблицы массива (по id узла). */
   const [nestedOpen, setNestedOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [activeField, setActiveField] = useState<string | null>(null);
+  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+  const [density, setDensity] = useState<Density>('comfortable');
+  const [storageReady, setStorageReady] = useState(false);
+  // Последние сохранённые значения: настройки пишутся только при реальном изменении.
+  const savedWidthsRef = useRef('{}');
+  const savedDensityRef = useRef<Density>('comfortable');
+  const [menu, setMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
+  const compact = density === 'compact';
+  const rowHeight = compact ? COMPACT_ROW_HEIGHT : ROW_HEIGHT;
+  const rowHeightRef = useRef(rowHeight);
+  rowHeightRef.current = rowHeight;
   const controllers = useRef(new Map<string, ArrayTableHandle>());
   const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
   const observer = useRef<ResizeObserver | null>(null);
@@ -207,6 +367,22 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     if (root) walk(root);
     return out;
   }, [editor, rows]);
+
+  /** Максимальная абсолютная глубина узлов поддерева — для бейджа depth: N у контейнеров. */
+  const subtreeMaxDepth = useMemo(() => {
+    const out = new Map<string, number>();
+    // allNodes — обход в прямом порядке (родитель раньше детей), поэтому с конца дети уже посчитаны.
+    for (let i = allNodes.length - 1; i >= 0; i--) {
+      const node = allNodes[i];
+      let max = node.depth;
+      for (const child of node.children) {
+        const depth = out.get(child.id);
+        if (depth !== undefined && depth > max) max = depth;
+      }
+      out.set(node.id, max);
+    }
+    return out;
+  }, [allNodes]);
 
   // Совпадения по ключу, значению и пути.
   const matches = useMemo(() => {
@@ -281,6 +457,20 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewRows, hasFilters, typeFilter, maxDepth, pathPrefix]);
 
+  /**
+   * Зебра по родителю: дети одного родителя получают один фон, а группы разных
+   * родителей чередуются в порядке первого появления детей в списке строк.
+   */
+  const zebraGroups = useMemo(() => {
+    const groups = new Map<string, number>();
+    let next = 0;
+    for (const node of displayRows) {
+      if (!node.parent || groups.has(node.parent.id)) continue;
+      groups.set(node.parent.id, next++);
+    }
+    return groups;
+  }, [displayRows]);
+
   const resetFilters = () => {
     setTypeFilter(new Set());
     setMaxDepth(null);
@@ -314,29 +504,111 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   };
 
   // Высота блока строки измеряется: блок с таблицей массива выше одной строки.
+  // Обычные строки имеют высоту rowHeight и в карте не хранятся — иначе при прокрутке
+  // карта росла бы на тысячи записей, а каждая новая строка копировала бы её целиком.
   const observeBlock = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return;
+    if (!el) return undefined;
     if (!observer.current) {
       observer.current = new ResizeObserver(entries => {
         setHeights(prev => {
-          const next = new Map(prev);
-          let changed = false;
+          let next: Map<string, number> | null = null;
           for (const entry of entries) {
             const id = (entry.target as HTMLElement).dataset.rowId;
             const box = entry.borderBoxSize?.[0];
             const h = box ? box.blockSize : (entry.target as HTMLElement).getBoundingClientRect().height;
-            if (id && h > 0 && next.get(id) !== h) {
+            if (!id || h <= 0) continue;
+            const baseRow = Math.abs(h - rowHeightRef.current) < 0.5;
+            const current = (next ?? prev).get(id);
+            if (baseRow) {
+              if (current !== undefined) {
+                if (!next) next = new Map(prev);
+                next.delete(id);
+              }
+            } else if (current === undefined || Math.abs(current - h) > 0.5) {
+              if (!next) next = new Map(prev);
               next.set(id, h);
-              changed = true;
             }
           }
-          return changed ? next : prev;
+          return next ?? prev;
         });
       });
     }
     observer.current.observe(el);
+    // React 19: при размонтировании блока снимаем наблюдение, чтобы не копить отсоединённые узлы.
+    return () => observer.current?.unobserve(el);
   }, []);
   useEffect(() => () => observer.current?.disconnect(), []);
+
+  // В Electron ширины и плотность читаются асинхронно через preload: синхронное обращение
+  // к localStorage при первой отрисовке задерживает появление таблицы на несколько секунд.
+  // В вебе (без electronAPI) используется localStorage.
+  useEffect(() => {
+    const api = electronSettingsApi();
+    if (api) {
+      let cancelled = false;
+      void api
+        .readSettings()
+        .then(settings => {
+          if (cancelled) return;
+          const storedWidths = normalizeColumnWidths(settings?.columnWidths);
+          savedWidthsRef.current = JSON.stringify(storedWidths);
+          const storedDensity = normalizeDensity(settings?.density);
+          savedDensityRef.current = storedDensity ?? 'comfortable';
+          if (Object.keys(storedWidths).length > 0) setColumnWidths(storedWidths);
+          if (storedDensity) setDensity(storedDensity);
+          setStorageReady(true);
+        })
+        .catch(() => {
+          if (!cancelled) setStorageReady(true);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+    const storedWidths = readStoredColumnWidths();
+    savedWidthsRef.current = JSON.stringify(storedWidths);
+    if (Object.keys(storedWidths).length > 0) setColumnWidths(storedWidths);
+    const storedDensity = readStoredDensity();
+    savedDensityRef.current = storedDensity;
+    if (storedDensity !== 'comfortable') setDensity(storedDensity);
+    setStorageReady(true);
+    return undefined;
+  }, []);
+  // Ширины колонок и плотность запоминаются между сессиями (Electron — настройки, веб — localStorage).
+  useEffect(() => {
+    if (!storageReady) return;
+    const serialized = JSON.stringify(columnWidths);
+    if (serialized === savedWidthsRef.current) return;
+    savedWidthsRef.current = serialized;
+    const api = electronSettingsApi();
+    if (api) void api.writeSettings({ columnWidths }).catch(() => undefined);
+    else storeColumnWidths(columnWidths);
+  }, [columnWidths, storageReady]);
+  useEffect(() => {
+    if (!storageReady) return;
+    if (density === savedDensityRef.current) return;
+    savedDensityRef.current = density;
+    const api = electronSettingsApi();
+    if (api) void api.writeSettings({ density }).catch(() => undefined);
+    else storeDensity(density);
+  }, [density, storageReady]);
+  // Контекстное меню закрывается по Escape и по клику вне меню.
+  useEffect(() => {
+    if (!menu) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target as HTMLElement).closest('.jte-context-menu')) setMenu(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menu]);
+  useEffect(() => () => resizeCleanupRef.current?.(), []);
 
   const activeRef = useRef<ActiveCell | null>(null);
   activeRef.current = active;
@@ -344,14 +616,91 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const virtualizer = useVirtualizer({
     count: displayRows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: index => heights.get(displayRows[index]?.id) ?? ROW_HEIGHT,
-    overscan: 12,
+    estimateSize: index => heights.get(displayRows[index]?.id) ?? rowHeight,
+    // Небольшой запас строк за пределами окна: меньше строк перерисовывается при прокрутке.
+    overscan: 6,
   });
   useEffect(() => {
     virtualizer.measure();
-  }, [heights, virtualizer]);
+  }, [heights, rowHeight, virtualizer]);
+  // Смена плотности сбрасывает измеренные высоты: строки снова оцениваются по rowHeight.
+  useEffect(() => {
+    setHeights(new Map());
+  }, [density]);
 
-  const gridTemplate = useMemo(() => `30px ${columns.map(c => COLUMN_WIDTH[c]).join(' ')}`, [columns]);
+  const columnTrack = useCallback(
+    (column: ColumnId) => {
+      const px = columnWidths[column];
+      return px === undefined ? COLUMN_WIDTH[column] : `${px}px`;
+    },
+    [columnWidths],
+  );
+  const gridTemplate = useMemo(
+    () => `${EXPAND_COLUMN_WIDTH}px ${columns.map(columnTrack).join(' ')}`,
+    [columns, columnTrack],
+  );
+
+  /** Предел ширины колонки: остальные колонки не должны сжиматься ниже своих минимумов. */
+  const maxColumnWidth = useCallback(
+    (column: ColumnId): number => {
+      const tableWidth = scrollRef.current?.clientWidth ?? 0;
+      if (tableWidth <= 0) return Number.POSITIVE_INFINITY;
+      let others = 0;
+      for (const c of columns) if (c !== column) others += columnWidths[c] ?? DEFAULT_MIN_TRACK[c];
+      return Math.max(MIN_COLUMN_WIDTH[column], tableWidth - EXPAND_COLUMN_WIDTH - others);
+    },
+    [columns, columnWidths],
+  );
+
+  /** Перетаскивание границы колонки: ширина считается от исходной и ограничивается min/max. */
+  const startResize = (event: React.PointerEvent<HTMLElement>, column: ColumnId) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const headerCell = event.currentTarget.closest('[role="columnheader"]') as HTMLElement | null;
+    const measured = headerCell?.getBoundingClientRect().width ?? 0;
+    const startWidth = columnWidths[column] ?? (measured > 0 ? measured : DEFAULT_MIN_TRACK[column]);
+    const startX = event.clientX;
+    const min = MIN_COLUMN_WIDTH[column];
+    const max = maxColumnWidth(column);
+    const onMove = (moveEvent: PointerEvent) => {
+      const next = Math.round(Math.min(max, Math.max(min, startWidth + (moveEvent.clientX - startX))));
+      setColumnWidths(prev => (prev[column] === next ? prev : { ...prev, [column]: next }));
+    };
+    const onEnd = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      resizeCleanupRef.current = null;
+    };
+    resizeCleanupRef.current?.();
+    resizeCleanupRef.current = onEnd;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  };
+
+  /** Клавиатурный ресайз: стрелки меняют ширину колонки с шагом 8px. */
+  const onResizeKeyDown = (event: React.KeyboardEvent<HTMLElement>, column: ColumnId) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const headerCell = event.currentTarget.closest('[role="columnheader"]') as HTMLElement | null;
+    const measured = headerCell?.getBoundingClientRect().width ?? 0;
+    const current = columnWidths[column] ?? (measured > 0 ? measured : DEFAULT_MIN_TRACK[column]);
+    const delta = event.key === 'ArrowRight' ? 8 : -8;
+    const next = Math.round(Math.min(maxColumnWidth(column), Math.max(MIN_COLUMN_WIDTH[column], current + delta)));
+    setColumnWidths(prev => (prev[column] === next ? prev : { ...prev, [column]: next }));
+  };
+
+  const resetColumnWidth = (column: ColumnId) => {
+    setColumnWidths(prev => {
+      if (prev[column] === undefined) return prev;
+      const next = { ...prev };
+      delete next[column];
+      return next;
+    });
+  };
   const focusable = useMemo(() => FOCUSABLE.filter(c => columns.includes(c)), [columns]);
 
   const indexOf = useCallback((rowId: string) => displayRows.findIndex(r => r.id === rowId), [displayRows]);
@@ -372,14 +721,39 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   }, [active, editor, editor.version]);
 
   // Активная строка исчезла из документа — выделение сбрасывается, открытый редактор закрывается.
+  // Если узел не удалён, а скрыт (свернули предка или отфильтровали), выделение переходит
+  // на ближайшего видимого предка — обычно на свёрнутый контейнер: его заголовок и путь остаются.
   // Строка таблицы массива в общий список строк не входит и считается существующей.
   useEffect(() => {
     if (!active) return;
     const node = editor.getNode(active.rowId);
-    const inArrayTable = Boolean(node?.parent && isTable(node.parent));
-    if ((activeIndex < 0 && !inArrayTable) || !columns.includes(active.column)) setActive(null);
-    if (editing && !editor.getNode(editing.rowId)) setEditing(null);
-  }, [active, activeIndex, columns, editing, editor, isTable]);
+    if (!node) {
+      setActive(null);
+    } else {
+      const inArrayTable = Boolean(node.parent && isTable(node.parent));
+      if (activeIndex < 0 && !inArrayTable) {
+        const visible = new Set(displayRows.map(row => row.id));
+        let parent = node.parent;
+        while (parent && !visible.has(parent.id)) parent = parent.parent;
+        const target = parent ?? displayRows[0];
+        if (target) {
+          setActive({
+            rowId: target.id,
+            column: columns.includes(active.column) ? active.column : focusable[0],
+          });
+        } else {
+          setActive(null);
+        }
+      } else if (!columns.includes(active.column)) {
+        setActive(null);
+      }
+    }
+    if (editing) {
+      const editNode = editor.getNode(editing.rowId);
+      const editInTable = Boolean(editNode?.parent && isTable(editNode.parent));
+      if (!editNode || (!editInTable && !displayRows.some(row => row.id === editing.rowId))) setEditing(null);
+    }
+  }, [active, activeIndex, columns, displayRows, editing, editor, focusable, isTable]);
 
   // Активная строка держится в поле зрения.
   useEffect(() => {
@@ -523,6 +897,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const onKeyDown = (event: React.KeyboardEvent) => {
     // Клавиатура открытого редактора обрабатывается им самим.
     if ((event.target as HTMLElement).closest('.jte-editor')) return;
+    // Стрелки на ручке ресайза обрабатывает сама ручка; остальные клавиши идут браузеру.
+    if ((event.target as HTMLElement).closest('.jte-col-resizer')) return;
     // Ctrl+F (Cmd+F) — фокус в поле поиска.
     if ((isMac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'f') {
       event.preventDefault();
@@ -695,6 +1071,31 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     else editor.toggle(node.id);
   };
 
+  /** Кнопки List/Table: в колонке actions (если она включена явно) или overlay поверх строки. */
+  const arrayModeSwitch = (node: DocNode, overlay: boolean) => (
+    <span
+      className={`jte-mode${overlay ? ' jte-mode-overlay' : ''}`}
+      role="group"
+      aria-label="Show the array as"
+      title={node.kind === 'array' ? undefined : 'Only arrays can be shown as a table'}
+      onMouseDown={event => event.stopPropagation()}
+    >
+      {[false, true].map(table => (
+        <button
+          key={table ? 'table' : 'list'}
+          type="button"
+          className="jte-tool jte-mode-btn"
+          aria-pressed={isTable(node) === table}
+          disabled={node.kind !== 'array'}
+          tabIndex={-1}
+          onClick={() => setArrayMode(node, table)}
+        >
+          {table ? 'Table' : 'List'}
+        </button>
+      ))}
+    </span>
+  );
+
   const renderCell = (node: DocNode, column: ColumnId) => {
     const isActive = active?.rowId === node.id && active.column === column;
     const classes = `jte-cell jte-cell-${column}${isActive ? ' jte-cell-active' : ''}`;
@@ -734,7 +1135,17 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
               // guides и branch — один flex-блок без gap: все линии на сетке шагом 16px.
               <span className="jte-indent-wrap" style={{ width: node.depth * 16 }} aria-hidden="true">
                 {node.depth > 1 && (
-                  <span className="jte-indent-guides" style={{ width: (node.depth - 1) * 16 }} aria-hidden="true" />
+                  <span className="jte-indent-guides" style={{ width: (node.depth - 1) * 16 }} aria-hidden="true">
+                    {ancestorGuideLevels(node).map((visible, level) =>
+                      visible ? (
+                        <span
+                          key={level}
+                          className="jte-indent-guide-line"
+                          style={{ left: 8 + level * 16 }}
+                        />
+                      ) : null,
+                    )}
+                  </span>
                 )}
                 <span
                   className={`jte-indent-branch${isLastChild ? ' jte-indent-branch-last' : ''}`}
@@ -765,7 +1176,10 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           </span>
           {inline ?? (
             <>
-              <span className="jte-key-text" title={node.meta.commentBefore || node.meta.comment}>
+              <span
+                className={`jte-key-text${node.key === null && node.index !== null ? ' jte-key-index' : ''}`}
+                title={keyTitle(node)}
+              >
                 {highlight(displayKey(node))}
               </span>
               {node.meta.alias && <span className="jte-badge" title={'Alias of ' + node.meta.alias}>alias</span>}
@@ -783,7 +1197,16 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     if (column === 'type') {
       return (
         <div className={classes} data-column="type" onDoubleClick={edit}>
-          {inline ?? <span className={`jte-type jte-type-${node.valueType}`}>{displayType(node)}</span>}
+          {inline ?? (
+            <>
+              <span className={`jte-type jte-type-${node.valueType}`}>{displayType(node)}</span>
+              {node.kind !== 'value' && (
+                <span className="jte-depth-badge" title="Maximum depth of the subtree">
+                  depth: {subtreeMaxDepth.get(node.id) ?? node.depth}
+                </span>
+              )}
+            </>
+          )}
         </div>
       );
     }
@@ -821,36 +1244,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     }
     // Свёрнутый контейнер показывает стрелку: видно, что узел можно раскрыть.
     const text = node.kind === 'value' ? displayValue(node.value) : node.expanded ? '' : collapsedPreviewOf(node);
-    // Массив с объектами показывается списком (дерево) или таблицей.
-    // Таблица доступна для любого массива: для массива скаляров — одна колонка значения.
-    const tableAvailable = node.kind === 'array';
     if (column === 'actions') {
-      // Кнопки List/Table — в отдельной колонке действий, чтобы не спорить со значением.
-      if (node.kind !== 'array') return <div className={classes} data-column="actions" />;
-      const mode = (table: boolean) => (
-        <button
-          type="button"
-          className="jte-tool jte-mode-btn"
-          aria-pressed={isTable(node) === table}
-          disabled={!tableAvailable}
-          tabIndex={-1}
-          onClick={() => setArrayMode(node, table)}
-        >
-          {table ? 'Table' : 'List'}
-        </button>
-      );
+      // Колонка actions остаётся только при явном columns={[..., 'actions']}.
       return (
         <div className={classes} data-column="actions">
-          <span
-            className="jte-mode"
-            role="group"
-            aria-label="Show the array as"
-            title={tableAvailable ? undefined : 'Only arrays can be shown as a table'}
-            onMouseDown={event => event.stopPropagation()}
-          >
-            {mode(false)}
-            {mode(true)}
-          </span>
+          {node.kind === 'array' && arrayModeSwitch(node, false)}
         </div>
       );
     }
@@ -888,6 +1286,44 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     );
   };
 
+  /** Копирование в буфер: Clipboard API, при недоступности — запасной execCommand. */
+  const copyText = async (text: string): Promise<void> => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+    } catch {
+      // Clipboard API запрещён (например, file://) — пробуем запасной способ.
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    try {
+      if (typeof document.execCommand === 'function') document.execCommand('copy');
+    } finally {
+      area.remove();
+    }
+  };
+
+  /** «Copy value»: скаляр — текстом, контейнер — исходным фрагментом документа (JSON/YAML). */
+  const copyNode = (nodeId: string, kind: 'path' | 'value'): void => {
+    const node = editor.getNode(nodeId);
+    if (!node) return;
+    const text =
+      kind === 'path'
+        ? formatPath(node.getPath())
+        : node.kind === 'value'
+          ? String(node.value)
+          : editor.text.slice(node.range.valueStart, node.range.valueEnd);
+    void copyText(text);
+  };
+
   const body = (
     <div
       className="jte-scroll"
@@ -900,6 +1336,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           const node = displayRows[virtualRow.index];
           const isActive = active?.rowId === node.id;
           const asTable = isTable(node);
+          const zebra = node.parent !== null && ((zebraGroups.get(node.parent.id) ?? 0) % 2 === 1);
           // Активная строка — элемент этого массива-таблицы.
           const activeItem = asTable && active !== null && node.children.some(c => c.id === active.rowId);
           return (
@@ -925,7 +1362,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   activeAncestors.has(node.id) ? ' jte-row-on-path' : ''
                 }${matchIds.has(node.id) ? ' jte-row-match' : ''}${
                   currentMatch?.id === node.id ? ' jte-row-match-current' : ''
-                }${node.readonly ? ' jte-row-readonly' : ''}${
+                }${zebra ? ' jte-row-zebra' : ''}${node.readonly ? ' jte-row-readonly' : ''}${
                   node.parent === null ? ' jte-row-root' : ''
                 }${node.kind !== 'value' ? ' jte-row-container' : ''}${
                   node.parent !== null && node.parent.parent === null ? ' jte-row-top' : ''
@@ -933,7 +1370,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                 style={{
                   display: 'grid',
                   gridTemplateColumns: gridTemplate,
-                  height: ROW_HEIGHT,
+                  height: rowHeight,
                 }}
               onMouseDown={event => {
                 // Клик по ячейке переносит выделение; двойной щелчок начинает правку.
@@ -942,6 +1379,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   | ColumnId
                   | undefined;
                 move(node.id, column && FOCUSABLE.includes(column) ? column : active?.rowId === node.id ? active.column : focusable[0]);
+              }}
+              onContextMenu={event => {
+                event.preventDefault();
+                event.stopPropagation();
+                setMenu({ x: event.clientX, y: event.clientY, nodeId: node.id });
               }}
             >
               <div className="jte-cell jte-cell-expand" data-column="expand">
@@ -952,6 +1394,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   {renderCell(node, column)}
                 </div>
               ))}
+              {/* Переключатель List/Table — поверх правого края строки, в покое места не занимает. */}
+              {node.kind === 'array' && !columns.includes('actions') && arrayModeSwitch(node, true)}
               {/* Цветовая полоса глубины — у самого правого края окна. */}
               {node.depth > 0 && (
                 <span className={`jte-depth-bar jte-depth-${node.depth % 6}`} aria-hidden="true" />
@@ -987,7 +1431,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   );
 
   return (
-    <div className={`jte-table${className ? ` ${className}` : ''}`}>
+    <div className={`jte-table${compact ? ' jte-compact' : ''}${className ? ` ${className}` : ''}`}>
       {/* Поиск по ключу, значению и пути; Ctrl+F ставит фокус сюда. */}
       <div className="jte-find-bar" role="search">
         <input
@@ -1030,6 +1474,15 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         </button>
         <button type="button" className="jte-tool" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>
           Filters
+        </button>
+        <button
+          type="button"
+          className="jte-tool"
+          aria-pressed={compact}
+          title="Compact rows (26px) instead of comfortable (30px)"
+          onClick={() => setDensity(compact ? 'comfortable' : 'compact')}
+        >
+          Compact
         </button>
       </div>
       {filtersOpen && (
@@ -1085,6 +1538,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         tabIndex={0}
         onKeyDown={onKeyDown}
         onFocus={event => {
+          // Фокус на ручке ресайза не должен менять активную строку.
+          if ((event.target as HTMLElement).closest('.jte-col-resizer')) return;
           // Фокус пришёл извне: выделяем первую строку, чтобы клавиатура работала сразу.
           if (!active && rows.length > 0 && !event.currentTarget.contains(event.relatedTarget as Node)) {
             move(displayRows[0].id, focusable[0]);
@@ -1096,6 +1551,22 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           {columns.map(column => (
             <div key={column} role="columnheader" className={`jte-cell jte-cell-${column} jte-header-cell`}>
               {column}
+              {RESIZABLE_COLUMNS.includes(column) && (
+                <span
+                  className="jte-col-resizer"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label={`Resize ${column} column`}
+                  tabIndex={0}
+                  onPointerDown={event => startResize(event, column)}
+                  onDoubleClick={event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    resetColumnWidth(column);
+                  }}
+                  onKeyDown={event => onResizeKeyDown(event, column)}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -1107,6 +1578,43 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           body
         )}
       </div>
+      {menu !== null &&
+        (() => {
+          const node = editor.getNode(menu.nodeId);
+          if (!node) return null;
+          return (
+            <div
+              className="jte-context-menu"
+              role="menu"
+              style={{ left: menu.x, top: menu.y }}
+              onMouseDown={event => event.stopPropagation()}
+              onContextMenu={event => event.preventDefault()}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="jte-context-item"
+                onClick={() => {
+                  copyNode(node.id, 'path');
+                  setMenu(null);
+                }}
+              >
+                Copy path
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="jte-context-item"
+                onClick={() => {
+                  copyNode(node.id, 'value');
+                  setMenu(null);
+                }}
+              >
+                Copy value
+              </button>
+            </div>
+          );
+        })()}
     </div>
   );
 });
