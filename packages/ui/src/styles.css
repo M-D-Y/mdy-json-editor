@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright 2026 Muratov Dmitry
  * SPDX-License-Identifier: Apache-2.0
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -135,7 +135,7 @@
   --jte-type-object-border: #33456f;
   --jte-type-array-border: #4d5c2c;
   --jte-zebra: #11161d;
-  --jte-guide: #262c34;
+  --jte-guide: #4a5560;
   --jte-root-bg: #1b2129;
   --jte-toggle-fg: #c9d1d9;
   --jte-row-line: #1f252d;
@@ -194,7 +194,7 @@
     --jte-type-object-border: #33456f;
     --jte-type-array-border: #4d5c2c;
     --jte-zebra: #11161d;
-    --jte-guide: #262c34;
+    --jte-guide: #4a5560;
     --jte-root-bg: #1b2129;
     --jte-toggle-fg: #c9d1d9;
     --jte-row-line: #1f252d;
