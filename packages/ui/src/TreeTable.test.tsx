@@ -309,3 +309,29 @@ it('shows the maximum subtree depth for containers', () => {
   )!;
   expect(row.querySelector('.jte-depth-badge')?.textContent).toBe('depth: 11');
 });
+
+it('keeps the path and the collapsed heading when an ancestor of the active row is collapsed', () => {
+  const editor = createEditor({ text });
+  const onActiveChange = vi.fn();
+  const { container } = render(<TreeTable editor={editor} onActiveChange={onActiveChange} />);
+  const tree = container.querySelector('[role="treegrid"]') as HTMLElement;
+  fireEvent.focus(tree);
+  // root → a → b → c: выбираем c (глубина 2), затем сворачиваем b.
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  expect(activeKey(container)).toBe('c');
+  const rowB = Array.from(container.querySelectorAll('.jte-row')).find(
+    row => row.querySelector('.jte-key-text')?.textContent === 'b',
+  )!;
+  const bId = editor.getRows().find(row => row.key === 'b')!.id;
+  fireEvent.click(rowB.querySelector('.jte-toggle') as HTMLElement);
+  // Выделение на свёрнутом b: путь (root → b) подсвечен, строка показывает превью.
+  expect(activeKey(container)).toBe('b');
+  expect(onActiveChange).toHaveBeenLastCalledWith(bId);
+  const activeRow = container.querySelector('.jte-row-active') as HTMLElement;
+  expect(activeRow.getAttribute('aria-expanded')).toBe('false');
+  expect(activeRow.querySelector('.jte-preview-btn')?.textContent).toContain('{c}');
+  const onPath = Array.from(container.querySelectorAll('.jte-row-on-path .jte-key-text')).map(e => e.textContent);
+  expect(onPath).toContain('(root)');
+});

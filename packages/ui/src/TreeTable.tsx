@@ -610,14 +610,39 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   }, [active, editor, editor.version]);
 
   // Активная строка исчезла из документа — выделение сбрасывается, открытый редактор закрывается.
+  // Если узел не удалён, а скрыт (свернули предка или отфильтровали), выделение переходит
+  // на ближайшего видимого предка — обычно на свёрнутый контейнер: его заголовок и путь остаются.
   // Строка таблицы массива в общий список строк не входит и считается существующей.
   useEffect(() => {
     if (!active) return;
     const node = editor.getNode(active.rowId);
-    const inArrayTable = Boolean(node?.parent && isTable(node.parent));
-    if ((activeIndex < 0 && !inArrayTable) || !columns.includes(active.column)) setActive(null);
-    if (editing && !editor.getNode(editing.rowId)) setEditing(null);
-  }, [active, activeIndex, columns, editing, editor, isTable]);
+    if (!node) {
+      setActive(null);
+    } else {
+      const inArrayTable = Boolean(node.parent && isTable(node.parent));
+      if (activeIndex < 0 && !inArrayTable) {
+        const visible = new Set(displayRows.map(row => row.id));
+        let parent = node.parent;
+        while (parent && !visible.has(parent.id)) parent = parent.parent;
+        const target = parent ?? displayRows[0];
+        if (target) {
+          setActive({
+            rowId: target.id,
+            column: columns.includes(active.column) ? active.column : focusable[0],
+          });
+        } else {
+          setActive(null);
+        }
+      } else if (!columns.includes(active.column)) {
+        setActive(null);
+      }
+    }
+    if (editing) {
+      const editNode = editor.getNode(editing.rowId);
+      const editInTable = Boolean(editNode?.parent && isTable(editNode.parent));
+      if (!editNode || (!editInTable && !displayRows.some(row => row.id === editing.rowId))) setEditing(null);
+    }
+  }, [active, activeIndex, columns, displayRows, editing, editor, focusable, isTable]);
 
   // Активная строка держится в поле зрения.
   useEffect(() => {
