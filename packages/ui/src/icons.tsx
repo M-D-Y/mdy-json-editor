@@ -4,46 +4,46 @@
 // see the LICENSE file for the full text.
 
 
-// ─── SVG-иконки кнопок поля (редактировать / просмотр) ────────────────────────
+// ─── Иконка проекта для кнопок поля ──────────────────────────────────────────
+// Это та же готовая иконка, что лежит в packages/icon.svg (без новых рисунков).
 
-/** Карандаш — открыть документ на редактирование. */
-export function EditIcon() {
+export function AppIcon() {
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  );
-}
-
-/** Глаз — открыть документ только для просмотра. */
-export function ViewIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" />
-      <circle cx="12" cy="12" r="3" />
+    <svg width="18" height="18" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+      <rect x="1" y="1" width="30" height="30" rx="6" fill="#32127A" stroke="#7E788E" strokeWidth="1.5" />
+      <text
+        x="16"
+        y="12.2"
+        textAnchor="middle"
+        fill="#FBBF24"
+        stroke="#FBBF24"
+        strokeWidth="0.35"
+        strokeLinejoin="round"
+        fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+        fontSize="8.5"
+        fontWeight="900"
+        letterSpacing="-0.3"
+      >
+        {'{json}'}
+      </text>
+      <circle cx="11.5" cy="16" r="1.15" fill="#E2E8F0" />
+      <circle cx="16" cy="16" r="1.15" fill="#E2E8F0" />
+      <circle cx="20.5" cy="16" r="1.15" fill="#E2E8F0" />
+      <text
+        x="16"
+        y="26.2"
+        textAnchor="middle"
+        fill="#38BDF8"
+        stroke="#38BDF8"
+        strokeWidth="0.4"
+        strokeLinejoin="round"
+        fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+        fontSize="9.3"
+        fontWeight="900"
+        letterSpacing="0.2"
+      >
+        YAML
+      </text>
     </svg>
   );
 }

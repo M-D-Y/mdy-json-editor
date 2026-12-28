@@ -14,7 +14,7 @@ import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import InputLabel from '@mui/material/InputLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
-import { EditIcon, JsonField, JsonFieldDialog, ViewIcon, type JsonFieldProps } from '@mdy-json-editor/ui';
+import { AppIcon, JsonField, JsonFieldDialog, type JsonFieldProps } from '@mdy-json-editor/ui';
 import { useJteThemeVars } from './themeVars.js';
 
 /** Пропсы поля, которые JsonTextField передаёт в JsonField как есть. */
@@ -105,7 +105,7 @@ export function JsonTextField({
               title={readOnly ? 'Open the document for viewing' : 'Open the document in a dialog'}
               sx={{ minWidth: 0, px: 1 }}
             >
-              {readOnly ? <ViewIcon /> : <EditIcon />}
+              <AppIcon />
             </Button>
           }
           onBlur={onBlur}
