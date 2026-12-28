@@ -574,6 +574,20 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           ) : (
             <span className="jte-indent" style={{ width: 0 }} />
           )}
+          {node.children.length > 0 && (
+            // Стрелка раскрытия стоит у самого ключа: видно, что узел раскрывается.
+            <button
+              type="button"
+              className="jte-toggle jte-toggle-inline"
+              aria-label={node.expanded ? 'Collapse' : 'Expand'}
+              aria-expanded={node.expanded}
+              tabIndex={-1}
+              onMouseDown={event => event.stopPropagation()}
+              onClick={event => onToggleClick(event, node)}
+            >
+              {node.expanded ? '▾' : '▸'}
+            </button>
+          )}
           <span className={`jte-type-icon jte-type-icon-${node.valueType}`} aria-hidden="true">
             {typeIcon(node)}
           </span>
@@ -671,13 +685,31 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     return (
       <div className={classes} data-column="value" onDoubleClick={edit}>
         {inline ?? (
-          <span
-            className={`jte-value jte-value-${node.valueType}${
-              node.kind !== 'value' ? ' jte-value-preview' : ''
-            }${node.kind === 'value' && node.value === null ? ' jte-value-null' : ''}`}
-          >
-            {text}
-          </span>
+          node.kind !== 'value' && !node.expanded ? (
+            // Свёрнутый контейнер: превью — кнопка раскрытия, стрелка видна как признак.
+            <button
+              type="button"
+              className="jte-value jte-value-preview jte-preview-btn"
+              tabIndex={-1}
+              aria-label={`Expand ${displayKey(node)}`}
+              title="Expand"
+              onMouseDown={event => event.stopPropagation()}
+              onClick={event => {
+                event.stopPropagation();
+                editor.expand(node.id);
+              }}
+            >
+              {text}
+            </button>
+          ) : (
+            <span
+              className={`jte-value jte-value-${node.valueType}${
+                node.kind !== 'value' ? ' jte-value-preview' : ''
+              }${node.kind === 'value' && node.value === null ? ' jte-value-null' : ''}`}
+            >
+              {text}
+            </span>
+          )
         )}
       </div>
     );
@@ -736,17 +768,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
               }}
             >
               <div className="jte-cell jte-cell-expand" data-column="expand">
-                {node.children.length > 0 && (
-                  <button
-                    type="button"
-                    className="jte-toggle"
-                    aria-label={node.expanded ? 'Collapse' : 'Expand'}
-                    onClick={event => onToggleClick(event, node)}
-                    tabIndex={-1}
-                  >
-                    {node.expanded ? '▾' : '▸'}
-                  </button>
-                )}
+                {/* Стрелка раскрытия перенесена в колонку Key, к самому ключу. */}
               </div>
               {columns.map(column => (
                 <div key={column} role="gridcell" className="jte-gridcell" style={{ display: 'contents' }}>

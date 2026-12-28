@@ -448,6 +448,16 @@
   opacity: 0.9;
 }
 
+/* Стрелка раскрытия в колонке Key — компактная, стоит перед иконкой типа. */
+.jte-toggle-inline {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+  line-height: 1;
+  border-radius: 3px;
+}
+
 .jte-type {
   /* Плашка: мягкая заливка, тонкая рамка, тёмный текст, моноширинный, скругление 2px. */
   display: inline-block;
@@ -499,6 +509,29 @@
 
 .jte-value-preview {
   color: var(--jte-muted);
+}
+
+/* Свёрнутый контейнер: превью — кнопка раскрытия, выглядит как текст, но кликабельна. */
+.jte-preview-btn {
+  font: inherit;
+  font-family: var(--jte-mono);
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--jte-muted);
+}
+
+.jte-preview-btn:hover {
+  color: var(--jte-fg);
+  text-decoration: underline;
+}
+
+/* Стрелка раскрытия в превью — заметнее остального текста. */
+.jte-preview-btn::first-letter {
+  color: var(--jte-toggle-fg);
+  font-size: 12px;
 }
 
 .jte-badge {
