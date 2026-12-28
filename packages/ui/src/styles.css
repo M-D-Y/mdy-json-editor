@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2026 Muratov Dmitry
  * SPDX-License-Identifier: Apache-2.0
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -587,7 +587,7 @@
   align-self: center;
   width: 16px;
   height: 16px;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1;
   border-radius: 3px;
 }
