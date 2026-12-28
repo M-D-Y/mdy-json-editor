@@ -11,6 +11,7 @@ import { forwardRef, useId, useImperativeHandle, useMemo, useState, type ReactNo
 import type { EditorModel } from '@mdy-json-editor/core';
 import { JsonField, type JsonFieldProps } from './JsonField.js';
 import { JsonFieldDialog } from './JsonFieldDialog.js';
+import { EditIcon, ViewIcon } from './icons.js';
 import type { TextViewHandle } from './textView.js';
 
 export type FieldTriggerMode = 'inline' | 'dialog';
@@ -123,7 +124,7 @@ export const JsonFieldTrigger = forwardRef<JsonFieldTriggerHandle, JsonFieldTrig
           aria-haspopup={mode === 'dialog' ? 'dialog' : undefined}
           aria-controls={mode === 'inline' ? bodyId : undefined}
         >
-          ⋯
+          {readOnly ? <ViewIcon /> : <EditIcon />}
         </button>
       </div>
       {mode === 'inline' && open && (
