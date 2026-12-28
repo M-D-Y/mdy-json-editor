@@ -92,8 +92,9 @@ describe('buildSchemaGraph', () => {
     );
     const refs = graph.nodes.filter(n => n.kind === 'ref');
     expect(refs.length).toBeGreaterThan(0);
-    // Повторная ссылка на уже раскрытую схему помечается предупреждением, но не зацикливается.
-    expect(graph.warnings.some(w => w.includes('Cyclic'))).toBe(true);
+    // Ссылка на уже раскрытую схему ведёт к ней же и не дублирует поддерево.
+    const ref = refs.find(n => n.ref === '#/$defs/Node');
+    expect(ref?.refTarget).toBeTruthy();
     expect(graph.nodes.length).toBeLessThan(30);
   });
 

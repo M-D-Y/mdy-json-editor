@@ -5,6 +5,14 @@
 
 
 // Демонстрационные документы для примеров встраивания.
+
+// Эталонные документы из test-data: те же файлы, на которых идут тесты.
+import referenceJson from '../../../../test-data/test-JSON.json?raw';
+import referenceSchema from '../../../../test-data/test-SCHEMA.json?raw';
+
+export const testJson = referenceJson;
+export const testSchema = referenceSchema;
+
 export const petstoreYaml = `openapi: 3.0.0
 info:
   title: Petstore

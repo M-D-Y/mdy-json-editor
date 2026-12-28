@@ -40,6 +40,8 @@ export interface FileProvider {
 export interface ElectronApi {
   openFile(): Promise<OpenedDocument | null>;
   readFile(filePath: string): Promise<OpenedDocument>;
+  /** Эталонный документ из test-data по имени файла; null — не найден. */
+  readSample(name: 'test-JSON.json' | 'test-SCHEMA.json'): Promise<OpenedDocument | null>;
   saveFile(filePath: string, text: string): Promise<SavedDocument>;
   saveFileAs(text: string, suggestedName: string, format: DocFormat): Promise<SavedDocument | null>;
   /** Сохранение диаграммы схемы в SVG; null — отмена. */

@@ -230,6 +230,7 @@ class GraphBuilder {
     // Ссылка: узел-ссылка, цель раскрывается отдельно.
     if (refText) {
       const targetDoc = resolveRef(rootOf(doc), refText);
+      const existing = targetDoc ? this.byId.get(targetDoc.id) : undefined;
       const node = this.makeNode(id, {
         kind: 'ref',
         name,
@@ -237,13 +238,15 @@ class GraphBuilder {
         doc,
         required,
         ref: refText,
-        refTarget: null,
+        // Цель уже раскрыта раньше — ссылка ведёт к ней, не дублируя поддерево.
+        refTarget: existing?.id ?? null,
       });
       this.push(node, parent, edgeKind);
       if (!targetDoc) {
         this.warnings.push(`Unresolved reference ${refText}`);
         return id;
       }
+      if (existing) return id;
       const targetId = this.visit(targetDoc, refText, id, 'ref', false);
       node.refTarget = targetId;
       return id;

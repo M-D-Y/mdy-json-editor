@@ -52,13 +52,19 @@ describe('layoutSchemaGraph', () => {
   it('lays nodes out left to right by depth', () => {
     const layout = layoutSchemaGraph(build());
     expect(layout.nodes.length).toBeGreaterThan(0);
-    // Каждый следующий уровень правее предыдущего.
-    for (const node of layout.nodes) {
-      expect(node.x).toBeGreaterThanOrEqual(node.depth * 180);
+    // Поток слева направо: каждый ребёнок стоит правее своего родителя.
+    const graph = build();
+    const byId = new Map(layout.nodes.map(n => [n.id, n]));
+    const groups = new Map(layout.groups.map(g => [g.id, g]));
+    for (const edge of graph.edges) {
+      const from = byId.get(edge.from)?.x ?? groups.get(edge.from)?.x;
+      const to = byId.get(edge.to)?.x ?? groups.get(edge.to)?.x;
+      if (from === undefined || to === undefined) continue;
+      expect(to).toBeGreaterThan(from);
     }
     const deepest = Math.max(...layout.nodes.map(n => n.depth));
     expect(deepest).toBeGreaterThan(2);
-    expect(layout.width).toBeGreaterThan(deepest * 180);
+    expect(layout.width).toBeGreaterThan(0);
   });
 
   it('does not overlap sibling nodes', () => {

@@ -69,14 +69,15 @@ const marksField = StateField.define<DecorationSet>({
 });
 
 const highlight = HighlightStyle.define([
-  { tag: tags.propertyName, color: '#0550ae' },
-  { tag: tags.string, color: '#0a7d32' },
-  { tag: tags.number, color: '#b5651d' },
-  { tag: tags.bool, color: '#8250df' },
-  { tag: tags.null, color: '#656d76' },
-  { tag: tags.comment, color: '#656d76', fontStyle: 'italic' },
-  { tag: tags.keyword, color: '#8250df' },
-  { tag: tags.punctuation, color: '#57606a' },
+  // Цвета — из переменных темы: подсветка работает в светлой, тёмной и своей теме.
+  { tag: tags.propertyName, color: 'var(--jte-syntax-key)' },
+  { tag: tags.string, color: 'var(--jte-syntax-string)' },
+  { tag: tags.number, color: 'var(--jte-syntax-number)' },
+  { tag: tags.bool, color: 'var(--jte-syntax-literal)' },
+  { tag: tags.null, color: 'var(--jte-syntax-literal)' },
+  { tag: tags.comment, color: 'var(--jte-syntax-comment)', fontStyle: 'italic' },
+  { tag: tags.keyword, color: 'var(--jte-syntax-literal)' },
+  { tag: tags.punctuation, color: 'var(--jte-syntax-punctuation)' },
 ]);
 
 const theme = EditorView.theme({

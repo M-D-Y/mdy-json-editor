@@ -40,6 +40,13 @@
   --jte-type-null: #6a707c;
   --jte-type-object: #183daa;
   --jte-type-array: #608613;
+  /* Подсветка синтаксиса в текстовом виде. */
+  --jte-syntax-key: #0550ae;
+  --jte-syntax-string: #0a7d32;
+  --jte-syntax-number: #b5651d;
+  --jte-syntax-literal: #8250df;
+  --jte-syntax-comment: #656d76;
+  --jte-syntax-punctuation: #57606a;
   --jte-type-string-bg: #e3f4ef;
   --jte-type-number-bg: #f6efdc;
   --jte-type-integer-bg: #fbe4e6;

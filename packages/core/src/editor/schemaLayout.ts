@@ -5,8 +5,9 @@
 
 
 // ─── Раскладка графа схемы (пакет add-schema-view) ───────────────────────────
-// Поток слева направо: глубина узла задаёт колонку, листья занимают строки.
-// Группа охватывает своих детей; узлы не пересекаются. Чистая функция без DOM.
+// Поток слева направо: узел стоит в своей колонке, дети раскладываются сеткой
+// (несколько в ряд) — высокие группы не растягивают диаграмму в длинную колонку.
+// Группа охватывает своих детей; узлы и рамки не пересекаются. Без DOM.
 
 import type { SchemaGraph, SchemaGraphNode } from './schemaGraph.js';
 
@@ -15,7 +16,7 @@ export const NODE_WIDTH = 200;
 export const NODE_HEIGHT = 64;
 /** Горизонтальный зазор между колонками (место для связей). */
 export const COLUMN_GAP = 40;
-/** Вертикальный зазор между соседними листьями. */
+/** Вертикальный зазор между соседними карточками. */
 export const ROW_GAP = 20;
 /** Отступ содержимого внутри группы. */
 export const GROUP_PADDING = 12;
@@ -23,6 +24,8 @@ export const GROUP_PADDING = 12;
 export const GROUP_HEADER = 24;
 /** Зазор между поддеревьями соседних групп. */
 export const SUBTREE_GAP = 16;
+/** Сколько карточек в ряду у группы: держит диаграмму компактной. */
+export const GRID_COLUMNS = 4;
 
 /** Прямоугольник на плоскости. */
 export interface Rect {
@@ -50,7 +53,7 @@ export interface LaidOutGroup extends Rect {
 export interface SchemaLayout {
   nodes: LaidOutNode[];
   groups: LaidOutGroup[];
-  /** Видимые связи: от узла к узлу. */
+  /** Видимые связи: от узла к узлу, ортогональные ломаные. */
   edges: { from: string; to: string; kind: string; points: { x: number; y: number }[] }[];
   width: number;
   height: number;
@@ -61,15 +64,22 @@ export interface LayoutOptions {
   collapsed?: ReadonlySet<string>;
 }
 
-/** Дети узла по графу. */
-function childrenOf(graph: SchemaGraph, node: SchemaGraphNode): SchemaGraphNode[] {
-  const byId = new Map(graph.nodes.map(n => [n.id, n]));
-  return node.children.map(id => byId.get(id)).filter((n): n is SchemaGraphNode => Boolean(n));
+/** Дети узла по рёбрам: у ref-узла цель связи тоже ребёнок. */
+function childrenOf(graph: SchemaGraph, node: SchemaGraphNode, byId: Map<string, SchemaGraphNode>): SchemaGraphNode[] {
+  const ids = new Set(node.children);
+  for (const edge of graph.edges) if (edge.from === node.id) ids.add(edge.to);
+  return [...ids].map(id => byId.get(id)).filter((n): n is SchemaGraphNode => Boolean(n));
+}
+
+/** Итоговый размер поддерева: ширина и высота вместе с рамками групп. */
+interface Size {
+  width: number;
+  height: number;
 }
 
 /**
- * Раскладка графа: узлы по колонкам (глубина), листья — по строкам.
- * Группа получает прямоугольник, охватывающий её заголовок и всех детей.
+ * Раскладка графа: дерево слева направо, дети группы — сеткой по GRID_COLUMNS.
+ * Каждый узел попадает ровно на своё место; группы охватывают детей.
  */
 export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {}): SchemaLayout {
   const collapsed = options.collapsed ?? new Set<string>();
@@ -78,121 +88,125 @@ export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {
   const laidGroups: LaidOutGroup[] = [];
   const placed = new Map<string, LaidOutNode>();
 
-  // Строки листьев: обход в глубину, каждый лист занимает следующую строку.
-  let cursorY = 0;
-  const rowOf = new Map<string, number>();
-  const depthOf = new Map<string, number>();
+  // Размер каждого поддерева считается заранее, чтобы родитель знал своё место.
+  const sizes = new Map<string, Size>();
+  const kidsOf = (node: SchemaGraphNode): SchemaGraphNode[] =>
+    collapsed.has(node.id) ? [] : childrenOf(graph, node, byId);
 
-  const walk = (node: SchemaGraphNode, depth: number): void => {
-    depthOf.set(node.id, depth);
-    const kids = node.isGroup && !collapsed.has(node.id) ? childrenOf(graph, node) : [];
+  const measure = (node: SchemaGraphNode): Size => {
+    const kids = kidsOf(node);
     if (kids.length === 0) {
-      rowOf.set(node.id, cursorY);
-      cursorY += NODE_HEIGHT + ROW_GAP;
-      return;
+      const size = { width: NODE_WIDTH, height: NODE_HEIGHT };
+      sizes.set(node.id, size);
+      return size;
     }
-    // Рамка группы поднимается над первым ребёнком — резервируем это место заранее.
-    cursorY += GROUP_HEADER + GROUP_PADDING;
-    for (const kid of kids) walk(kid, depth + 1);
-    cursorY += GROUP_PADDING + SUBTREE_GAP;
-  };
-  for (const rootId of graph.roots) {
-    const root = byId.get(rootId);
-    if (root) walk(root, 0);
-  }
-
-  // Ширина поддерева: карточка либо рамка группы вокруг детей.
-  // Считается заранее, чтобы x не зависел от порядка обхода.
-  const spanOf = new Map<string, number>();
-  const measure = (node: SchemaGraphNode): number => {
-    const kids = node.isGroup && !collapsed.has(node.id) ? childrenOf(graph, node) : [];
-    const width = kids.length === 0 ? NODE_WIDTH : Math.max(...kids.map(measure)) + GROUP_PADDING;
-    spanOf.set(node.id, width);
-    return width;
+    const columns = Math.min(GRID_COLUMNS, Math.max(1, Math.ceil(Math.sqrt(kids.length))));
+    const childSizes = kids.map(measure);
+    const rows: Size[][] = [];
+    for (let i = 0; i < childSizes.length; i += columns) rows.push(childSizes.slice(i, i + columns));
+    const columnWidths = Array.from({ length: columns }, (_, c) =>
+      Math.max(0, ...rows.map(row => row[c]?.width ?? 0)),
+    );
+    const rowHeights = rows.map(row => Math.max(...row.map(cell => cell.height)));
+    const width =
+      Math.max(
+        NODE_WIDTH,
+        columnWidths.reduce((sum, w) => sum + w, 0) + COLUMN_GAP * (columns - 1),
+      ) +
+      GROUP_PADDING * 2;
+    const height =
+      GROUP_HEADER + GROUP_PADDING + rowHeights.reduce((sum, h) => sum + h, 0) + ROW_GAP * Math.max(0, rows.length - 1) + GROUP_PADDING;
+    const size = { width, height };
+    sizes.set(node.id, size);
+    return size;
   };
   for (const rootId of graph.roots) {
     const root = byId.get(rootId);
     if (root) measure(root);
   }
 
-  // Колонка — по ширине самого широкого поддерева на этой глубине.
-  const columnWidth = new Map<number, number>();
-  for (const node of graph.nodes) {
-    const depth = depthOf.get(node.id);
-    if (depth === undefined) continue;
-    columnWidth.set(depth, Math.max(columnWidth.get(depth) ?? 0, spanOf.get(node.id) ?? NODE_WIDTH));
-  }
-  const columnX = new Map<number, number>();
-  let x = 0;
-  const maxDepth = Math.max(0, ...Array.from(columnWidth.keys()));
-  for (let depth = 0; depth <= maxDepth; depth++) {
-    columnX.set(depth, x);
-    x += (columnWidth.get(depth) ?? NODE_WIDTH) + COLUMN_GAP;
-  }
-  const xOf = (depth: number): number => columnX.get(depth) ?? 0;
+  // Колонка узла — суммарная ширина поддеревьев слева, чтобы корни не наезжали.
+  const place = (node: SchemaGraphNode, left: number, top: number): void => {
+    const size = sizes.get(node.id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT };
+    const kids = kidsOf(node);
 
-  const place = (node: SchemaGraphNode): { top: number; bottom: number } => {
-    const depth = depthOf.get(node.id) ?? 0;
-    const kids = node.isGroup && !collapsed.has(node.id) ? childrenOf(graph, node) : [];
-    // Свёрнутая группа показывается обычной карточкой: её видно и можно развернуть обратно.
+    // Свёрнутая группа и лист — обычная карточка.
     if (kids.length === 0) {
-      const row = rowOf.get(node.id) ?? 0;
       const laid: LaidOutNode = {
         id: node.id,
-        x: xOf(depth),
-        y: row,
+        x: left,
+        y: top,
         width: NODE_WIDTH,
         height: NODE_HEIGHT,
-        depth,
+        depth: 0,
         collapsed: node.isGroup && collapsed.has(node.id),
       };
       laidNodes.push(laid);
       placed.set(node.id, laid);
-      return { top: row, bottom: row + NODE_HEIGHT };
+      return;
     }
 
-    let top = Number.POSITIVE_INFINITY;
-    let bottom = Number.NEGATIVE_INFINITY;
-    for (const kid of kids) {
-      const span = place(kid);
-      top = Math.min(top, span.top);
-      bottom = Math.max(bottom, span.bottom);
-    }
+    const frameLeft = left;
+    const frameTop = top;
+    laidGroups.push({ id: node.id, x: frameLeft, y: frameTop, width: size.width, height: size.height, depth: 0 });
 
-    // Группа: рамка вокруг заголовка и детей.
-    const groupX = xOf(depth);
-    const groupTop = top - GROUP_HEADER - GROUP_PADDING;
-    const groupBottom = bottom + GROUP_PADDING;
-    const childRight = Math.max(...kids.map(k => (placed.get(k.id)?.x ?? groupX) + NODE_WIDTH));
-    const groupWidth = Math.max(childRight - groupX + GROUP_PADDING, NODE_WIDTH + GROUP_PADDING);
-    laidGroups.push({
-      id: node.id,
-      x: groupX,
-      y: groupTop,
-      width: groupWidth,
-      height: groupBottom - groupTop,
-      depth,
-    });
-    // Узел группы — карточка в её верхнем левом углу; связи идут от неё.
-    // В laidNodes не попадает: рамка группы уже показывает её имя и тип.
+    // Узел группы — её заголовок: связи идут от него.
     placed.set(node.id, {
       id: node.id,
-      x: groupX,
-      y: groupTop,
-      width: Math.min(NODE_WIDTH, groupWidth),
+      x: frameLeft,
+      y: frameTop,
+      width: Math.min(NODE_WIDTH, size.width),
       height: GROUP_HEADER,
-      depth,
+      depth: 0,
       collapsed: false,
     });
-    return { top: groupTop, bottom: groupBottom };
+
+    // Дети сеткой: колонки выравниваются по самой широкой карточке ряда.
+    const columns = Math.min(GRID_COLUMNS, Math.max(1, Math.ceil(Math.sqrt(kids.length))));
+    const childSizes = kids.map(kid => sizes.get(kid.id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT });
+    const rows: number[][] = [];
+    for (let i = 0; i < kids.length; i += columns) rows.push(kids.map((_, j) => j).slice(i, i + columns));
+    const columnWidths = Array.from({ length: columns }, (_, c) =>
+      Math.max(0, ...rows.map(row => (row[c] !== undefined ? childSizes[row[c]].width : 0))),
+    );
+
+    let y = frameTop + GROUP_HEADER;
+    for (const row of rows) {
+      let x = frameLeft + GROUP_PADDING;
+      let rowHeight = 0;
+      for (const index of row) {
+        const kid = kids[index];
+        place(kid, x, y);
+        rowHeight = Math.max(rowHeight, childSizes[index].height);
+        x += columnWidths[row.indexOf(index)] + COLUMN_GAP;
+      }
+      y += rowHeight + ROW_GAP;
+    }
   };
 
+  // Корни идут друг под другом с отступом.
+  let top = 0;
   for (const rootId of graph.roots) {
     const root = byId.get(rootId);
-    if (root) place(root);
+    if (!root) continue;
+    place(root, 0, top);
+    top += (sizes.get(root.id) ?? { height: NODE_HEIGHT }).height + SUBTREE_GAP;
   }
 
-  // Связи: от правого края родителя к левому краю ребёнка, ортогональная ломаная.
+  // Глубина — для оформления: считается по вложенности от корня.
+  const depthOf = new Map<string, number>();
+  const markDepth = (node: SchemaGraphNode, depth: number): void => {
+    depthOf.set(node.id, depth);
+    for (const kid of kidsOf(node)) markDepth(kid, depth + 1);
+  };
+  for (const rootId of graph.roots) {
+    const root = byId.get(rootId);
+    if (root) markDepth(root, 0);
+  }
+  for (const node of laidNodes) node.depth = depthOf.get(node.id) ?? 0;
+  for (const group of laidGroups) group.depth = depthOf.get(group.id) ?? 0;
+
+  // Связи: от правого края родителя к левому краю ребёнка.
   const edges: SchemaLayout['edges'] = [];
   for (const edge of graph.edges) {
     const from = placed.get(edge.from);

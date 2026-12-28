@@ -10,6 +10,8 @@ import type { MenuItemConstructorOptions } from 'electron';
 /** Команды меню, которые понимает renderer. */
 export type MenuCommand =
   | 'file:open'
+  | 'file:sampleTestJson'
+  | 'file:sampleTestSchema'
   | 'file:save'
   | 'file:saveAs'
   | 'file:settings'
@@ -46,6 +48,13 @@ export function buildMenuTemplate(options: MenuTemplateOptions): MenuItemConstru
       label: 'File',
       submenu: [
         { label: 'Open…', accelerator: 'CmdOrCtrl+O', click: command('file:open') },
+        {
+          label: 'Open sample',
+          submenu: [
+            { label: 'test-JSON.json (test-data)', click: command('file:sampleTestJson') },
+            { label: 'test-SCHEMA.json (test-data)', click: command('file:sampleTestSchema') },
+          ],
+        },
         { type: 'separator' },
         { label: 'Save', accelerator: 'CmdOrCtrl+S', click: command('file:save') },
         { label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S', click: command('file:saveAs') },

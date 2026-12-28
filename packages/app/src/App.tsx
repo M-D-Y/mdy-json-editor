@@ -101,6 +101,21 @@ export default function App() {
     }
   }, [provider, loadDocument]);
 
+  /** Открыть эталонный документ из test-data (меню File → Open sample). */
+  const openSample = useCallback(
+    async (name: 'test-JSON.json' | 'test-SCHEMA.json') => {
+      if (!provider.available) return;
+      try {
+        const doc = await window.electronAPI?.readSample(name);
+        if (doc) loadDocument(doc.text, doc.path, doc.name, doc.format);
+        else setMessage(`The sample ${name} was not found in test-data`);
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : String(error));
+      }
+    },
+    [provider, loadDocument],
+  );
+
   const save = useCallback(async (): Promise<boolean> => {
     if (!provider.available) return false;
     try {
@@ -151,6 +166,12 @@ export default function App() {
         case 'file:open':
           void open();
           break;
+        case 'file:sampleTestJson':
+          void openSample('test-JSON.json');
+          break;
+        case 'file:sampleTestSchema':
+          void openSample('test-SCHEMA.json');
+          break;
         case 'file:save':
           void save();
           break;
@@ -185,7 +206,7 @@ export default function App() {
           break;
       }
     });
-  }, [provider, open, save, saveAs, editor]);
+  }, [provider, open, openSample, save, saveAs, editor]);
 
   // Перетаскивание файла на окно.
   const onDrop = useCallback(

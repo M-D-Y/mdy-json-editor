@@ -73,7 +73,10 @@ describe('menu', () => {
     const labels = template.map(item => item.label);
     expect(labels).toEqual(['File', 'Edit', 'View', 'Help']);
     const file = template.find(item => item.label === 'File')!.submenu as { label?: string; accelerator?: string }[];
-    expect(file.map(item => item.label).filter(Boolean)).toEqual(['Open…', 'Save', 'Save As…', 'Settings…', 'Exit']);
+    expect(file.map(item => item.label).filter(Boolean)).toEqual(['Open…', 'Open sample', 'Save', 'Save As…', 'Settings…', 'Exit']);
+    // Эталонные документы из test-data открываются из подменю.
+    const samples = file.find(item => item.label === 'Open sample')!.submenu as { label?: string }[];
+    expect(samples.map(item => item.label)).toEqual(['test-JSON.json (test-data)', 'test-SCHEMA.json (test-data)']);
     expect(file.find(item => item.label === 'Save')!.accelerator).toBe('CmdOrCtrl+S');
     const view = template.find(item => item.label === 'View')!.submenu as { label?: string }[];
     expect(view.map(item => item.label).filter(Boolean)).toEqual(['Grid', 'Text', 'Split', 'Reload', 'Developer Tools']);
