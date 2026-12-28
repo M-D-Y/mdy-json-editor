@@ -8,14 +8,22 @@
 // поэтому сборка делается одним чанком (inlineDynamicImports: true) —
 // конфигурация сборки задаётся в build-examples.mjs (по одной сборке на страницу).
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// favicon.ico встраивается в каждую страницу как data-URL: иконка видна,
+// даже если HTML-файл открыт или передан без соседнего favicon.ico.
+const FAVICON_LINK = `<link rel="icon" type="image/x-icon" href="data:image/x-icon;base64,${readFileSync(
+  fileURLToPath(new URL('./favicon.ico', import.meta.url)),
+).toString('base64')}" />`;
+
 export function inlineHtmlPlugin() {
   return {
     name: 'inline-html-for-file-url',
     enforce: 'post',
     transformIndexHtml(html, ctx) {
-      // Favicon добавляется после обработки HTML, чтобы Vite не переписывал путь на хешированный ассет:
-      // итоговый файл — самодостаточный HTML, favicon.ico лежит рядом с ним.
-      const favicon = '<link rel="icon" type="image/x-icon" href="./favicon.ico" />';
+      // Favicon добавляется после обработки HTML, чтобы Vite не переписывал ссылку на ассет.
+      const favicon = FAVICON_LINK;
       if (ctx.server) {
         const headEnd = html.lastIndexOf('</head>');
         return headEnd >= 0 ? html.slice(0, headEnd) + favicon + '\n' + html.slice(headEnd) : html;
