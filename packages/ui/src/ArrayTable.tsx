@@ -60,6 +60,14 @@ export function arrayFields(owner: DocNode): string[] {
   return fields;
 }
 
+/** В массиве есть хотя бы один объект — таблица строится по ключам. */
+export function hasObjectItems(owner: DocNode): boolean {
+  return owner.children.some(item => item.kind === 'object');
+}
+
+/** Колонка для массива без объектов: единственная колонка значения. */
+export const VALUE_COLUMN = 'value';
+
 /**
  * Массив однотипных объектов в виде таблицы: строка — элемент, колонка — ключ.
  * Правки идут через ту же модель документа, что и дерево.
@@ -84,14 +92,31 @@ export function ArrayTable({
   activeIdRef.current = activeId;
 
   const fields = useMemo(() => arrayFields(owner), [owner]);
+  // Массив без объектов (скаляры или пустой) показывается одной колонкой значения.
+  const scalarMode = fields.length === 0;
+  const columns = scalarMode ? [VALUE_COLUMN] : fields;
   const items = owner.children.slice(0, limit);
-  const gridStyle = { gridTemplateColumns: `56px repeat(${fields.length}, minmax(140px, 1fr))` };
-  const minWidth = 56 + 140 * fields.length;
+  const gridStyle = { gridTemplateColumns: `56px repeat(${columns.length}, minmax(140px, 1fr))` };
+  const minWidth = 56 + 140 * columns.length;
 
-  const startEdit = (field: string, column: ArrayColumn, typedChar?: string) => {
+  const startEdit = (field: string, column: ArrayColumn, typedChar?: string, itemId?: string) => {
     if (readOnly || editing) return;
-    const item = owner.children.find(c => c.id === activeIdRef.current);
-    if (!item || item.kind !== 'object' || !canEditNode(editor, item)) {
+    // itemId — только что созданный элемент, ещё не попавший в activeId.
+    const item = editor.getNode(itemId ?? activeIdRef.current ?? '') ?? owner.children[owner.children.length - 1];
+    if (!item || !canEditNode(editor, item)) {
+      onError(editBlockReason(item));
+      return;
+    }
+    // Массив скаляров: правится сам элемент, а не ребёнок по ключу.
+    if (item.kind === 'value') {
+      if (column === 'value' && item.valueType === 'null') {
+        onError('null has nothing to edit: choose another value type');
+        column = 'type';
+      }
+      setEditing({ nodeId: item.id, column, typedChar });
+      return;
+    }
+    if (item.kind !== 'object') {
       onError(editBlockReason(item));
       return;
     }
@@ -130,7 +155,9 @@ export function ArrayTable({
   }, [editing, editingNode]);
 
   const renderCell = (item: DocNode, field: string) => {
-    const child = item.kind === 'object' ? item.children.find(c => c.key === field) : undefined;
+    // Скалярный элемент показывается в единственной колонке значения.
+    const scalar = item.kind === 'value';
+    const child = scalar ? item : item.kind === 'object' ? item.children.find(c => c.key === field) : undefined;
     const isActive = activeId === item.id && activeField === field;
     const open = editing && child && editing.nodeId === child.id ? editing : null;
     const inEdit = open !== null;
@@ -207,12 +234,17 @@ export function ArrayTable({
       <div className="jte-array-inner" style={{ minWidth }}>
         <div role="row" className="jte-array-row jte-array-head" style={gridStyle}>
           <div className="jte-array-index">#</div>
-          {fields.map(field => (
+          {columns.map(field => (
             <div key={field} role="columnheader" className="jte-array-cell" title={field}>
               {field}
             </div>
           ))}
         </div>
+        {items.length === 0 && (
+          <div className="jte-array-empty" role="row">
+            No items yet
+          </div>
+        )}
         {items.map((item, index) => (
           <div
             key={item.id}
@@ -228,7 +260,7 @@ export function ArrayTable({
             >
               {index}
             </div>
-            {fields.map(field => renderCell(item, field))}
+            {columns.map(field => renderCell(item, field))}
             {item.kind === 'object' &&
               item.children
                 .filter(c => c.kind !== 'value' && nestedExpanded.has(c.id))
@@ -261,6 +293,17 @@ export function ArrayTable({
   /** Новый элемент — объект с единственным полем, которое сразу получает имя. */
   function addBlank() {
     if (readOnly) return;
+    // Массив без объектов: добавляется скаляр (null), затем сразу выбирается тип.
+    if (fields.length === 0) {
+      const result = editor.insertChild(owner.id, { value: { kind: 'value', valueType: 'null', value: null } });
+      if (!result.ok) {
+        onError(result.error);
+        return;
+      }
+      onActivate(result.value.id, VALUE_COLUMN);
+      startEdit(VALUE_COLUMN, 'type', undefined, result.value.id);
+      return;
+    }
     const keys = new Set(owner.children.flatMap(c => c.children.map(k => k.key)));
     let key = 'field';
     for (let n = 2; keys.has(key); n++) key = `field${n}`;

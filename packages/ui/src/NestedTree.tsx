@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DocNode, EditorModel } from '@mdy-json-editor/core';
 import { CellEditor } from './CellEditor.js';
 import { applyEdit, uniqueKey } from './editing.js';
-import { displayKey, displayType, displayValue, previewOf } from './format.js';
+import { collapsedPreviewOf, displayKey, displayType, displayValue } from './format.js';
 import { useEditor } from './useEditor.js';
 
 type Column = 'key' | 'type' | 'value';
@@ -259,7 +259,7 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
       );
     }
     const expanded = editor.isExpanded(node.id);
-    const text = node.kind === 'value' ? displayValue(node.value) : expanded ? '' : previewOf(node);
+    const text = node.kind === 'value' ? displayValue(node.value) : expanded ? '' : collapsedPreviewOf(node);
     return (
       <div className={classes} data-column="value" onDoubleClick={() => startEdit(node, 'value')}>
         {inline ?? (

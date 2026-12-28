@@ -30,8 +30,8 @@ it('switches an array of objects between list and table and keeps the mode by pa
   const { container, editor } = mount();
   const buttons = screen.getAllByRole('group', { name: 'Show the array as' });
   expect(buttons.length).toBe(2);
-  // у массива скаляров таблица недоступна
-  expect(within(buttons[1]).getByRole('button', { name: 'Table' }).hasAttribute('disabled')).toBe(true);
+  // у массива скаляров таблица тоже доступна (одна колонка значения)
+  expect(within(buttons[1]).getByRole('button', { name: 'Table' }).hasAttribute('disabled')).toBe(false);
 
   expect(rowKeys(container)).toEqual(['(root)', 'users', '[0]', '[1]', 'nums', '[0]', '[1]']);
   fireEvent.click(within(buttons[0]).getByRole('button', { name: 'Table' }));
@@ -58,8 +58,7 @@ it('edits a cell in place and walks the cells with the keyboard', () => {
   fireEvent.keyDown(tree, { key: 'ArrowDown' });
   fireEvent.keyDown(tree, { key: 'ArrowRight' });
   expect(table().querySelectorAll('.jte-row-active').length).toBe(1);
-  expect(table().querySelector('.jte-cell-active')?.textContent).toBe('0');
-  fireEvent.keyDown(tree, { key: 'Tab' });
+  // справа — сразу первая колонка значения, а не индекс «#»
   expect(table().querySelector('.jte-cell-active')?.textContent).toBe('"Ann"');
   fireEvent.keyDown(tree, { key: 'Tab' });
   expect(table().querySelector('.jte-cell-active')?.textContent).toBe('30');

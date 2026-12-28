@@ -729,7 +729,8 @@ export class EditorModel {
   }
 
   private _isExpanded(node: DocNode): boolean {
-    if (node.children.length === 0) return false;
+    // Пустой контейнер тоже можно развернуть: у массива это даёт пустое состояние таблицы.
+    if (node.children.length === 0 && node.kind === 'value') return false;
     const override = this._overrides.get(node.id);
     if (override !== undefined) return override;
     if (this._allExpanded !== null) return this._allExpanded;
@@ -744,7 +745,7 @@ export class EditorModel {
 
   private _setExpanded(id: string, value: boolean): void {
     const node = this._view.doc.index.get(id);
-    if (!node || node.children.length === 0 || this._isExpanded(node) === value) return;
+    if (!node || node.kind === 'value' || this._isExpanded(node) === value) return;
     this._overrides.set(id, value);
     this._rows = null;
     this._emit();

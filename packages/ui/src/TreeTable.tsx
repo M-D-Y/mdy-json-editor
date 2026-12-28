@@ -8,12 +8,12 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { scalarToken, type DocNode, type EditorModel, type SchemaPropertyInfo } from '@mdy-json-editor/core';
 import { applyEdit, uniqueKey } from './editing.js';
-import { ArrayTable, arrayFields, type ArrayTableHandle } from './ArrayTable.js';
+import { ArrayTable, arrayFields, VALUE_COLUMN, type ArrayTableHandle } from './ArrayTable.js';
 import { CellEditor } from './CellEditor.js';
-import { displayKey, displayType, displayValue, previewOf } from './format.js';
+import { collapsedPreviewOf, displayKey, displayType, displayValue } from './format.js';
 import { useEditor } from './useEditor.js';
 
-export type ColumnId = 'key' | 'type' | 'value' | 'required' | 'format' | 'enum' | 'default';
+export type ColumnId = 'key' | 'type' | 'value' | 'actions' | 'required' | 'format' | 'enum' | 'default';
 /** Колонки свойств схемы (этап 5). */
 export type SchemaColumnId = 'required' | 'format' | 'enum' | 'default';
 
@@ -58,16 +58,18 @@ interface ActiveCell {
 type Editing = ActiveCell & { typedChar?: string };
 
 const ROW_HEIGHT = 30;
-const DEFAULT_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value'];
+const DEFAULT_COLUMNS: readonly ColumnId[] = ['key', 'type', 'value', 'actions'];
 const SCHEMA_COLUMNS: readonly SchemaColumnId[] = ['required', 'format', 'enum', 'default'];
 /** Колонки, которые можно выделить клавишей Tab. */
 const FOCUSABLE: readonly ColumnId[] = ['key', 'type', 'value', 'required', 'format', 'enum', 'default'];
 
 const COLUMN_WIDTH: Record<ColumnId, string> = {
-  // Type — фиксированная ширина по слову «integer» в моноширинном 11px.
-  key: 'minmax(180px, 1fr)',
-  type: '84px',
-  value: 'minmax(220px, 2fr)',
+  // Key ограничена по ширине, чтобы Type стоял ближе к ключам; Type — фиксированная
+  // колонка, бейджи в ней выровнены по левому краю независимо от отступа вложенности.
+  key: 'minmax(200px, 320px)',
+  type: '96px',
+  value: 'minmax(180px, 2fr)',
+  actions: '96px',
   required: '64px',
   format: '110px',
   enum: 'minmax(140px, 1fr)',
@@ -76,6 +78,25 @@ const COLUMN_WIDTH: Record<ColumnId, string> = {
 
 export const isSchemaColumn = (column: ColumnId): column is SchemaColumnId =>
   column === 'required' || column === 'format' || column === 'enum' || column === 'default';
+
+/** Иконка типа перед ключом: {} object, [] array, # integer/number, T string, ⊤ boolean, ∅ null. */
+export function typeIcon(node: DocNode): string {
+  switch (node.valueType) {
+    case 'object':
+      return '{}';
+    case 'array':
+      return '[]';
+    case 'integer':
+    case 'number':
+      return '#';
+    case 'boolean':
+      return '⊤';
+    case 'null':
+      return '∅';
+    default:
+      return 'T';
+  }
+}
 
 /** Текст ячейки свойства схемы. */
 function schemaCellText(column: SchemaColumnId, info: SchemaPropertyInfo): string {
@@ -139,7 +160,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const observer = useRef<ResizeObserver | null>(null);
 
   const isTable = useCallback(
-    (node: DocNode): boolean => node.kind === 'array' && tableMode.has(node.pathKey) && arrayFields(node).length > 0,
+    (node: DocNode): boolean => node.kind === 'array' && tableMode.has(node.pathKey),
     [tableMode],
   );
 
@@ -372,7 +393,9 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     // Элемент таблицы массива: стрелки ходят по строкам его массива, Tab — по полям.
     if (owner) {
       const limit = tableLimit.get(owner.id) ?? 100;
-      const fields = controllers.current.get(owner.id)?.fields ?? [];
+      const controller = controllers.current.get(owner.id);
+      // У массива скаляров ключей нет — единственная колонка значения.
+      const fields = controller?.fields.length ? controller.fields : [VALUE_COLUMN];
       const index = node.index ?? 0;
       const isChar = event.key.length === 1 && !mod && !event.altKey && !event.metaKey;
       // Alt+стрелки — перемещение узла, оно обработано ниже общим кодом.
@@ -396,7 +419,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         event.preventDefault();
         return;
       }
-      if (event.key === 'Tab' && fields.length > 0) {
+      if (event.key === 'Tab') {
         event.preventDefault();
         const back = event.shiftKey;
         const pos = fields.indexOf(activeField ?? '') + (back ? -1 : 1);
@@ -408,9 +431,9 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         }
         return;
       }
-      if ((event.key === 'Enter' || event.key === 'F2' || isChar) && fields.length > 0) {
+      if (event.key === 'Enter' || event.key === 'F2' || isChar) {
         event.preventDefault();
-        controllers.current.get(owner.id)?.startEdit(activeField ?? fields[0], 'value', isChar ? event.key : undefined);
+        controller?.startEdit(activeField ?? fields[0], 'value', isChar ? event.key : undefined);
         return;
       }
     }
@@ -460,6 +483,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       }
       case 'ArrowRight': {
         event.preventDefault();
+        // Пустой массив-таблица: справа — сразу в пустое состояние, дальше идти некуда.
         if (node.children.length === 0) return;
         if (!node.expanded) {
           editor.expand(node.id);
@@ -467,7 +491,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         }
         // Развёрнутый массив-таблица: вниз — к его первой строке.
         const firstChild = isTable(node) ? node.children[0] : viewRows[activeIndex + 1];
-        if (firstChild && firstChild.parent === node) move(firstChild.id, active.column);
+        if (firstChild && firstChild.parent === node) {
+          // В таблице фокус сразу на первой колонке значения, а не на индексе «#».
+          move(firstChild.id, isTable(node) ? 'value' : active.column);
+          if (isTable(node)) setActiveField(controllers.current.get(node.id)?.fields[0] ?? VALUE_COLUMN);
+        }
         return;
       }
       case 'Home':
@@ -532,13 +560,23 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     ) : null;
     const edit = () => startEdit(node, column);
     if (column === 'key') {
+      // Последний ребёнок группы получает уголок └ — видно, где блок заканчивается.
+      const siblings = node.parent?.children ?? [];
+      const isLastChild = node.parent !== null && siblings[siblings.length - 1] === node;
       return (
         <div className={classes} data-column="key" onDoubleClick={edit}>
           {node.depth > 0 ? (
-            <span className="jte-indent-guides" style={{ width: node.depth * 16 }} aria-hidden="true" />
+            <span
+              className={`jte-indent-guides${isLastChild ? ' jte-indent-last' : ''}`}
+              style={{ width: node.depth * 16 }}
+              aria-hidden="true"
+            />
           ) : (
             <span className="jte-indent" style={{ width: 0 }} />
           )}
+          <span className={`jte-type-icon jte-type-icon-${node.valueType}`} aria-hidden="true">
+            {typeIcon(node)}
+          </span>
           {inline ?? (
             <>
               <span className="jte-key-text" title={node.meta.commentBefore || node.meta.comment}>
@@ -595,45 +633,51 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         </div>
       );
     }
-    const text = node.kind === 'value' ? displayValue(node.value) : node.expanded ? '' : previewOf(node);
+    // Свёрнутый контейнер показывает стрелку: видно, что узел можно раскрыть.
+    const text = node.kind === 'value' ? displayValue(node.value) : node.expanded ? '' : collapsedPreviewOf(node);
     // Массив с объектами показывается списком (дерево) или таблицей.
-    const tableAvailable = node.kind === 'array' && arrayFields(node).length > 0;
-    const mode = (table: boolean) => (
-      <button
-        type="button"
-        className="jte-tool jte-mode-btn"
-        aria-pressed={isTable(node) === table}
-        disabled={!tableAvailable}
-        tabIndex={-1}
-        onClick={() => setArrayMode(node, table)}
-      >
-        {table ? 'Table' : 'List'}
-      </button>
-    );
+    // Таблица доступна для любого массива: для массива скаляров — одна колонка значения.
+    const tableAvailable = node.kind === 'array';
+    if (column === 'actions') {
+      // Кнопки List/Table — в отдельной колонке действий, чтобы не спорить со значением.
+      if (node.kind !== 'array') return <div className={classes} data-column="actions" />;
+      const mode = (table: boolean) => (
+        <button
+          type="button"
+          className="jte-tool jte-mode-btn"
+          aria-pressed={isTable(node) === table}
+          disabled={!tableAvailable}
+          tabIndex={-1}
+          onClick={() => setArrayMode(node, table)}
+        >
+          {table ? 'Table' : 'List'}
+        </button>
+      );
+      return (
+        <div className={classes} data-column="actions">
+          <span
+            className="jte-mode"
+            role="group"
+            aria-label="Show the array as"
+            title={tableAvailable ? undefined : 'Only arrays can be shown as a table'}
+            onMouseDown={event => event.stopPropagation()}
+          >
+            {mode(false)}
+            {mode(true)}
+          </span>
+        </div>
+      );
+    }
     return (
       <div className={classes} data-column="value" onDoubleClick={edit}>
         {inline ?? (
-          <>
-            <span
-              className={`jte-value jte-value-${node.valueType}${
-                node.kind !== 'value' ? ' jte-value-preview' : ''
-              }${node.kind === 'value' && node.value === null ? ' jte-value-null' : ''}`}
-            >
-              {text}
-            </span>
-            {node.kind === 'array' && (
-              <span
-                className="jte-mode"
-                role="group"
-                aria-label="Show the array as"
-                title={tableAvailable ? undefined : 'The table view needs at least one object item'}
-                onMouseDown={event => event.stopPropagation()}
-              >
-                {mode(false)}
-                {mode(true)}
-              </span>
-            )}
-          </>
+          <span
+            className={`jte-value jte-value-${node.valueType}${
+              node.kind !== 'value' ? ' jte-value-preview' : ''
+            }${node.kind === 'value' && node.value === null ? ' jte-value-null' : ''}`}
+          >
+            {text}
+          </span>
         )}
       </div>
     );
@@ -674,7 +718,9 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                 aria-expanded={node.children.length > 0 ? node.expanded : undefined}
                 className={`jte-row${isActive ? ' jte-row-active' : ''}${node.readonly ? ' jte-row-readonly' : ''}${
                   node.parent === null ? ' jte-row-root' : ''
-                }`}
+                }${node.kind !== 'value' ? ' jte-row-container' : ''}${
+                  node.parent !== null && node.parent.parent === null ? ' jte-row-top' : ''
+                }${node.depth > 1 ? ' jte-row-nested' : ''}`}
                 style={{
                   display: 'grid',
                   gridTemplateColumns: gridTemplate,

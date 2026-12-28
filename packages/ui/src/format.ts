@@ -19,6 +19,11 @@ export function previewOf(node: DocNode): string {
   return node.kind === 'array' ? `Array · ${count}` : `Object · ${count}`;
 }
 
+/** Превью свёрнутого контейнера со стрелкой: ▸ Object · 3 — видно, что узел раскрывается. */
+export function collapsedPreviewOf(node: DocNode): string {
+  return `▸ ${previewOf(node)}`;
+}
+
 /** Скаляр в виде текста для ячейки: строки — в кавычках, остальные как есть. */
 export function displayValue(value: ScalarValue): string {
   if (value === null) return 'null';

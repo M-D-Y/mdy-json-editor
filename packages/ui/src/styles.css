@@ -56,9 +56,24 @@
   --jte-type-null-bg: #eceef1;
   --jte-type-object-bg: #e3e9fb;
   --jte-type-array-bg: #eef3da;
+  /* Текст и рамки бейджей типов: контрастнее фона. */
+  --jte-type-text: #1f2328;
+  --jte-type-string-border: #9fd3c4;
+  --jte-type-number-border: #dcc79a;
+  --jte-type-integer-border: #e8a9b1;
+  --jte-type-boolean-border: #cdb3e0;
+  --jte-type-null-border: #c6ccd3;
+  --jte-type-object-border: #a9bbf0;
+  --jte-type-array-border: #c3d18a;
   /* Зебра строк и направляющие вложенности. */
-  --jte-zebra: #fafbfc;
-  --jte-guide: #e6e9ed;
+  --jte-zebra: #f8f9fa;
+  --jte-guide: #d0d0d0;
+  --jte-root-bg: #f0f2f5;
+  --jte-toggle-fg: #555555;
+  --jte-row-line: #f0f0f0;
+  --jte-row-line-strong: #e5e5e5;
+  --jte-nested-bg: #fcfcfd;
+  --jte-type-icon: #8b949e;
   --jte-shadow: 0 18px 48px rgb(15 23 42 / 28%);
   --jte-backdrop: rgb(15 23 42 / 45%);
   --jte-radius: 6px;
@@ -97,8 +112,22 @@
   --jte-type-null-bg: #23272d;
   --jte-type-object-bg: #1d2740;
   --jte-type-array-bg: #2a3318;
+  --jte-type-text: #e6edf3;
+  --jte-type-string-border: #2f6b5c;
+  --jte-type-number-border: #6b5a2b;
+  --jte-type-integer-border: #7a3a41;
+  --jte-type-boolean-border: #5a4468;
+  --jte-type-null-border: #3d444d;
+  --jte-type-object-border: #33456f;
+  --jte-type-array-border: #4d5c2c;
   --jte-zebra: #11161d;
   --jte-guide: #262c34;
+  --jte-root-bg: #1b2129;
+  --jte-toggle-fg: #c9d1d9;
+  --jte-row-line: #1f252d;
+  --jte-row-line-strong: #2b333d;
+  --jte-nested-bg: #0f141a;
+  --jte-type-icon: #8b949e;
   --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
   --jte-backdrop: rgb(0 0 0 / 60%);
 }
@@ -135,8 +164,22 @@
     --jte-type-null-bg: #23272d;
     --jte-type-object-bg: #1d2740;
     --jte-type-array-bg: #2a3318;
+    --jte-type-text: #e6edf3;
+    --jte-type-string-border: #2f6b5c;
+    --jte-type-number-border: #6b5a2b;
+    --jte-type-integer-border: #7a3a41;
+    --jte-type-boolean-border: #5a4468;
+    --jte-type-null-border: #3d444d;
+    --jte-type-object-border: #33456f;
+    --jte-type-array-border: #4d5c2c;
     --jte-zebra: #11161d;
     --jte-guide: #262c34;
+    --jte-root-bg: #1b2129;
+    --jte-toggle-fg: #c9d1d9;
+    --jte-row-line: #1f252d;
+    --jte-row-line-strong: #2b333d;
+    --jte-nested-bg: #0f141a;
+    --jte-type-icon: #8b949e;
     --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
     --jte-backdrop: rgb(0 0 0 / 60%);
   }
@@ -251,10 +294,10 @@
 
 .jte-header {
   background: var(--jte-head-bg);
-  border-bottom: 1px solid var(--jte-border);
+  border-bottom: 1px solid var(--jte-row-line-strong);
   font-weight: 600;
   font-size: 12px;
-  color: var(--jte-muted);
+  color: var(--jte-fg);
   text-transform: capitalize;
 }
 
@@ -272,6 +315,11 @@
   border-right: 1px solid var(--jte-guide);
 }
 
+/* Type — фиксированная колонка: бейдж прижат к левому краю, отступ вложенности его не сдвигает. */
+.jte-cell-type {
+  padding-left: 6px;
+}
+
 .jte-cell:last-child {
   border-right: none;
 }
@@ -285,9 +333,26 @@
 }
 
 .jte-row {
-  border-bottom: 1px solid transparent;
+  /* Жёсткая привязка строки: тонкая горизонтальная линия; зебра остаётся мягким акцентом. */
+  border-bottom: 1px solid var(--jte-row-line);
   font-family: var(--jte-mono);
   line-height: 1.5;
+}
+
+/* Строки-контейнеры (object/array) группируют блок: границы чуть заметнее. */
+.jte-row-container {
+  border-top: 1px solid var(--jte-row-line-strong);
+  border-bottom: 1px solid var(--jte-row-line-strong);
+}
+
+/* Вложенные строки — очень лёгкий оттенок фона, блок читается как единое целое. */
+.jte-row-nested {
+  background: var(--jte-nested-bg);
+}
+
+/* Между блоками верхнего уровня — небольшой отступ. */
+.jte-row-top {
+  margin-top: 4px;
 }
 
 /* Зебра: очень низкий контраст, активная строка и hover важнее. */
@@ -299,13 +364,18 @@
   background: var(--jte-hover);
 }
 
+/* Ховер подсвечивает всю строку целиком — Key, Type, Value читаются как одна сущность. */
+.jte-row:hover .jte-cell {
+  background: transparent;
+}
+
 .jte-row-active {
   background: var(--jte-active);
 }
 
 /* Корень — как заголовок таблицы. */
 .jte-row-root {
-  background: var(--jte-head-bg);
+  background: var(--jte-root-bg);
   font-weight: 600;
   border-top: 1px solid var(--jte-border);
 }
@@ -340,45 +410,86 @@
     transparent 16px
   );
   background-position: 7px 0;
+  /* Линии идут до конца блока строки, а не обрываются по высоте текста. */
+  min-height: 100%;
+}
+
+/* Последний ребёнок группы: линия вложенности заканчивается уголком └. */
+.jte-indent-last {
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      var(--jte-guide) 0,
+      var(--jte-guide) 1px,
+      transparent 1px,
+      transparent 16px
+    ),
+    linear-gradient(to right, transparent calc(100% - 9px), var(--jte-guide) calc(100% - 9px), var(--jte-guide) calc(100% - 8px), transparent calc(100% - 8px)),
+    linear-gradient(to bottom, transparent 50%, var(--jte-guide) 50%, var(--jte-guide) calc(50% + 1px), transparent calc(50% + 1px));
+  background-position: 7px 0, 0 0, calc(100% - 9px) 0;
+  background-size: auto, 100% 100%, 9px 100%;
+  background-repeat: repeat-x, no-repeat, no-repeat;
 }
 
 .jte-key-text {
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Ключи не липнут к разделителю. */
+  padding-left: 2px;
+}
+
+/* Иконка типа перед ключом: {} object, [] array, # числа, T строка. */
+.jte-type-icon {
+  flex: none;
+  width: 16px;
+  color: var(--jte-type-icon);
+  font-size: 10px;
+  text-align: center;
+  opacity: 0.9;
 }
 
 .jte-type {
-  /* «Пилюля»: мягкая заливка, тёмный текст, моноширинный в нижнем регистре. */
+  /* Плашка: мягкая заливка, тонкая рамка, тёмный текст, моноширинный, скругление 2px. */
   display: inline-block;
   font-family: var(--jte-mono);
   font-size: 11px;
   font-weight: 600;
   line-height: 16px;
   padding: 0 7px;
-  border-radius: 10px;
+  margin-left: 4px;
+  min-width: 64px;
+  text-align: center;
+  border-radius: 2px;
   text-transform: lowercase;
   background: var(--jte-type-null-bg);
-  color: var(--jte-fg);
+  border: 1px solid var(--jte-type-null-border);
+  color: var(--jte-type-text);
 }
 
-.jte-type-string { background: var(--jte-type-string-bg); }
-.jte-type-number { background: var(--jte-type-number-bg); }
-.jte-type-integer { background: var(--jte-type-integer-bg); }
-.jte-type-boolean { background: var(--jte-type-boolean-bg); }
-.jte-type-null { background: var(--jte-type-null-bg); }
-.jte-type-object { background: var(--jte-type-object-bg); }
-.jte-type-array { background: var(--jte-type-array-bg); }
+.jte-type-string { background: var(--jte-type-string-bg); border-color: var(--jte-type-string-border); }
+.jte-type-number { background: var(--jte-type-number-bg); border-color: var(--jte-type-number-border); }
+.jte-type-integer { background: var(--jte-type-integer-bg); border-color: var(--jte-type-integer-border); }
+.jte-type-boolean { background: var(--jte-type-boolean-bg); border-color: var(--jte-type-boolean-border); }
+.jte-type-null { background: var(--jte-type-null-bg); border-color: var(--jte-type-null-border); }
+.jte-type-object { background: var(--jte-type-object-bg); border-color: var(--jte-type-object-border); }
+.jte-type-array { background: var(--jte-type-array-bg); border-color: var(--jte-type-array-border); }
 
 .jte-value {
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Значение начинается сразу после Type с небольшим отступом. */
+  padding-left: 10px;
 }
 
-/* Числа — по правому краю ячейки, строки — обычным цветом текста. */
+/* Значения — всегда слева сразу после Type; числа не прижимаются к правому краю. */
 .jte-value-integer,
 .jte-value-number {
-  margin-left: auto;
   font-variant-numeric: tabular-nums;
+}
+
+/* Строки: текст тёмный, кавычки бледнее. */
+.jte-value-string {
+  color: var(--jte-fg);
 }
 
 .jte-value-null {
@@ -402,15 +513,15 @@
 
 .jte-toggle {
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--jte-fg);
+  color: var(--jte-toggle-fg);
   cursor: pointer;
 }
 
@@ -606,6 +717,13 @@
   gap: 6px;
   padding: 4px 8px;
   border-top: 1px solid var(--jte-border);
+}
+
+/* Пустой массив в табличном виде. */
+.jte-array-empty {
+  padding: 10px 8px;
+  color: var(--jte-muted);
+  font-size: 12px;
 }
 
 /* ─── Вложенное дерево значения под строкой таблицы массива ──────────────── */

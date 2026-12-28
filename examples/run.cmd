@@ -102,6 +102,16 @@ rem ELECTRON_RUN_AS_NODE must not be set, otherwise Electron runs as plain Node.
 rem --no-sandbox: Chromium's sandbox cannot initialise in some restricted sessions
 rem (it crashes with an access violation); the app itself does not rely on it.
 set "ELECTRON_RUN_AS_NODE="
+
+rem Close a previously started instance: Electron keeps the old window (and the old build)
+rem alive instead of opening the freshly built one.
+tasklist /fi "imagename eq electron.exe" 2>nul | find /i "electron.exe" >nul
+if not errorlevel 1 (
+  echo        Closing the previous instance...
+  taskkill /f /im electron.exe >nul 2>&1
+  call :sleep 1
+)
+
 start "" "%ELECTRON%" --no-sandbox "%MAIN%"
 
 rem Give the app a moment, then check once that the process is running.
