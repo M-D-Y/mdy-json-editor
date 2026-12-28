@@ -17,6 +17,7 @@ function fakeApi(overrides: Partial<ElectronApi> = {}): ElectronApi {
     readFile: vi.fn(async () => doc),
     saveFile: vi.fn(async (path: string) => ({ path, name: 'a.yaml' })),
     saveFileAs: vi.fn(async () => ({ path: 'C:\\docs\\b.yaml', name: 'b.yaml' })),
+    saveDiagramSvg: vi.fn(async () => ({ path: 'C:\\docs\\a-diagram.svg', name: 'a-diagram.svg' })),
     reportSaveResult: vi.fn(),
     setDirty: vi.fn(),
     readSettings: vi.fn(async () => ({ yamlParser: 'yaml' as const })),

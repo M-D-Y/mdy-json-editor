@@ -42,6 +42,8 @@ export interface ElectronApi {
   readFile(filePath: string): Promise<OpenedDocument>;
   saveFile(filePath: string, text: string): Promise<SavedDocument>;
   saveFileAs(text: string, suggestedName: string, format: DocFormat): Promise<SavedDocument | null>;
+  /** Сохранение диаграммы схемы в SVG; null — отмена. */
+  saveDiagramSvg(svg: string, suggestedName: string): Promise<SavedDocument | null>;
   reportSaveResult(ok: boolean): void;
   setDirty(value: boolean): void;
   readSettings(): Promise<{ yamlParser: 'yaml' | 'ast' }>;

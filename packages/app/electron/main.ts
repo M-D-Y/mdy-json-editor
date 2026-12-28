@@ -153,6 +153,17 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('settings:read', () => readSettings(app.getPath('userData')));
+  ipcMain.handle('diagram:saveSvg', async (_event, svg: string, suggestedName: string) => {
+    if (!mainWindow) return null;
+    const name = suggestedName.endsWith('.svg') ? suggestedName : `${suggestedName.replace(/\.[^.]+$/, '')}.svg`;
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save diagram as SVG',
+      defaultPath: name,
+      filters: [{ name: 'SVG image', extensions: ['svg'] }],
+    });
+    if (result.canceled || !result.filePath) return null;
+    return writeDocument(result.filePath, svg);
+  });
   ipcMain.handle('settings:write', (_event, settings: Partial<AppSettings>) => writeSettings(app.getPath('userData'), settings));
 
   ipcMain.on('app:dirty', (_event, value: boolean) => {
