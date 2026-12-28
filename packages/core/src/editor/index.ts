@@ -8,6 +8,7 @@ export * from './editor.js';
 export * from './history.js';
 export * from './schema.js';
 export * from './schemaKeywords.js';
+export * from './schemaEdit.js';
 export * from './schemaGraph.js';
 export * from './schemaLayout.js';
 export * from './validation.js';
