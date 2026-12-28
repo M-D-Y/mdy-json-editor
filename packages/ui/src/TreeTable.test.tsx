@@ -191,3 +191,52 @@ it('shows an empty message for an empty document', () => {
   render(<TreeTable editor={createEditor({ text: '' })} emptyText="Nothing here" />);
   expect(screen.getByText('Nothing here')).toBeTruthy();
 });
+
+it('zebras rows by parent: one parent has one background, groups alternate', () => {
+  const { container } = mount('{"a": {"x": 1, "y": 2}, "b": {"z": 3}, "c": {"w": 4}}');
+  const zebraKeys = () => Array.from(container.querySelectorAll('.jte-row-zebra .jte-key-text')).map(e => e.textContent);
+  // Дети a (x, y) и дети c (w) — в зебре; дети b (z) и верхний уровень (a, b, c) — без зебры.
+  expect(zebraKeys()).toEqual(['x', 'y', 'w']);
+  const rows = Array.from(container.querySelectorAll('.jte-row'));
+  const rowOf = (key: string) => rows.find(r => r.querySelector('.jte-key-text')?.textContent === key)!;
+  expect(rowOf('x').classList.contains('jte-row-zebra')).toBe(true);
+  expect(rowOf('y').classList.contains('jte-row-zebra')).toBe(true);
+  expect(rowOf('z').classList.contains('jte-row-zebra')).toBe(false);
+  expect(rowOf('a').classList.contains('jte-row-zebra')).toBe(false);
+});
+
+it('mutes array indices and keeps the full key in the tooltip', () => {
+  const longKey = 'aVeryLongPropertyNameThatIsClippedInTheColumn';
+  const { container } = mount(`{"${longKey}": 1, "list": [2, 3]}`);
+  const keyCells = Array.from(container.querySelectorAll('.jte-key-text'));
+  const key = keyCells.find(e => e.textContent === longKey) as HTMLElement;
+  expect(key.getAttribute('title')).toBe(longKey);
+  expect(key.classList.contains('jte-key-index')).toBe(false);
+  const idx = keyCells.find(e => e.textContent === '[0]') as HTMLElement;
+  expect(idx.classList.contains('jte-key-index')).toBe(true);
+  expect(idx.getAttribute('title')).toBe('[0]');
+});
+
+it('resizes columns with the separator, keyboard and double-click reset', () => {
+  const { container } = mount();
+  const handle = screen.getByRole('separator', { name: 'Resize key column' });
+  const rowTemplate = () => (container.querySelector('.jte-row') as HTMLElement).style.gridTemplateColumns;
+  const headerTemplate = () => (container.querySelector('.jte-header') as HTMLElement).style.gridTemplateColumns;
+  // В jsdom getBoundingClientRect даёт 800px: тянем влево на 500px → 300px.
+  fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+  fireEvent.pointerMove(window, { clientX: 0 });
+  fireEvent.pointerUp(window);
+  expect(rowTemplate()).toContain('300px');
+  expect(headerTemplate()).toContain('300px');
+  // Клавиатура: шаг 8px.
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(rowTemplate()).toContain('308px');
+  // Ниже 160px колонка не сжимается.
+  fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+  fireEvent.pointerMove(window, { clientX: -500 });
+  fireEvent.pointerUp(window);
+  expect(rowTemplate()).toContain('160px');
+  // Двойной клик возвращает ширину по умолчанию.
+  fireEvent.doubleClick(handle);
+  expect(rowTemplate()).toContain('minmax(200px, 320px)');
+});

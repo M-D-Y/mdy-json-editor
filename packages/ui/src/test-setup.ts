@@ -26,4 +26,12 @@ for (const prop of ['clientWidth', 'offsetWidth', 'scrollWidth'] as const) {
 // Без globals Testing Library не размонтирует деревья между тестами.
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  // Ширины колонок и режим плотности запоминаются в localStorage — тесты не должны влиять друг на друга.
+  try {
+    window.localStorage.clear();
+  } catch {
+    // Хранилище недоступно — тестам оно и не нужно.
+  }
+});

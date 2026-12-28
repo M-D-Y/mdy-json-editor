@@ -95,10 +95,39 @@ it('declares type badge backgrounds and zebra tokens in both presets', () => {
     '--jte-type-array-bg',
     '--jte-zebra',
     '--jte-guide',
+    '--jte-tree-guide',
   ];
   for (const token of REQUIRED) {
     expect(lightPreset).toContain(`${token}:`);
     expect(darkPreset).toContain(`${token}:`);
     expect(css).toContain(`${token}:`);
+  }
+});
+
+it('keeps tree guides readable in both themes (contrast >= 3:1)', () => {
+  const token = (source: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(source)?.[1] ?? '';
+  const luminance = (hex: string) => {
+    const h = hex.replace('#', '');
+    const channel = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const r = channel(parseInt(h.slice(0, 2), 16) / 255);
+    const g = channel(parseInt(h.slice(2, 4), 16) / 255);
+    const b = channel(parseInt(h.slice(4, 6), 16) / 255);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => {
+    const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  };
+  // Направляющие — отдельный токен от разделителей колонок: он должен читаться
+  // на всех фонах строк (фон, зебра, вложенные, hover; в светлой теме ещё и active).
+  for (const [name, source, backgrounds] of [
+    ['light', lightPreset, ['jte-bg', 'jte-zebra', 'jte-nested-bg', 'jte-hover', 'jte-active']],
+    ['dark', darkPreset, ['jte-bg', 'jte-zebra', 'jte-nested-bg', 'jte-hover']],
+  ] as const) {
+    const guide = token(source, 'jte-tree-guide');
+    expect(guide, `${name}: --jte-tree-guide`).toBeTruthy();
+    for (const bg of backgrounds) {
+      expect(ratio(guide, token(source, bg)), `${name}: --jte-tree-guide on --${bg}`).toBeGreaterThanOrEqual(3);
+    }
   }
 });

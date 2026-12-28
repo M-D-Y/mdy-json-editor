@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2026 Muratov Dmitry
  * SPDX-License-Identifier: Apache-2.0
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -74,6 +74,7 @@
   --jte-type-array-border: #c3d18a;
   --jte-zebra: #f8f9fa;
   --jte-guide: #d0d0d0;
+  --jte-tree-guide: #888888;
   --jte-root-bg: #f0f2f5;
   --jte-toggle-fg: #555555;
   --jte-row-line: #f0f0f0;
