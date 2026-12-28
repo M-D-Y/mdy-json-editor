@@ -55,7 +55,9 @@ it('disables the diagram for a plain data document', () => {
 it('shows the document name and type', () => {
   const { container } = render(<App />);
   expect(container.querySelector('.app-doc')?.textContent).toContain('Untitled');
-  expect(container.querySelector('.app-kind')?.textContent).toContain('JSON');
+  // Тип документа — в строке состояния внизу окна.
+  const status = screen.getByRole('status', { name: 'Status bar' });
+  expect(status.textContent).toContain('JSON');
 });
 
 it('opens the settings dialog from the toolbar', () => {

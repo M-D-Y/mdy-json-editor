@@ -72,7 +72,11 @@ describe('menu', () => {
     const template = buildMenuTemplate(options);
     const labels = template.map(item => item.label);
     expect(labels).toEqual(['File', 'Edit', 'View', 'Help']);
-    const file = template.find(item => item.label === 'File')!.submenu as { label?: string; accelerator?: string }[];
+    const file = template.find(item => item.label === 'File')!.submenu as {
+      label?: string;
+      accelerator?: string;
+      submenu?: { label?: string }[];
+    }[];
     expect(file.map(item => item.label).filter(Boolean)).toEqual(['Open…', 'Open sample', 'Save', 'Save As…', 'Settings…', 'Exit']);
     // Эталонные документы из test-data открываются из подменю.
     const samples = file.find(item => item.label === 'Open sample')!.submenu as { label?: string }[];
