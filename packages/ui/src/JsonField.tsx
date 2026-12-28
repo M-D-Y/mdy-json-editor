@@ -49,6 +49,10 @@ export interface JsonFieldProps {
   textViewRef?: RefObject<TextViewHandle | null>;
   /** Запрос показать позицию в тексте, когда встроенного текстового вида нет (например, режим Split). */
   onShowText?: (target: TextLocation) => void;
+  /** Изменился активный (выбранный) узел: id узла или null. */
+  onActiveChange?: (nodeId: string | null) => void;
+  /** Скрыть кнопки Undo/Redo во встроенной панели (если история уже есть в тулбаре приложения). */
+  hideUndoRedo?: boolean;
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -88,6 +92,8 @@ export function JsonField({
   onError,
   textViewRef,
   onShowText,
+  onActiveChange,
+  hideUndoRedo = false,
 }: JsonFieldProps): ReactNode {
   const controlled = external === undefined;
   const [created] = useState<EditorModel | null>(() =>
@@ -221,25 +227,29 @@ export function JsonField({
           {/* В режиме просмотра (§8) остаются только разворот и сворачивание. */}
           {!readOnly && (
             <>
-              <button
-                type="button"
-                className="jte-tool"
-                onClick={() => editor.undo()}
-                disabled={disabled || !editor.canUndo}
-                title="Undo (Ctrl+Z)"
-              >
-                Undo
-              </button>
-              <button
-                type="button"
-                className="jte-tool"
-                onClick={() => editor.redo()}
-                disabled={disabled || !editor.canRedo}
-                title="Redo (Ctrl+Y)"
-              >
-                Redo
-              </button>
-              <span className="jte-toolbar-sep" aria-hidden="true" />
+              {!hideUndoRedo && (
+                <>
+                  <button
+                    type="button"
+                    className="jte-tool"
+                    onClick={() => editor.undo()}
+                    disabled={disabled || !editor.canUndo}
+                    title="Undo (Ctrl+Z)"
+                  >
+                    Undo
+                  </button>
+                  <button
+                    type="button"
+                    className="jte-tool"
+                    onClick={() => editor.redo()}
+                    disabled={disabled || !editor.canRedo}
+                    title="Redo (Ctrl+Y)"
+                  >
+                    Redo
+                  </button>
+                  <span className="jte-toolbar-sep" aria-hidden="true" />
+                </>
+              )}
               <button
                 type="button"
                 className="jte-tool"
@@ -311,7 +321,10 @@ export function JsonField({
             setEditError(message);
             onError?.(message);
           }}
-          onActiveChange={setActiveId}
+          onActiveChange={id => {
+            setActiveId(id);
+            onActiveChange?.(id);
+          }}
         />
       )}
 

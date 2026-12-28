@@ -39,6 +39,59 @@ it('renders rows to the default depth and toggles a node on click', () => {
   expect(container.querySelectorAll('.jte-row').length).toBe(7);
 });
 
+it('shows a depth bar for nested rows and highlights ancestors of the active row', () => {
+  const { container, tree } = mount();
+  // У вложенных строк есть полоса глубины с цветом по уровню.
+  const depthBars = Array.from(container.querySelectorAll('.jte-depth-bar')).map(e => e.className);
+  expect(depthBars.some(c => c.includes('jte-depth-1'))).toBe(true);
+  expect(depthBars.some(c => c.includes('jte-depth-2'))).toBe(true);
+  // Переходим на c (глубже): предки root и b подсвечиваются как on-path.
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  fireEvent.keyDown(tree, { key: 'ArrowDown' });
+  expect(activeKey(container)).toBe('c');
+  const onPath = Array.from(container.querySelectorAll('.jte-row-on-path .jte-key-text')).map(e => e.textContent);
+  expect(onPath).toContain('b');
+  expect(onPath).toContain('(root)');
+});
+
+it('finds a value, counts matches and reveals collapsed ancestors', async () => {
+  const { container, tree } = mount('{"a": {"b": {"c": "needle"}}}');
+  fireEvent.keyDown(tree, { key: 'f', ctrlKey: true });
+  const search = screen.getByLabelText('Find in document');
+  fireEvent.change(search, { target: { value: 'needle' } });
+  await new Promise(resolve => setTimeout(resolve, 200));
+  expect(screen.getByText('1 found')).toBeTruthy();
+  fireEvent.keyDown(search, { key: 'Enter' });
+  // Предки развёрнуты, совпадение подсвечено.
+  expect(container.querySelector('.jte-row-match-current')).toBeTruthy();
+  expect(Array.from(container.querySelectorAll('.jte-key-text')).map(e => e.textContent)).toContain('c');
+});
+
+it('filters rows by type, depth and path prefix with a reset banner', () => {
+  const { container } = mount('{"name": "user", "age": 25, "tags": ["a", "b"], "address": {"city": "Berlin"}}');
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  const keyTexts = () => Array.from(container.querySelectorAll('.jte-row .jte-key-text')).map(e => e.textContent);
+  // Фильтр по типу: остаются строки и их предки.
+  fireEvent.click(screen.getByRole('checkbox', { name: /string/ }));
+  expect(keyTexts()).toContain('name');
+  expect(keyTexts()).toContain('city');
+  expect(keyTexts()).not.toContain('age');
+  expect(screen.getByRole('status').textContent).toContain('Showing');
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(keyTexts()).toContain('age');
+  // Фильтр по глубине.
+  fireEvent.change(screen.getByLabelText('Maximum depth'), { target: { value: '1' } });
+  expect(keyTexts()).not.toContain('city');
+  expect(keyTexts()).toContain('name');
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  // Фильтр по префиксу пути.
+  fireEvent.change(screen.getByLabelText('Path prefix'), { target: { value: 'address' } });
+  expect(keyTexts()).toContain('address');
+  expect(keyTexts()).toContain('city');
+  expect(keyTexts()).not.toContain('name');
+});
+
 it('moves the active cell with the keyboard', () => {
   const { container, tree } = mount();
   expect(activeKey(container)).toBe('(root)');

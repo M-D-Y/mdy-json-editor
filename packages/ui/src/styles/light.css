@@ -47,6 +47,16 @@
   --jte-syntax-literal: #8250df;
   --jte-syntax-comment: #656d76;
   --jte-syntax-punctuation: #57606a;
+  /* Полоса глубины и подсветка пути в светлой теме. */
+  --jte-depth-0: #0969da;
+  --jte-depth-1: #8250df;
+  --jte-depth-2: #1a7f37;
+  --jte-depth-3: #bf8700;
+  --jte-depth-4: #cf222e;
+  --jte-depth-5: #57606a;
+  --jte-on-path-bg: #eef4fb;
+  --jte-on-path-guide: #0969da;
+  --jte-search-mark-bg: #fff3a3;
   --jte-type-string-bg: #e3f4ef;
   --jte-type-number-bg: #f6efdc;
   --jte-type-integer-bg: #fbe4e6;

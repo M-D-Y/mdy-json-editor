@@ -5,7 +5,7 @@
 
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { createEditor, detectFormat, type DocFormat, type DocNode } from '@mdy-json-editor/core';
+import { createEditor, detectFormat, formatPath, type DocFormat, type DocNode } from '@mdy-json-editor/core';
 import { JsonField, SchemaDiagram, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
 import { createFileProvider, suggestedName } from './fileProvider';
 import { SettingsDialog, type YamlParserChoice } from './SettingsDialog';
@@ -59,6 +59,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [yamlParser, setYamlParser] = useState<YamlParserChoice>('yaml');
   const [theme, setTheme] = useState<AppTheme>('light');
+  // Выбранный в таблице узел — его путь показывается в строке состояния.
+  const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   // Реакция на смену темы ОС при выборе «System».
   const [systemDark, setSystemDark] = useState(prefersDark);
   const [dragging, setDragging] = useState(false);
@@ -381,7 +383,15 @@ export default function App() {
       <main className={`app-main app-main-${view}`}>
         {view !== 'text' && view !== 'diagram' && (
           <section className="panel grid-panel" aria-label="Table view">
-            <JsonField editor={editor} maxHeight="none" label="Document" className="app-field" onShowText={showText} />
+            <JsonField
+              editor={editor}
+              maxHeight="none"
+              label="Document"
+              className="app-field"
+              onShowText={showText}
+              onActiveChange={setActiveNodeId}
+              hideUndoRedo
+            />
           </section>
         )}
         {view === 'diagram' && (
@@ -415,6 +425,11 @@ export default function App() {
         <span className="app-status-path" title={filePath ?? undefined}>
           {filePath ?? 'Not saved yet'}
         </span>
+        {activeNodeId && (
+          <span className="app-status-node" title="Selected node path">
+            {formatPath(editor.getNode(activeNodeId)?.getPath() ?? [])}
+          </span>
+        )}
       </footer>
 
       {dragging && <div className="app-drop">Drop a JSON or YAML file to open it</div>}

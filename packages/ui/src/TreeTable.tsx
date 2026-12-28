@@ -6,7 +6,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { scalarToken, type DocNode, type EditorModel, type SchemaPropertyInfo } from '@mdy-json-editor/core';
+import { formatPath, scalarToken, type DocNode, type EditorModel, type SchemaPropertyInfo } from '@mdy-json-editor/core';
 import { applyEdit, uniqueKey } from './editing.js';
 import { ArrayTable, arrayFields, VALUE_COLUMN, type ArrayTableHandle } from './ArrayTable.js';
 import { CellEditor } from './CellEditor.js';
@@ -179,6 +179,140 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     return out;
   }, [rows, isTable]);
 
+  // ─── Поиск и фильтры ───────────────────────────────────────────────────────
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [searchIndex, setSearchIndex] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<ReadonlySet<string>>(() => new Set());
+  const [maxDepth, setMaxDepth] = useState<number | null>(null);
+  const [pathPrefix, setPathPrefix] = useState('');
+  const [expandLevel, setExpandLevel] = useState('');
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  // Поиск дебаунсится (150 мс), чтобы не пересчитывать на каждом символе.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query), 150);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  // Все узлы документа (включая свёрнутые): поиск должен находить и их.
+  const allNodes = useMemo(() => {
+    const out: DocNode[] = [];
+    const root = editor.getRows()[0];
+    const walk = (node: DocNode) => {
+      out.push(node);
+      node.children.forEach(walk);
+    };
+    if (root) walk(root);
+    return out;
+  }, [editor, rows]);
+
+  // Совпадения по ключу, значению и пути.
+  const matches = useMemo(() => {
+    const q = debouncedQuery.trim().toLowerCase();
+    if (!q) return [];
+    return allNodes.filter(node => {
+      const key = displayKey(node).toLowerCase();
+      const path = formatPath(node.getPath()).toLowerCase();
+      const value = node.kind === 'value' ? displayValue(node.value).toLowerCase() : '';
+      return key.includes(q) || value.includes(q) || path.includes(q);
+    });
+  }, [allNodes, debouncedQuery]);
+
+  const matchIds = useMemo(() => new Set(matches.map(m => m.id)), [matches]);
+  const currentMatch = matches[Math.min(searchIndex, Math.max(0, matches.length - 1))] ?? null;
+
+  /** Авторазворот предков и переход к совпадению. */
+  const goToMatch = useCallback(
+    (index: number) => {
+      if (matches.length === 0) return;
+      const next = ((index % matches.length) + matches.length) % matches.length;
+      const node = matches[next];
+      setSearchIndex(next);
+      let parent = node.parent;
+      while (parent) {
+        editor.expand(parent.id);
+        parent = parent.parent;
+      }
+      setActive({ rowId: node.id, column: 'key' });
+      setActiveField(null);
+      // Активная строка прокручивается в поле зрения эффектом по activeIndex.
+    },
+    [matches, editor],
+  );
+
+  const toggleType = (type: string) => {
+    setTypeFilter(prev => {
+      const next = new Set(prev);
+      if (next.has(type)) next.delete(type);
+      else next.add(type);
+      return next;
+    });
+  };
+
+  const hasFilters = typeFilter.size > 0 || maxDepth !== null || pathPrefix.trim() !== '';
+  const typeBucket = (node: DocNode): string => (node.valueType === 'integer' ? 'number' : node.valueType);
+  const passesFilters = (node: DocNode): boolean => {
+    if (typeFilter.size > 0 && !typeFilter.has(typeBucket(node))) return false;
+    if (maxDepth !== null && node.depth > maxDepth) return false;
+    const prefix = pathPrefix.trim().toLowerCase();
+    if (prefix) {
+      const path = formatPath(node.getPath()).toLowerCase().replace(/^\$\.?/, '');
+      if (!path.startsWith(prefix.replace(/^\$\.?/, ''))) return false;
+    }
+    return true;
+  };
+
+  // Отфильтрованные строки: предки сохраняются для контекста.
+  const displayRows = useMemo(() => {
+    if (!hasFilters) return viewRows;
+    const keep = new Set<string>();
+    for (const node of viewRows) {
+      if (!passesFilters(node)) continue;
+      keep.add(node.id);
+      let parent = node.parent;
+      while (parent) {
+        keep.add(parent.id);
+        parent = parent.parent;
+      }
+    }
+    return viewRows.filter(node => keep.has(node.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewRows, hasFilters, typeFilter, maxDepth, pathPrefix]);
+
+  const resetFilters = () => {
+    setTypeFilter(new Set());
+    setMaxDepth(null);
+    setPathPrefix('');
+  };
+
+  /** Развернуть всё до уровня N и свернуть остальное. */
+  const expandToLevel = (level: number) => {
+    if (!Number.isFinite(level)) return;
+    for (const node of allNodes) {
+      if (node.children.length === 0) continue;
+      if (node.depth < level) editor.expand(node.id);
+      else editor.collapse(node.id);
+    }
+  };
+
+  /** Подсветка найденной подстроки в тексте ячейки. */
+  const highlight = (text: string) => {
+    const q = debouncedQuery.trim();
+    if (!q) return text;
+    const lower = text.toLowerCase();
+    const i = lower.indexOf(q.toLowerCase());
+    if (i < 0) return text;
+    return (
+      <>
+        {text.slice(0, i)}
+        <mark className="jte-search-mark">{text.slice(i, i + q.length)}</mark>
+        {text.slice(i + q.length)}
+      </>
+    );
+  };
+
   // Высота блока строки измеряется: блок с таблицей массива выше одной строки.
   const observeBlock = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;
@@ -208,9 +342,9 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   activeRef.current = active;
 
   const virtualizer = useVirtualizer({
-    count: viewRows.length,
+    count: displayRows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: index => heights.get(viewRows[index]?.id) ?? ROW_HEIGHT,
+    estimateSize: index => heights.get(displayRows[index]?.id) ?? ROW_HEIGHT,
     overscan: 12,
   });
   useEffect(() => {
@@ -220,8 +354,22 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const gridTemplate = useMemo(() => `30px ${columns.map(c => COLUMN_WIDTH[c]).join(' ')}`, [columns]);
   const focusable = useMemo(() => FOCUSABLE.filter(c => columns.includes(c)), [columns]);
 
-  const indexOf = useCallback((rowId: string) => viewRows.findIndex(r => r.id === rowId), [viewRows]);
+  const indexOf = useCallback((rowId: string) => displayRows.findIndex(r => r.id === rowId), [displayRows]);
   const activeIndex = active ? indexOf(active.rowId) : -1;
+
+  // Предки выбранного узла: подсвечиваются, чтобы путь в дереве читался.
+  const activeAncestors = useMemo(() => {
+    const ids = new Set<string>();
+    if (!active) return ids;
+    const node = editor.getNode(active.rowId);
+    let parent = node?.parent ?? null;
+    while (parent) {
+      ids.add(parent.id);
+      parent = parent.parent;
+    }
+    return ids;
+    // version — чтобы пересчитать пути после правок документа.
+  }, [active, editor, editor.version]);
 
   // Активная строка исчезла из документа — выделение сбрасывается, открытый редактор закрывается.
   // Строка таблицы массива в общий список строк не входит и считается существующей.
@@ -375,17 +523,23 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   const onKeyDown = (event: React.KeyboardEvent) => {
     // Клавиатура открытого редактора обрабатывается им самим.
     if ((event.target as HTMLElement).closest('.jte-editor')) return;
+    // Ctrl+F (Cmd+F) — фокус в поле поиска.
+    if ((isMac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      searchRef.current?.focus();
+      return;
+    }
     // Строка таблицы массива не входит в общий список строк — берём её узел из модели.
     const tableItem = active ? (editor.getNode(active.rowId)?.parent?.id ?? '') : '';
     const inTable = Boolean(active && activeIndex < 0 && tableItem && isTable(editor.getNode(tableItem) as DocNode));
     if (!active || (activeIndex < 0 && !inTable)) {
-      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && viewRows.length > 0) {
+      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && displayRows.length > 0) {
         event.preventDefault();
-        move(viewRows[0].id, focusable[0]);
+        move(displayRows[0].id, focusable[0]);
       }
       return;
     }
-    const node = inTable ? (editor.getNode(active.rowId) as DocNode) : viewRows[activeIndex];
+    const node = inTable ? (editor.getNode(active.rowId) as DocNode) : displayRows[activeIndex];
     const colPos = focusable.indexOf(active.column);
     const mod = isMac ? event.metaKey : event.ctrlKey;
     const owner = node.parent && isTable(node.parent) ? node.parent : null;
@@ -405,7 +559,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         const sibling = owner.children[down ? index + 1 : index - 1];
         if (sibling && (!down || index + 1 < limit)) move(sibling.id, 'value');
         else if (down) {
-          const after = viewRows[viewRows.findIndex(r => r.id === owner.id) + 1];
+          const after = displayRows[displayRows.findIndex(r => r.id === owner.id) + 1];
           if (after) move(after.id, focusable[0]);
         } else move(owner.id, 'value');
         return;
@@ -465,13 +619,13 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     switch (event.key) {
       case 'ArrowDown': {
         event.preventDefault();
-        const next = viewRows[activeIndex + 1];
+        const next = displayRows[activeIndex + 1];
         if (next) move(next.id, active.column);
         return;
       }
       case 'ArrowUp': {
         event.preventDefault();
-        const prev = viewRows[activeIndex - 1];
+        const prev = displayRows[activeIndex - 1];
         if (prev) move(prev.id, active.column);
         return;
       }
@@ -490,7 +644,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           return;
         }
         // Развёрнутый массив-таблица: вниз — к его первой строке.
-        const firstChild = isTable(node) ? node.children[0] : viewRows[activeIndex + 1];
+        const firstChild = isTable(node) ? node.children[0] : displayRows[activeIndex + 1];
         if (firstChild && firstChild.parent === node) {
           // В таблице фокус сразу на первой колонке значения, а не на индексе «#».
           move(firstChild.id, isTable(node) ? 'value' : active.column);
@@ -500,11 +654,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       }
       case 'Home':
         event.preventDefault();
-        if (viewRows[0]) move(viewRows[0].id, active.column);
+        if (displayRows[0]) move(displayRows[0].id, active.column);
         return;
       case 'End':
         event.preventDefault();
-        if (viewRows.length > 0) move(viewRows[viewRows.length - 1].id, active.column);
+        if (displayRows.length > 0) move(displayRows[displayRows.length - 1].id, active.column);
         return;
       case 'Tab': {
         event.preventDefault();
@@ -512,10 +666,10 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         const nextPos = colPos + delta;
         if (nextPos >= 0 && nextPos < focusable.length) move(node.id, focusable[nextPos]);
         else if (event.shiftKey) {
-          const prev = viewRows[activeIndex - 1];
+          const prev = displayRows[activeIndex - 1];
           if (prev) move(prev.id, focusable[focusable.length - 1]);
         } else {
-          const next = viewRows[activeIndex + 1];
+          const next = displayRows[activeIndex + 1];
           if (next) move(next.id, focusable[0]);
         }
         return;
@@ -566,6 +720,10 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       const hasChildren = node.children.length > 0;
       return (
         <div className={classes} data-column="key" onDoubleClick={edit}>
+          {/* Цветовая полоса глубины: помогает различать уровни вложенности. */}
+          {node.depth > 0 && (
+            <span className={`jte-depth-bar jte-depth-${node.depth % 6}`} aria-hidden="true" />
+          )}
           {node.depth > 0 ? (
             <>
               {/* Вертикали предков: у последнего ребёнка последняя обрывается уголком. */}
@@ -609,7 +767,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           {inline ?? (
             <>
               <span className="jte-key-text" title={node.meta.commentBefore || node.meta.comment}>
-                {displayKey(node)}
+                {highlight(displayKey(node))}
               </span>
               {node.meta.alias && <span className="jte-badge" title={'Alias of ' + node.meta.alias}>alias</span>}
               {node.meta.anchor && (
@@ -714,15 +872,16 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                 editor.expand(node.id);
               }}
             >
-              {text}
+              {highlight(text)}
             </button>
           ) : (
             <span
               className={`jte-value jte-value-${node.valueType}${
                 node.kind !== 'value' ? ' jte-value-preview' : ''
               }${node.kind === 'value' && node.value === null ? ' jte-value-null' : ''}`}
+              title={node.kind === 'value' ? text : undefined}
             >
-              {text}
+              {highlight(text)}
             </span>
           )
         )}
@@ -739,7 +898,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     >
       <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
         {virtualizer.getVirtualItems().map(virtualRow => {
-          const node = viewRows[virtualRow.index];
+          const node = displayRows[virtualRow.index];
           const isActive = active?.rowId === node.id;
           const asTable = isTable(node);
           // Активная строка — элемент этого массива-таблицы.
@@ -763,7 +922,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                 aria-level={node.depth + 1}
                 aria-selected={isActive}
                 aria-expanded={node.children.length > 0 ? node.expanded : undefined}
-                className={`jte-row${isActive ? ' jte-row-active' : ''}${node.readonly ? ' jte-row-readonly' : ''}${
+                className={`jte-row${isActive ? ' jte-row-active' : ''}${
+                  activeAncestors.has(node.id) ? ' jte-row-on-path' : ''
+                }${matchIds.has(node.id) ? ' jte-row-match' : ''}${
+                  currentMatch?.id === node.id ? ' jte-row-match-current' : ''
+                }${node.readonly ? ' jte-row-readonly' : ''}${
                   node.parent === null ? ' jte-row-root' : ''
                 }${node.kind !== 'value' ? ' jte-row-container' : ''}${
                   node.parent !== null && node.parent.parent === null ? ' jte-row-top' : ''
@@ -820,6 +983,96 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
 
   return (
     <div className={`jte-table${className ? ` ${className}` : ''}`}>
+      {/* Поиск по ключу, значению и пути; Ctrl+F ставит фокус сюда. */}
+      <div className="jte-find-bar" role="search">
+        <input
+          ref={searchRef}
+          type="search"
+          className="jte-find-input"
+          placeholder="Find key, value or path (Ctrl+F)"
+          aria-label="Find in document"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              goToMatch(event.shiftKey ? searchIndex - 1 : searchIndex + 1);
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              setQuery('');
+            }
+          }}
+        />
+        {debouncedQuery.trim() !== '' && <span className="jte-find-count">{matches.length} found</span>}
+        <button
+          type="button"
+          className="jte-tool"
+          aria-label="Previous match"
+          disabled={matches.length === 0}
+          onClick={() => goToMatch(searchIndex - 1)}
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          className="jte-tool"
+          aria-label="Next match"
+          disabled={matches.length === 0}
+          onClick={() => goToMatch(searchIndex + 1)}
+        >
+          ↓
+        </button>
+        <button type="button" className="jte-tool" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>
+          Filters
+        </button>
+      </div>
+      {filtersOpen && (
+        <div className="jte-filter-bar">
+          <span className="jte-filter-group">
+            {['object', 'array', 'string', 'number', 'boolean', 'null'].map(type => (
+              <label key={type} className="jte-filter-option">
+                <input type="checkbox" checked={typeFilter.has(type)} onChange={() => toggleType(type)} /> {type}
+              </label>
+            ))}
+          </span>
+          <label className="jte-filter-option">
+            Depth ≤
+            <input
+              type="number"
+              min={0}
+              value={maxDepth ?? ''}
+              aria-label="Maximum depth"
+              onChange={event => setMaxDepth(event.target.value === '' ? null : Number(event.target.value))}
+            />
+          </label>
+          <label className="jte-filter-option">
+            Path prefix
+            <input type="text" value={pathPrefix} aria-label="Path prefix" onChange={event => setPathPrefix(event.target.value)} />
+          </label>
+          <label className="jte-filter-option">
+            Expand to level
+            <input
+              type="number"
+              min={0}
+              value={expandLevel}
+              aria-label="Expand to level"
+              onChange={event => {
+                setExpandLevel(event.target.value);
+                if (event.target.value !== '') expandToLevel(Number(event.target.value));
+              }}
+            />
+          </label>
+        </div>
+      )}
+      {hasFilters && (
+        <div className="jte-filter-banner" role="status">
+          Showing {displayRows.length} of {viewRows.length} nodes
+          <button type="button" className="jte-tool" onClick={resetFilters}>
+            Reset
+          </button>
+        </div>
+      )}
       <div
         className="jte-tree"
         role="treegrid"
@@ -829,7 +1082,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         onFocus={event => {
           // Фокус пришёл извне: выделяем первую строку, чтобы клавиатура работала сразу.
           if (!active && rows.length > 0 && !event.currentTarget.contains(event.relatedTarget as Node)) {
-            move(viewRows[0].id, focusable[0]);
+            move(displayRows[0].id, focusable[0]);
           }
         }}
       >
@@ -841,7 +1094,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
             </div>
           ))}
         </div>
-        {viewRows.length === 0 ? (
+        {displayRows.length === 0 ? (
           <div className="jte-empty" style={{ maxHeight }}>
             {emptyText}
           </div>

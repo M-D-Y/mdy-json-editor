@@ -13,10 +13,16 @@ export function displayKey(node: DocNode): string {
   return '(root)';
 }
 
-/** Краткое содержимое контейнера: Object · 3 или Array · 10. */
+/** Краткое содержимое контейнера: `{name, age, …}` или `["a", "b", …]`. */
 export function previewOf(node: DocNode): string {
   const count = node.children.length;
-  return node.kind === 'array' ? `Array · ${count}` : `Object · ${count}`;
+  if (count === 0) return node.kind === 'array' ? '[]' : '{}';
+  const parts = node.children.slice(0, 3).map(child => {
+    if (node.kind === 'array') return child.kind === 'value' ? displayValue(child.value) : child.kind === 'array' ? '[…]' : '{…}';
+    return child.key ?? String(child.index ?? '');
+  });
+  const more = count > parts.length ? ', …' : '';
+  return node.kind === 'array' ? `[${parts.join(', ')}${more}]` : `{${parts.join(', ')}${more}}`;
 }
 
 /** Превью свёрнутого контейнера со стрелкой: ▸ Object · 3 — видно, что узел раскрывается. */
@@ -37,8 +43,10 @@ export function editableValueText(value: ScalarValue): string {
   return value === null ? '' : String(value);
 }
 
-/** Тип значения как его показывает колонка Type. */
+/** Тип значения как его показывает колонка Type: у контейнеров — со счётчиком детей. */
 export function displayType(node: DocNode): string {
+  if (node.kind === 'object') return `object {${node.children.length}}`;
+  if (node.kind === 'array') return `array [${node.children.length}]`;
   return node.valueType;
 }
 

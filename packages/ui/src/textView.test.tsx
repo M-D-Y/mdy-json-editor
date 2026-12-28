@@ -104,3 +104,32 @@ it('defines syntax colors for light, dark and preset themes', async () => {
   // Светлая и тёмная темы дают разные цвета.
   expect(light).not.toBe(dark);
 });
+
+it('keeps dark theme lines readable (contrast >= 3:1)', async () => {
+  // Линии и направляющие в тёмной теме должны быть различимы на фоне.
+  const fs = await import('node:fs');
+  const read = (path: string) => fs.readFileSync(path, 'utf8');
+  const luminance = (hex: string) => {
+    const h = hex.replace('#', '');
+    const channel = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const r = channel(parseInt(h.slice(0, 2), 16) / 255);
+    const g = channel(parseInt(h.slice(2, 4), 16) / 255);
+    const b = channel(parseInt(h.slice(4, 6), 16) / 255);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => {
+    const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  };
+  const dark = read('src/styles/dark.css');
+  const token = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(dark)?.[1] ?? '';
+  const bg = token('jte-bg');
+  expect(bg).toBeTruthy();
+  // Направляющие, линии строк и контейнеров — не ниже 3:1.
+  for (const name of ['jte-guide', 'jte-row-line-strong']) {
+    expect(ratio(token(name), bg)).toBeGreaterThanOrEqual(3);
+  }
+  // Зебра и линии строк заметно отличаются от фона.
+  expect(ratio(token('jte-zebra'), bg)).toBeGreaterThan(1.05);
+  expect(ratio(token('jte-row-line'), bg)).toBeGreaterThan(1.2);
+});

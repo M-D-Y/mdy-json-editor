@@ -104,3 +104,14 @@ it('applies the theme from settings to the whole window', async () => {
   await waitFor(() => expect(container.querySelector('.app')?.getAttribute('data-jte-theme')).toBe('dark'));
   delete (window as unknown as { electronAPI?: unknown }).electronAPI;
 });
+
+it('shows the selected node path in the status bar', () => {
+  const { container } = render(<App />);
+  const status = screen.getByRole('status', { name: 'Status bar' });
+  const row = Array.from(container.querySelectorAll('[role="row"]')).find(
+    r => r.querySelector('.jte-key-text')?.textContent === 'age',
+  );
+  expect(row).toBeTruthy();
+  fireEvent.mouseDown(row!.querySelector('[data-column="key"]')!);
+  expect(status.querySelector('.app-status-node')?.textContent).toContain('age');
+});
