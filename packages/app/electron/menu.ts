@@ -22,7 +22,13 @@ export type MenuCommand =
   | 'view:grid'
   | 'view:text'
   | 'view:split'
+  | 'view:themeLight'
+  | 'view:themeDark'
+  | 'view:themeSystem'
   | 'help:about';
+
+/** Тема приложения — для отметки текущего пункта в меню. */
+export type MenuTheme = 'light' | 'dark' | 'system';
 
 export interface MenuTemplateOptions {
   /** Отправить команду в окно. */
@@ -35,13 +41,21 @@ export interface MenuTemplateOptions {
   reload: () => void;
   /** Открыть инструменты разработчика. */
   devTools: () => void;
+  /** Текущая тема: её пункт в меню отмечен. */
+  theme?: MenuTheme;
   isMac: boolean;
 }
 
 /** Шаблон меню File / Edit / View / Help с акселераторами. */
 export function buildMenuTemplate(options: MenuTemplateOptions): MenuItemConstructorOptions[] {
-  const { send, about, quit, reload, devTools, isMac } = options;
+  const { send, about, quit, reload, devTools, theme = 'light', isMac } = options;
   const command = (id: MenuCommand) => () => send(id);
+  const themeItem = (value: MenuTheme, label: string, id: MenuCommand) => ({
+    label,
+    type: 'radio' as const,
+    checked: theme === value,
+    click: command(id),
+  });
   return [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
@@ -80,6 +94,15 @@ export function buildMenuTemplate(options: MenuTemplateOptions): MenuItemConstru
         { label: 'Grid', accelerator: 'CmdOrCtrl+1', click: command('view:grid') },
         { label: 'Text', accelerator: 'CmdOrCtrl+2', click: command('view:text') },
         { label: 'Split', accelerator: 'CmdOrCtrl+3', click: command('view:split') },
+        { type: 'separator' },
+        {
+          label: 'Theme',
+          submenu: [
+            themeItem('light', 'Light', 'view:themeLight'),
+            themeItem('dark', 'Dark', 'view:themeDark'),
+            themeItem('system', 'System', 'view:themeSystem'),
+          ],
+        },
         { type: 'separator' },
         { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: reload },
         { label: 'Developer Tools', accelerator: isMac ? 'Alt+Cmd+I' : 'Ctrl+Shift+I', click: devTools },

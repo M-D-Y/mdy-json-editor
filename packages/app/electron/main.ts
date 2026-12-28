@@ -8,12 +8,14 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { extensionFor, FILE_FILTERS, formatFromPath, readDocument, writeDocument, type DocFormat } from './files';
-import { buildMenuTemplate, type MenuCommand } from './menu';
-import { readSettings, writeSettings, type AppSettings } from './settings';
+import { buildMenuTemplate, type MenuCommand, type MenuTheme } from './menu';
+import { readSettings, writeSettings, type AppSettings, type AppTheme } from './settings';
 
 let mainWindow: BrowserWindow | null = null;
 /** Есть ли в окне несохранённые изменения (renderer сообщает при изменении). */
 let dirty = false;
+/** Текущая тема приложения: её пункт отмечен в меню View → Theme. */
+let currentTheme: MenuTheme = 'light';
 /** Окно уже спрашивает о закрытии — повторный запрос не нужен. */
 let closing = false;
 
@@ -36,9 +38,17 @@ function buildMenu(): void {
     quit: () => app.quit(),
     reload: () => mainWindow?.webContents.reload(),
     devTools: () => mainWindow?.webContents.toggleDevTools(),
+    theme: currentTheme,
     isMac: process.platform === 'darwin',
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+/** Смена темы: запоминаем, перестраиваем меню и сообщаем окну. */
+function setTheme(theme: AppTheme): void {
+  currentTheme = theme;
+  buildMenu();
+  send(`view:theme${theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'}` as MenuCommand);
 }
 
 function createWindow(): void {
@@ -186,7 +196,15 @@ function registerIpc(): void {
     if (result.canceled || !result.filePath) return null;
     return writeDocument(result.filePath, svg);
   });
-  ipcMain.handle('settings:write', (_event, settings: Partial<AppSettings>) => writeSettings(app.getPath('userData'), settings));
+  ipcMain.handle('settings:write', (_event, settings: Partial<AppSettings>) => {
+    const saved = writeSettings(app.getPath('userData'), settings);
+    // Тема могла смениться из диалога настроек — обновляем отметку в меню.
+    if (saved.theme !== currentTheme) {
+      currentTheme = saved.theme;
+      buildMenu();
+    }
+    return saved;
+  });
 
   ipcMain.on('app:dirty', (_event, value: boolean) => {
     dirty = Boolean(value);
@@ -205,6 +223,8 @@ function registerIpc(): void {
 
 app.on('ready', () => {
   registerIpc();
+  // Тема из настроек: её пункт отмечен в меню с первого кадра.
+  currentTheme = readSettings(app.getPath('userData')).theme;
   buildMenu();
   createWindow();
 });

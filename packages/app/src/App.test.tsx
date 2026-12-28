@@ -8,7 +8,7 @@
 
 import { afterEach, expect, it } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createEditor } from '@mdy-json-editor/core';
@@ -81,4 +81,26 @@ it('shows the diagram for the reference schema', () => {
   expect(container.querySelectorAll('.jte-schema-group-frame').length).toBeGreaterThan(0);
   // Ссылки на definitions показаны как ref-узлы.
   expect(container.querySelectorAll('.jte-schema-node-ref').length).toBeGreaterThan(0);
+});
+
+it('applies the theme from settings to the whole window', async () => {
+  // Настройки с тёмной темой: корень окна получает data-jte-theme="dark".
+  const api = {
+    openFile: async () => null,
+    readFile: async () => ({ path: '', name: '', text: '', format: null }),
+    readSample: async () => null,
+    saveFile: async () => ({ path: '', name: '' }),
+    saveFileAs: async () => null,
+    saveDiagramSvg: async () => null,
+    reportSaveResult: () => undefined,
+    setDirty: () => undefined,
+    readSettings: async () => ({ yamlParser: 'yaml' as const, theme: 'dark' as const }),
+    writeSettings: async () => ({ yamlParser: 'yaml' as const, theme: 'dark' as const }),
+    onMenuCommand: () => () => undefined,
+    pathForFile: () => '',
+  };
+  (window as unknown as { electronAPI?: unknown }).electronAPI = api;
+  const { container } = render(<App />);
+  await waitFor(() => expect(container.querySelector('.app')?.getAttribute('data-jte-theme')).toBe('dark'));
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI;
 });

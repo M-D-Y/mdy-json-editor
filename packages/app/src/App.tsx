@@ -10,6 +10,13 @@ import { JsonField, SchemaDiagram, type TextLocation, type TextViewHandle } from
 import { createFileProvider, suggestedName } from './fileProvider';
 import { SettingsDialog, type YamlParserChoice } from './SettingsDialog';
 
+/** Тема приложения: светлая, тёмная или как в системе. */
+export type AppTheme = 'light' | 'dark' | 'system';
+
+/** Системная тема предпочитает тёмную. */
+const prefersDark = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+
 // Отдельный entry ./text: CodeMirror грузится лениво и не попадает в основной бандл.
 const CodeEditor = lazy(() => import('@mdy-json-editor/ui/text').then(m => ({ default: m.CodeEditor })));
 
@@ -51,6 +58,9 @@ export default function App() {
   const [message, setMessage] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [yamlParser, setYamlParser] = useState<YamlParserChoice>('yaml');
+  const [theme, setTheme] = useState<AppTheme>('light');
+  // Реакция на смену темы ОС при выборе «System».
+  const [systemDark, setSystemDark] = useState(prefersDark);
   const [dragging, setDragging] = useState(false);
   const [version, setVersion] = useState(0);
   const textRef = useRef<TextViewHandle | null>(null);
@@ -68,8 +78,20 @@ export default function App() {
   // Настройки при старте.
   useEffect(() => {
     if (!provider.available) return;
-    void window.electronAPI?.readSettings().then(settings => setYamlParser(settings.yamlParser));
+    void window.electronAPI?.readSettings().then(settings => {
+      setYamlParser(settings.yamlParser);
+      setTheme(settings.theme ?? 'light');
+    });
   }, [provider]);
+
+  // Системная тема: следим за сменой схемы ОС без перезапуска.
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!media) return;
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
 
   const showText = useCallback((target: TextLocation) => {
     setView(v => (v === 'grid' ? 'split' : v));
@@ -158,6 +180,12 @@ export default function App() {
     }
   }, [provider, fileName, editor]);
 
+  /** Смена темы из меню: применяем и сохраняем. */
+  const applyTheme = useCallback(async (next: AppTheme) => {
+    setTheme(next);
+    await window.electronAPI?.writeSettings({ theme: next });
+  }, []);
+
   // Команды меню из main-процесса.
   useEffect(() => {
     if (!provider.available) return;
@@ -202,11 +230,20 @@ export default function App() {
         case 'view:split':
           setView('split');
           break;
+        case 'view:themeLight':
+          void applyTheme('light');
+          break;
+        case 'view:themeDark':
+          void applyTheme('dark');
+          break;
+        case 'view:themeSystem':
+          void applyTheme('system');
+          break;
         default:
           break;
       }
     });
-  }, [provider, open, openSample, save, saveAs, editor]);
+  }, [provider, open, openSample, save, saveAs, editor, applyTheme]);
 
   // Перетаскивание файла на окно.
   const onDrop = useCallback(
@@ -228,10 +265,11 @@ export default function App() {
     [provider, loadDocument],
   );
 
-  const saveSettings = async (value: YamlParserChoice) => {
+  const saveSettings = async (value: YamlParserChoice, nextTheme: AppTheme) => {
     setYamlParser(value);
+    setTheme(nextTheme);
     setSettingsOpen(false);
-    await window.electronAPI?.writeSettings({ yamlParser: value });
+    await window.electronAPI?.writeSettings({ yamlParser: value, theme: nextTheme });
   };
 
   /** Сохранение диаграммы схемы в SVG через диалог сохранения. */
@@ -247,6 +285,8 @@ export default function App() {
   return (
     <div
       className={`app${dragging ? ' app-dragging' : ''}`}
+      // Тема применяется ко всему окну: шапка, панели, строка состояния и поле.
+      data-jte-theme={theme === 'system' ? (systemDark ? 'dark' : 'light') : theme}
       onDragOver={event => {
         if (!provider.available) return;
         event.preventDefault();
@@ -379,7 +419,13 @@ export default function App() {
 
       {dragging && <div className="app-drop">Drop a JSON or YAML file to open it</div>}
 
-      <SettingsDialog open={settingsOpen} value={yamlParser} onSave={value => void saveSettings(value)} onClose={() => setSettingsOpen(false)} />
+      <SettingsDialog
+        open={settingsOpen}
+        value={yamlParser}
+        theme={theme}
+        onSave={(value, nextTheme) => void saveSettings(value, nextTheme)}
+        onClose={() => setSettingsOpen(false)}
+      />
     </div>
   );
 }

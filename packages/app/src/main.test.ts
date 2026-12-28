@@ -49,12 +49,12 @@ describe('settings', () => {
   it('writes and reads settings', () => {
     const dir = mkdtempSync(join(tmpdir(), 'jte-settings-'));
     const saved = writeSettings(dir, { yamlParser: 'yaml' });
-    expect(saved).toEqual({ yamlParser: 'yaml' });
+    expect(saved).toEqual({ yamlParser: 'yaml', theme: 'light' });
     expect(existsSync(settingsPath(dir))).toBe(true);
-    expect(readSettings(dir)).toEqual({ yamlParser: 'yaml' });
+    expect(readSettings(dir)).toEqual({ yamlParser: 'yaml', theme: 'light' });
     // Значение 'ast' сохраняется, но при чтении остаётся как есть (парсер появится позже).
     writeSettings(dir, { yamlParser: 'ast' });
-    expect(readSettings(dir)).toEqual({ yamlParser: 'ast' });
+    expect(readSettings(dir)).toEqual({ yamlParser: 'ast', theme: 'light' });
   });
 });
 
@@ -83,7 +83,11 @@ describe('menu', () => {
     expect(samples.map(item => item.label)).toEqual(['test-JSON.json (test-data)', 'test-SCHEMA.json (test-data)']);
     expect(file.find(item => item.label === 'Save')!.accelerator).toBe('CmdOrCtrl+S');
     const view = template.find(item => item.label === 'View')!.submenu as { label?: string }[];
-    expect(view.map(item => item.label).filter(Boolean)).toEqual(['Grid', 'Text', 'Split', 'Reload', 'Developer Tools']);
+    expect(view.map(item => item.label).filter(Boolean)).toEqual(['Grid', 'Text', 'Split', 'Theme', 'Reload', 'Developer Tools']);
+    // Тема выбирается подменю с отметкой текущего варианта.
+    const themeMenu = view.find(item => item.label === 'Theme')!.submenu as { label?: string; checked?: boolean }[];
+    expect(themeMenu.map(item => item.label)).toEqual(['Light', 'Dark', 'System']);
+    expect(themeMenu.filter(item => item.checked).map(item => item.label)).toEqual(['Light']);
   });
 
   it('sends menu commands through the callback', () => {
