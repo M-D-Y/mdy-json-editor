@@ -503,19 +503,24 @@
 }
 
 .jte-indent-guides {
+  position: relative;
   flex: none;
   align-self: stretch;
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--jte-tree-guide) 0,
-    var(--jte-tree-guide) 1px,
-    transparent 1px,
-    transparent 16px
-  );
-  /* Линия — центр 16px-колонки стрелки: 8px внутри уровня. */
-  background-position: 8px 0;
   /* Линии идут до конца блока строки, а не обрываются по высоте текста. */
   min-height: 100%;
+}
+
+/*
+ * Одна направляющая уровня. Рисуется отдельным элементом: линия продолжается,
+ * только пока у ребёнка предка на этом уровне есть более поздние соседи.
+ * Поэтому под последним ребёнком (уголок └) его потомки линию не получают.
+ */
+.jte-indent-guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--jte-tree-guide);
 }
 
 /*

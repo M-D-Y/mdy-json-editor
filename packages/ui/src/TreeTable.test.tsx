@@ -368,3 +368,33 @@ it('keeps density and column widths in Electron settings instead of localStorage
   fireEvent.click(screen.getByRole('button', { name: 'Compact' }));
   await waitFor(() => expect(writeSettings).toHaveBeenCalledWith({ density: 'comfortable' }));
 });
+
+it('draws an ancestor guide only while there are later siblings at that level', () => {
+  const rowOf = (container: HTMLElement, key: string) =>
+    Array.from(container.querySelectorAll('.jte-row')).find(
+      r => r.querySelector('.jte-key-text')?.textContent === key,
+    ) as HTMLElement;
+  const guideLines = (container: HTMLElement, key: string) =>
+    Array.from(rowOf(container, key).querySelectorAll('.jte-indent-guide-line')).map(
+      el => (el as HTMLElement).style.left,
+    );
+
+  // address — последний ребёнок корня и раскрыт: под ним (city, zip) линия уровня root не продолжается.
+  const single = mount('{"address": {"city": "Berlin", "zip": "10115"}}');
+  expect(single.container.querySelectorAll('.jte-indent-guide-line').length).toBe(0);
+  expect(rowOf(single.container, 'address').querySelector('.jte-indent-branch-last')).toBeTruthy();
+  expect(guideLines(single.container, 'city')).toEqual([]);
+  expect(guideLines(single.container, 'zip')).toEqual([]);
+
+  // Если после address есть ещё поле, линия уровня root продолжается на потомках address.
+  const withSibling = mount('{"address": {"city": "Berlin", "zip": "10115"}, "name": "x"}');
+  expect(guideLines(withSibling.container, 'city')).toEqual(['8px']);
+  expect(guideLines(withSibling.container, 'zip')).toEqual(['8px']);
+
+  // Три уровня: a не последний (есть x) — его линия идёт на c/d; b — последний ребёнок a, линия уровня a не идёт.
+  const editor = createEditor({ text: '{"a": {"b": {"c": 1, "d": 2}}, "x": 3}' });
+  const { container } = render(<TreeTable editor={editor} />);
+  act(() => editor.expandAll());
+  expect(guideLines(container, 'c')).toEqual(['8px']);
+  expect(guideLines(container, 'd')).toEqual(['8px']);
+});

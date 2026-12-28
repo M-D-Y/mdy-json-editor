@@ -205,6 +205,25 @@ function keyTitle(node: DocNode): string {
   return comment ? `${key}\n${comment}` : key;
 }
 
+/**
+ * Видимость направляющих верхних уровней для строки: линия уровня L (0 … depth-2)
+ * продолжается, только пока у ребёнка предка на этом уровне есть более поздние соседи.
+ * Под последним ребёнком (уголок └) линия уровня обрывается и его потомкам не рисуется.
+ */
+function ancestorGuideLevels(node: DocNode): boolean[] {
+  const levels: boolean[] = [];
+  if (node.depth < 2) return levels;
+  const chain: DocNode[] = [];
+  for (let current: DocNode | null = node; current; current = current.parent) chain.unshift(current);
+  // chain[0] — корень (depth 0); chain[level + 1] — ребёнок предка уровня level.
+  for (let level = 0; level <= node.depth - 2; level++) {
+    const child = chain[level + 1];
+    const parent = child?.parent;
+    levels.push(Boolean(parent && parent.children[parent.children.length - 1] !== child));
+  }
+  return levels;
+}
+
 export const isSchemaColumn = (column: ColumnId): column is SchemaColumnId =>
   column === 'required' || column === 'format' || column === 'enum' || column === 'default';
 
@@ -1116,7 +1135,17 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
               // guides и branch — один flex-блок без gap: все линии на сетке шагом 16px.
               <span className="jte-indent-wrap" style={{ width: node.depth * 16 }} aria-hidden="true">
                 {node.depth > 1 && (
-                  <span className="jte-indent-guides" style={{ width: (node.depth - 1) * 16 }} aria-hidden="true" />
+                  <span className="jte-indent-guides" style={{ width: (node.depth - 1) * 16 }} aria-hidden="true">
+                    {ancestorGuideLevels(node).map((visible, level) =>
+                      visible ? (
+                        <span
+                          key={level}
+                          className="jte-indent-guide-line"
+                          style={{ left: 8 + level * 16 }}
+                        />
+                      ) : null,
+                    )}
+                  </span>
                 )}
                 <span
                   className={`jte-indent-branch${isLastChild ? ' jte-indent-branch-last' : ''}`}
