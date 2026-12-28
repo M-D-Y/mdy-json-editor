@@ -224,6 +224,10 @@ const layout = layoutSchemaGraph(graph, { collapsed: new Set() });
 
 Ограничения MVP: экспорт только в SVG (PNG — позже), редактирования прямо на диаграмме нет.
 
+### Эталонный документ
+
+`test-data/test-JSON.json` — реальный справочник магазина (массив из 10 объектов, около 1000 строк после разворота). На нём выполняется отдельный прогон `npm run test:reference`: разбор без ошибок, состав корня, полный разворот, правка с отменой и время разбора. Прогон запускается последним в `npm test`; при замене эталона обновите ожидания в `packages/core/src/__tests__/reference.test.ts`.
+
 ## Скрипты
 
 | Команда | Описание |
@@ -231,6 +235,7 @@ const layout = layoutSchemaGraph(graph, { collapsed: new Set() });
 | `npm run build:core` / `build:ui` / `build:mui` / `build:web` / `build:app` | Сборка пакетов по отдельности |
 | `npm run build` | Проверка лицензий и полная сборка (core → ui → mui → web → app) |
 | `npm run test:core` / `test:ui` / `test:mui` / `test:app` / `test` | Тесты ядра, интерфейса, MUI-адаптера, приложения, все |
+| `npm run test:reference` | Эталонный прогон на `test-data/test-JSON.json` (входит в `test` последним) |
 | `npm run dev:core` / `dev:ui` | Пересборка пакетов при изменениях |
 | `npm run dev:web` | Пример встраивания в браузере (`http://127.0.0.1:5200`) |
 | `npm run licenses:collect` | Пересобрать `THIRD_PARTY_LICENSES` из `node_modules` |

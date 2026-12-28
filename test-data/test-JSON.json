@@ -1,0 +1,1342 @@
+[
+  {
+    "description": "Магазин: Базовые навыки",
+    "id": 1,
+    "maxLevel": 9,
+    "name": "SHOP_BASIC",
+    "basicSkillPerLevel": [
+      {
+        "level": 1,
+        "value": "Касса"
+      },
+      {
+        "level": 2,
+        "value": "Скидочные карты"
+      },
+      {
+        "level": 3,
+        "value": "Возврат товара"
+      },
+      {
+        "level": 4,
+        "value": "Резерв заказа"
+      },
+      {
+        "level": 5,
+        "value": "Доставка"
+      },
+      {
+        "level": 6,
+        "value": "Клубная карта"
+      },
+      {
+        "level": 7,
+        "value": "Оптовые закупки"
+      },
+      {
+        "level": 8,
+        "value": "-"
+      },
+      {
+        "level": 9,
+        "value": "Открытие филиала"
+      }
+    ],
+    "storeStructure": {
+      "level1": {
+        "name": "Торговый зал",
+        "level2": {
+          "name": "Отдел продуктов",
+          "level3": {
+            "name": "Секция молочных товаров",
+            "level4": {
+              "name": "Полка с сырами",
+              "level5": {
+                "name": "Холодильная витрина",
+                "level6": {
+                  "name": "Камера хранения",
+                  "level7": {
+                    "name": "Складской стеллаж",
+                    "level8": {
+                      "name": "Ящик для транспортировки",
+                      "level9": {
+                        "name": "Упаковка",
+                        "level10": {
+                          "name": "Этикетка",
+                          "level11": {
+                            "name": "Штрих-код",
+                            "value": "4601234567890"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Мастерство кассира",
+    "id": 2,
+    "maxLevel": 10,
+    "name": "SHOP_CASHIER",
+    "type": "Weapon",
+    "bonusToSelf": [
+      {
+        "level": 1,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 4
+        }
+      },
+      {
+        "level": 2,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 8
+        }
+      },
+      {
+        "level": 3,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 12
+        }
+      },
+      {
+        "level": 4,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 16
+        }
+      },
+      {
+        "level": 5,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 20
+        }
+      },
+      {
+        "level": 6,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 24
+        }
+      },
+      {
+        "level": 7,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 28
+        }
+      },
+      {
+        "level": 8,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 32
+        }
+      },
+      {
+        "level": 9,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 36
+        }
+      },
+      {
+        "level": 10,
+        "value": {
+          "bonus": "СкоростьОбработкиТовара",
+          "value": "Сканер",
+          "value2": 40
+        }
+      }
+    ],
+    "cashierContainer": {
+      "level1": {
+        "name": "Рабочее место кассира",
+        "level2": {
+          "name": "Кассовый аппарат",
+          "level3": {
+            "name": "Денежный ящик",
+            "level4": {
+              "name": "Отсек для купюр",
+              "level5": {
+                "name": "Ячейка для номинала",
+                "level6": {
+                  "name": "Пачка банкнот",
+                  "level7": {
+                    "name": "Купюра",
+                    "level8": {
+                      "name": "Защитная полоса",
+                      "level9": {
+                        "name": "Водяной знак",
+                        "level10": {
+                          "name": "Микротекст",
+                          "level11": {
+                            "name": "Серия и номер",
+                            "value": "АБ1234567"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Мастерство мерчендайзера",
+    "id": 3,
+    "maxLevel": 10,
+    "name": "SHOP_MERCH",
+    "type": "Weapon",
+    "bonusToSelf": [
+      {
+        "level": 1,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 4
+        }
+      },
+      {
+        "level": 2,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 8
+        }
+      },
+      {
+        "level": 3,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 12
+        }
+      },
+      {
+        "level": 4,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 16
+        }
+      },
+      {
+        "level": 5,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 20
+        }
+      },
+      {
+        "level": 6,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 24
+        }
+      },
+      {
+        "level": 7,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 28
+        }
+      },
+      {
+        "level": 8,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 32
+        }
+      },
+      {
+        "level": 9,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 36
+        }
+      },
+      {
+        "level": 10,
+        "value": {
+          "bonus": "ЭффективностьВыкладки",
+          "value": "Витрина",
+          "value2": 40
+        }
+      }
+    ],
+    "merchContainer": {
+      "level1": {
+        "name": "Торговый комплекс",
+        "level2": {
+          "name": "Павильон",
+          "level3": {
+            "name": "Стеллаж",
+            "level4": {
+              "name": "Полка",
+              "level5": {
+                "name": "Контейнер",
+                "level6": {
+                  "name": "Лоток",
+                  "level7": {
+                    "name": "Упаковка",
+                    "level8": {
+                      "name": "Коробка",
+                      "level9": {
+                        "name": "Пакет",
+                        "level10": {
+                          "name": "Плёнка",
+                          "level11": {
+                            "name": "Маркировка",
+                            "value": "Товар №42"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Увеличение срока хранения",
+    "id": 4,
+    "maxLevel": 10,
+    "name": "SHOP_STORAGE",
+    "bonusToSelf": [
+      {
+        "level": 1,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 10
+        }
+      },
+      {
+        "level": 2,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 20
+        }
+      },
+      {
+        "level": 3,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 30
+        }
+      },
+      {
+        "level": 4,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 40
+        }
+      },
+      {
+        "level": 5,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 50
+        }
+      },
+      {
+        "level": 6,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 60
+        }
+      },
+      {
+        "level": 7,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 70
+        }
+      },
+      {
+        "level": 8,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 80
+        }
+      },
+      {
+        "level": 9,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 90
+        }
+      },
+      {
+        "level": 10,
+        "value": {
+          "bonus": "СрокХраненияПроцент",
+          "value": 100
+        }
+      }
+    ],
+    "storageHierarchy": {
+      "level1": {
+        "name": "Склад",
+        "level2": {
+          "name": "Зона хранения",
+          "level3": {
+            "name": "Секция",
+            "level4": {
+              "name": "Стеллаж",
+              "level5": {
+                "name": "Ярус",
+                "level6": {
+                  "name": "Паллета",
+                  "level7": {
+                    "name": "Короб",
+                    "level8": {
+                      "name": "Ящик",
+                      "level9": {
+                        "name": "Пакет",
+                        "level10": {
+                          "name": "Этикетка",
+                          "level11": {
+                            "name": "Срок годности",
+                            "value": "2026-12-31"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Удар по кассе",
+    "element": "Weapon",
+    "damageType": "Single",
+    "hitCount": 1,
+    "id": 5,
+    "maxLevel": 10,
+    "name": "SHOP_BASH",
+    "range": -1,
+    "targetType": "Attack",
+    "type": "Weapon",
+    "copyflags": {
+      "plagiarism": true,
+      "reproduce": true
+    },
+    "requires": {
+      "spcostPerLevel": [
+        {
+          "amount": 8,
+          "level": 1
+        },
+        {
+          "amount": 8,
+          "level": 2
+        },
+        {
+          "amount": 8,
+          "level": 3
+        },
+        {
+          "amount": 8,
+          "level": 4
+        },
+        {
+          "amount": 8,
+          "level": 5
+        },
+        {
+          "amount": 15,
+          "level": 6
+        },
+        {
+          "amount": 15,
+          "level": 7
+        },
+        {
+          "amount": 15,
+          "level": 8
+        },
+        {
+          "amount": 15,
+          "level": 9
+        },
+        {
+          "amount": 15,
+          "level": 10
+        }
+      ],
+      "weaponFlags": {
+        "1hAxe": true,
+        "1hSpear": true,
+        "1hSword": true,
+        "2hAxe": true,
+        "2hMace": true,
+        "2hSpear": true,
+        "2hSword": true,
+        "book": true,
+        "dagger": true,
+        "fist": true,
+        "gatling": true,
+        "grenade": true,
+        "huuma": true,
+        "katar": true,
+        "knuckle": true,
+        "mace": true,
+        "musical": true,
+        "revolver": true,
+        "rifle": true,
+        "shotgun": true,
+        "staff": true,
+        "whip": true
+      }
+    },
+    "dmgAtkPerLevel": [
+      {
+        "level": 1,
+        "value": 1.3
+      },
+      {
+        "level": 2,
+        "value": 1.6
+      },
+      {
+        "level": 3,
+        "value": 1.9
+      },
+      {
+        "level": 4,
+        "value": 2.2
+      },
+      {
+        "level": 5,
+        "value": 2.5
+      },
+      {
+        "level": 6,
+        "value": 2.8
+      },
+      {
+        "level": 7,
+        "value": 3.1
+      },
+      {
+        "level": 8,
+        "value": 3.4
+      },
+      {
+        "level": 9,
+        "value": 3.7
+      },
+      {
+        "level": 10,
+        "value": 4
+      }
+    ],
+    "dmgWaves": 1,
+    "bonusToSelf": [
+      {
+        "level": 1,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 5
+        }
+      },
+      {
+        "level": 2,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 10
+        }
+      },
+      {
+        "level": 3,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 15
+        }
+      },
+      {
+        "level": 4,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 20
+        }
+      },
+      {
+        "level": 5,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 25
+        }
+      },
+      {
+        "level": 6,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 30
+        }
+      },
+      {
+        "level": 7,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 35
+        }
+      },
+      {
+        "level": 8,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 40
+        }
+      },
+      {
+        "level": 9,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 45
+        }
+      },
+      {
+        "level": 10,
+        "value": {
+          "bonus": "ТочностьСканирования",
+          "value": 50
+        }
+      }
+    ],
+    "bashContainer": {
+      "level1": {
+        "name": "Торговая точка",
+        "level2": {
+          "name": "Прилавок",
+          "level3": {
+            "name": "Кассовая зона",
+            "level4": {
+              "name": "Терминал",
+              "level5": {
+                "name": "Экран",
+                "level6": {
+                  "name": "Матрица",
+                  "level7": {
+                    "name": "Пиксель",
+                    "level8": {
+                      "name": "Субпиксель",
+                      "level9": {
+                        "name": "Кристалл",
+                        "level10": {
+                          "name": "Молекула",
+                          "level11": {
+                            "name": "Атом",
+                            "value": "Углерод"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Привлечение покупателя",
+    "duration1": 30000,
+    "damageType": "Single",
+    "hitCount": 1,
+    "id": 6,
+    "maxLevel": 10,
+    "name": "SHOP_PROVOKE",
+    "range": 9,
+    "targetType": "Attack",
+    "damageflags": {
+      "noDamage": true
+    },
+    "requires": {
+      "spcostPerLevel": [
+        {
+          "amount": 4,
+          "level": 1
+        },
+        {
+          "amount": 5,
+          "level": 2
+        },
+        {
+          "amount": 6,
+          "level": 3
+        },
+        {
+          "amount": 7,
+          "level": 4
+        },
+        {
+          "amount": 8,
+          "level": 5
+        },
+        {
+          "amount": 9,
+          "level": 6
+        },
+        {
+          "amount": 10,
+          "level": 7
+        },
+        {
+          "amount": 11,
+          "level": 8
+        },
+        {
+          "amount": 12,
+          "level": 9
+        },
+        {
+          "amount": 13,
+          "level": 10
+        }
+      ]
+    },
+    "bonusToSelf": [
+      {
+        "level": 1,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 73
+        }
+      },
+      {
+        "level": 2,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 76
+        }
+      },
+      {
+        "level": 3,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 79
+        }
+      },
+      {
+        "level": 4,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 82
+        }
+      },
+      {
+        "level": 5,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 85
+        }
+      },
+      {
+        "level": 6,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 88
+        }
+      },
+      {
+        "level": 7,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 91
+        }
+      },
+      {
+        "level": 8,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 94
+        }
+      },
+      {
+        "level": 9,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 97
+        }
+      },
+      {
+        "level": 10,
+        "value": {
+          "bonus": "ВероятностьУспехаПривлечения",
+          "value": 6,
+          "value2": 100
+        }
+      }
+    ],
+    "provokeContainer": {
+      "level1": {
+        "name": "Маркетинговая акция",
+        "level2": {
+          "name": "Рекламный баннер",
+          "level3": {
+            "name": "Плакат",
+            "level4": {
+              "name": "Бумага",
+              "level5": {
+                "name": "Волокно",
+                "level6": {
+                  "name": "Целлюлоза",
+                  "level7": {
+                    "name": "Молекула",
+                    "level8": {
+                      "name": "Атом",
+                      "level9": {
+                        "name": "Ядро",
+                        "level10": {
+                          "name": "Протон",
+                          "level11": {
+                            "name": "Кварк",
+                            "value": "Верхний"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Огненная распродажа",
+    "element": "Fire",
+    "damageType": "Single",
+    "hitCount": 1,
+    "id": 7,
+    "maxLevel": 10,
+    "name": "SHOP_MAGNUM",
+    "targetType": "Self",
+    "type": "Weapon",
+    "damageflags": {
+      "splash": true
+    },
+    "requires": {
+      "spcost": 30,
+      "hpcostPerLevel": [
+        {
+          "amount": 20,
+          "level": 1
+        },
+        {
+          "amount": 20,
+          "level": 2
+        },
+        {
+          "amount": 19,
+          "level": 3
+        },
+        {
+          "amount": 19,
+          "level": 4
+        },
+        {
+          "amount": 18,
+          "level": 5
+        },
+        {
+          "amount": 18,
+          "level": 6
+        },
+        {
+          "amount": 17,
+          "level": 7
+        },
+        {
+          "amount": 17,
+          "level": 8
+        },
+        {
+          "amount": 16,
+          "level": 9
+        },
+        {
+          "amount": 16,
+          "level": 10
+        }
+      ]
+    },
+    "dmgAtkPerLevel": [
+      {
+        "level": 1,
+        "value": 1.2
+      },
+      {
+        "level": 2,
+        "value": 1.4
+      },
+      {
+        "level": 3,
+        "value": 1.6
+      },
+      {
+        "level": 4,
+        "value": 1.8
+      },
+      {
+        "level": 5,
+        "value": 2
+      },
+      {
+        "level": 6,
+        "value": 2.2
+      },
+      {
+        "level": 7,
+        "value": 2.4
+      },
+      {
+        "level": 8,
+        "value": 2.6
+      },
+      {
+        "level": 9,
+        "value": 2.8
+      },
+      {
+        "level": 10,
+        "value": 3
+      }
+    ],
+    "dmgWaves": 1,
+    "magnumContainer": {
+      "level1": {
+        "name": "Торговый центр",
+        "level2": {
+          "name": "Гипермаркет",
+          "level3": {
+            "name": "Отдел скидок",
+            "level4": {
+              "name": "Корзина распродажи",
+              "level5": {
+                "name": "Товар",
+                "level6": {
+                  "name": "Упаковка",
+                  "level7": {
+                    "name": "Ценник",
+                    "level8": {
+                      "name": "Бумага",
+                      "level9": {
+                        "name": "Волокно",
+                        "level10": {
+                          "name": "Молекула",
+                          "level11": {
+                            "name": "Атом",
+                            "value": "Кислород"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Выдержка покупателя",
+    "duration2": 10000,
+    "damageType": "Single",
+    "hitCount": 1,
+    "id": 8,
+    "maxLevel": 10,
+    "name": "SHOP_ENDURE",
+    "targetType": "Self",
+    "type": "Weapon",
+    "duration1PerLevel": [
+      {
+        "level": 1,
+        "time": 10000
+      },
+      {
+        "level": 2,
+        "time": 13000
+      },
+      {
+        "level": 3,
+        "time": 16000
+      },
+      {
+        "level": 4,
+        "time": 19000
+      },
+      {
+        "level": 5,
+        "time": 22000
+      },
+      {
+        "level": 6,
+        "time": 25000
+      },
+      {
+        "level": 7,
+        "time": 28000
+      },
+      {
+        "level": 8,
+        "time": 31000
+      },
+      {
+        "level": 9,
+        "time": 34000
+      },
+      {
+        "level": 10,
+        "time": 37000
+      }
+    ],
+    "damageflags": {
+      "noDamage": true
+    },
+    "requires": {
+      "spcost": 10
+    },
+    "bonusToSelf": [
+      {
+        "level": 1,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 1
+        }
+      },
+      {
+        "level": 2,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 2
+        }
+      },
+      {
+        "level": 3,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 3
+        }
+      },
+      {
+        "level": 4,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 4
+        }
+      },
+      {
+        "level": 5,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 5
+        }
+      },
+      {
+        "level": 6,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 6
+        }
+      },
+      {
+        "level": 7,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 7
+        }
+      },
+      {
+        "level": 8,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 8
+        }
+      },
+      {
+        "level": 9,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 9
+        }
+      },
+      {
+        "level": 10,
+        "value": {
+          "bonus": "ЗащитаОтЖалоб",
+          "value": 10
+        }
+      }
+    ],
+    "endureContainer": {
+      "level1": {
+        "name": "Служба поддержки",
+        "level2": {
+          "name": "Отдел рекламаций",
+          "level3": {
+            "name": "Журнал обращений",
+            "level4": {
+              "name": "Запись",
+              "level5": {
+                "name": "Страница",
+                "level6": {
+                  "name": "Строка",
+                  "level7": {
+                    "name": "Символ",
+                    "level8": {
+                      "name": "Бит",
+                      "level9": {
+                        "name": "Байт",
+                        "level10": {
+                          "name": "Машинное слово",
+                          "level11": {
+                            "name": "Регистр",
+                            "value": "EAX"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Восстановление энергии магазина",
+    "id": 9,
+    "maxLevel": 10,
+    "name": "SHOP_SRECOVERY",
+    "bonusToSelf": [
+      {
+        "level": 1,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 3,
+          "value2": 10
+        }
+      },
+      {
+        "level": 2,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 6,
+          "value2": 10
+        }
+      },
+      {
+        "level": 3,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 9,
+          "value2": 10
+        }
+      },
+      {
+        "level": 4,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 12,
+          "value2": 10
+        }
+      },
+      {
+        "level": 5,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 15,
+          "value2": 10
+        }
+      },
+      {
+        "level": 6,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 18,
+          "value2": 10
+        }
+      },
+      {
+        "level": 7,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 21,
+          "value2": 10
+        }
+      },
+      {
+        "level": 8,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 24,
+          "value2": 10
+        }
+      },
+      {
+        "level": 9,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 27,
+          "value2": 10
+        }
+      },
+      {
+        "level": 10,
+        "value": {
+          "bonus": "ВосстановлениеЭнергии",
+          "value": 30,
+          "value2": 10
+        }
+      }
+    ],
+    "energyContainer": {
+      "level1": {
+        "name": "Энергосистема магазина",
+        "level2": {
+          "name": "Электрощитовая",
+          "level3": {
+            "name": "Щит",
+            "level4": {
+              "name": "Автомат",
+              "level5": {
+                "name": "Контактор",
+                "level6": {
+                  "name": "Катушка",
+                  "level7": {
+                    "name": "Провод",
+                    "level8": {
+                      "name": "Жила",
+                      "level9": {
+                        "name": "Медь",
+                        "level10": {
+                          "name": "Кристаллическая решётка",
+                          "level11": {
+                            "name": "Атом",
+                            "value": "Cu"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "description": "Обзор торгового зала",
+    "duration1": 10000,
+    "element": "Fire",
+    "damageType": "Single",
+    "hitCount": 1,
+    "id": 10,
+    "maxLevel": 1,
+    "name": "SHOP_SIGHT",
+    "splashArea": 3,
+    "targetType": "Self",
+    "type": "Magic",
+    "damageflags": {
+      "noDamage": true,
+      "splash": true
+    },
+    "requires": {
+      "spcost": 10
+    },
+    "sightContainer": {
+      "level1": {
+        "name": "Система видеонаблюдения",
+        "level2": {
+          "name": "Камера",
+          "level3": {
+            "name": "Объектив",
+            "level4": {
+              "name": "Линза",
+              "level5": {
+                "name": "Стекло",
+                "level6": {
+                  "name": "Кремний",
+                  "level7": {
+                    "name": "Песок",
+                    "level8": {
+                      "name": "Кварц",
+                      "level9": {
+                        "name": "Кристалл",
+                        "level10": {
+                          "name": "Решётка",
+                          "level11": {
+                            "name": "Атом",
+                            "value": "Si"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+]
