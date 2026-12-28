@@ -21,6 +21,8 @@ extraResources:
     to: icon.png
   - from: build/icon.ico
     to: icon.ico
+  - from: ../../test-data
+    to: test-data
 win:
   target:
     - nsis

@@ -115,6 +115,22 @@ export default function App() {
     [editor],
   );
 
+  // В Electron при старте открываем эталонный документ из test-data, а не встроенный демо-пример.
+  // В браузере без preload остаётся SAMPLE; оба файла test-data по-прежнему доступны в File → Open sample.
+  useEffect(() => {
+    if (!provider.available) return;
+    let cancelled = false;
+    void window.electronAPI
+      ?.readSample('test-JSON.json')
+      .then(doc => {
+        if (!cancelled && doc) loadDocument(doc.text, doc.path, doc.name, doc.format);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [provider, loadDocument]);
+
   const open = useCallback(async () => {
     if (!provider.available) return;
     try {
