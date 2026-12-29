@@ -5,6 +5,7 @@
 
 
 import type { Diagnostic } from '@mdy-json-editor/core';
+import { useT } from './i18n.js';
 
 export interface MessagesProps {
   diagnostics: readonly Diagnostic[];
@@ -16,13 +17,14 @@ export interface MessagesProps {
 
 /** Список сообщений с позицией; выбор сообщения передаётся наружу (переход в тексте). */
 export function Messages({ diagnostics, onSelect, maxHeight = 140, className }: MessagesProps) {
+  const { t } = useT();
   if (diagnostics.length === 0) return null;
   return (
     <div className={`jte-messages${className ? ` ${className}` : ''}`} role="list" style={{ maxHeight, overflowY: 'auto' }}>
       {diagnostics.map((item, index) => {
         const body = (
           <>
-            <span className={`jte-msg-sev jte-msg-${item.severity}`}>{item.severity === 'error' ? 'Error' : 'Warning'}</span>
+            <span className={`jte-msg-sev jte-msg-${item.severity}`}>{item.severity === 'error' ? t('msg.error') : t('msg.warning')}</span>
             <span className="jte-msg-pos">
               {item.line}:{item.column}
             </span>
@@ -37,7 +39,7 @@ export function Messages({ diagnostics, onSelect, maxHeight = 140, className }: 
             role="listitem"
             className="jte-msg jte-msg-button"
             onClick={() => onSelect(item)}
-            title="Go to position"
+            title={t('msg.goToPosition')}
           >
             {body}
           </button>

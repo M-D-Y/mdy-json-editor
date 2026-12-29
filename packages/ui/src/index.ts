@@ -24,3 +24,17 @@ export {
 } from './format.js';
 
 export { parseScalar, defaultOf, convertScalar, uniqueKey } from './editing.js';
+
+export {
+  I18nProvider,
+  useT,
+  registerLocale,
+  getLocaleMessages,
+  formatEditError,
+  describeLocale,
+  ru,
+  en,
+  BUILTIN_LOCALES,
+} from './i18n.js';
+export type { I18nProviderProps, LocaleCode, Messages as LocaleMessages, MessageKey } from './i18n.js';
+export type { LocaleInfo } from './locales/index.js';

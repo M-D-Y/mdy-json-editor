@@ -5,7 +5,7 @@
 
 
 import { expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen } from './test-rtl.js';
 import { Messages } from './Messages.js';
 
 it('renders nothing without diagnostics', () => {

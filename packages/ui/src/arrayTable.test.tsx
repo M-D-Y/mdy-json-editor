@@ -5,7 +5,7 @@
 
 
 import { expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { TreeTable } from './TreeTable.js';
 
@@ -120,7 +120,7 @@ it('adds an item, deletes and moves rows through the shared model', () => {
   // однострочный документ перемещение не поддерживает — модель сообщает об этом
   fireEvent.mouseDown(table().querySelectorAll('.jte-array-item')[0].querySelector('.jte-array-cell')!);
   fireEvent.keyDown(tree, { key: 'ArrowDown', altKey: true });
-  expect(errors[errors.length - 1]).toBe('move-unsupported');
+  expect(errors[errors.length - 1]).toBe('Move is not supported here');
 });
 
 it('moves rows with Alt+arrows in a multi-line document', () => {

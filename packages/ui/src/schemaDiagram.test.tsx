@@ -5,7 +5,7 @@
 
 
 import { expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { SchemaDiagram } from './SchemaDiagram.js';
 
@@ -105,7 +105,7 @@ it('finds a field by name', () => {
   const { container } = mount();
   const input = screen.getByLabelText('Find a field');
   fireEvent.change(input, { target: { value: 'enabled' } });
-  expect(screen.getByText('1 match')).toBeTruthy();
+  expect(screen.getByText('1 found')).toBeTruthy();
   fireEvent.keyDown(input, { key: 'Enter' });
   const panel = screen.getByRole('complementary', { name: 'Node properties' });
   expect(panel.textContent).toContain('enabled');

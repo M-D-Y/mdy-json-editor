@@ -32,6 +32,7 @@ const api = {
     yamlParser?: 'yaml' | 'ast';
     density?: 'comfortable' | 'compact';
     columnWidths?: Record<string, number>;
+    language?: 'ru' | 'en';
   }) => ipcRenderer.invoke('settings:write', settings),
   /** Подписка на команды меню; возвращает функцию отписки. */
   onMenuCommand: (listener: (command: string) => void) => {

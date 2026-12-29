@@ -10,6 +10,7 @@ import { CellEditor } from './CellEditor.js';
 import { applyEdit, uniqueKey } from './editing.js';
 import { collapsedPreviewOf, displayKey, displayType, displayValue } from './format.js';
 import { useEditor } from './useEditor.js';
+import { useT } from './i18n.js';
 
 type Column = 'key' | 'type' | 'value';
 const COLUMNS: readonly Column[] = ['key', 'type', 'value'];
@@ -33,6 +34,7 @@ const canEditNode = (editor: EditorModel, node: DocNode | undefined): boolean =>
  */
 export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedTreeProps) {
   const { version } = useEditor(editor);
+  const { t, e } = useT();
   const [active, setActive] = useState<{ rowId: string; column: Column } | null>(null);
   const [editing, setEditing] = useState<{ rowId: string; column: Column; typedChar?: string } | null>(null);
 
@@ -62,11 +64,11 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
   const startEdit = (node: DocNode, column: Column, typedChar?: string) => {
     if (!editable || editing) return;
     if (!canEditNode(editor, node)) {
-      report(node.parent ? 'This node is read-only' : 'The root node cannot be edited here');
+      report(node.parent ? t('tree.nodeReadOnly') : t('tree.rootCannotEdit'));
       return;
     }
     if (column === 'key' && node.key === null) {
-      report('Array items do not have keys');
+      report(t('err.arrayItemsNoKey'));
       return;
     }
     if (column === 'value' && node.kind !== 'value') {
@@ -74,7 +76,7 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
       return;
     }
     if (column === 'value' && node.valueType === 'null') {
-      report('null has nothing to edit: choose another value type');
+      report(t('tree.nullEdit'));
       return;
     }
     setEditing({ rowId: node.id, column, typedChar });
@@ -96,7 +98,7 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
       next ? { beforeId: next.id } : {},
     );
     if (!result.ok) {
-      report((result.code));
+      report(e(result));
       return;
     }
     setActive({ rowId: result.value.id, column: isMap ? 'key' : 'value' });
@@ -107,8 +109,8 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
     if (!editable || !active) return;
     const node = rows.find(r => r.id === active.rowId);
     if (!node) return;
-    if (!canEditNode(editor, node)) return report('This node is read-only');
-    if (node.children.length > 0 && !confirm(`Delete "${displayKey(node)}" with ${node.children.length} item(s) inside?`)) return;
+    if (!canEditNode(editor, node)) return report(t('tree.nodeReadOnly'));
+    if (node.children.length > 0 && !confirm(t('tree.deleteNested', { key: displayKey(node), count: node.children.length }))) return;
     const siblings = node.parent?.children ?? [];
     const neighbour = siblings[(node.index ?? 0) + 1]?.id ?? siblings[(node.index ?? 0) - 1]?.id;
     if (applyEdit(editor.remove(node.id), report)) {
@@ -120,10 +122,10 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
     if (!editable || !active) return;
     const node = rows.find(r => r.id === active.rowId);
     if (!node) return;
-    if (!canEditNode(editor, node)) return report('This node is read-only');
+    if (!canEditNode(editor, node)) return report(t('tree.nodeReadOnly'));
     const result = editor.move(node.id, direction);
     if (result.ok) setActive({ rowId: result.value.id, column: active.column });
-    else report((result.code));
+    else report(e(result));
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -245,7 +247,7 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
               <span className="jte-key-text" title={node.meta.commentBefore || node.meta.comment}>
                 {displayKey(node)}
               </span>
-              {node.readonly && <span className="jte-badge" title="Read-only">ro</span>}
+              {node.readonly && <span className="jte-badge" title={t('tree.readOnly')}>ro</span>}
             </>
           )}
         </div>
@@ -308,7 +310,7 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
                   <button
                     type="button"
                     className="jte-toggle"
-                    aria-label={expanded ? 'Collapse' : 'Expand'}
+                    aria-label={expanded ? t('tree.collapseNested') : t('tree.expandNested')}
                     tabIndex={-1}
                     onClick={event => {
                       event.stopPropagation();

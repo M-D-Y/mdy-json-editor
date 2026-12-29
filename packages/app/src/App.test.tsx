@@ -8,7 +8,7 @@
 
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createEditor } from '@mdy-json-editor/core';
@@ -119,6 +119,34 @@ it('applies the theme from settings to the whole window', async () => {
   delete (window as unknown as { electronAPI?: unknown }).electronAPI;
 });
 
+it('reads the saved language from settings and switches labels at runtime', async () => {
+  const writeSettings = vi.fn().mockResolvedValue({ yamlParser: 'yaml', theme: 'light', language: 'en' });
+  const api = {
+    openFile: async () => null,
+    readFile: async () => ({ path: '', name: '', text: '', format: null }),
+    readSample: async () => null,
+    saveFile: async () => ({ path: '', name: '' }),
+    saveFileAs: async () => null,
+    saveDiagramSvg: async () => null,
+    reportSaveResult: () => undefined,
+    setDirty: () => undefined,
+    readSettings: async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const, language: 'en' as const }),
+    writeSettings,
+    onMenuCommand: () => () => undefined,
+    pathForFile: () => '',
+  };
+  (window as unknown as { electronAPI?: unknown }).electronAPI = api;
+  render(<App />);
+  await waitFor(() => expect(screen.getByRole('group', { name: 'View mode' })).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  const dialog = screen.getByRole('dialog', { name: 'Application settings' });
+  fireEvent.click(within(dialog).getByRole('radio', { name: 'Русский' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(writeSettings).toHaveBeenCalledWith({ yamlParser: 'yaml', theme: 'light', language: 'ru' }));
+  expect(screen.getByRole('group', { name: 'Режим вида' })).toBeTruthy();
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI;
+});
+
 it('shows the selected node path in the status bar', () => {
   const { container } = render(<App />);
   const status = screen.getByRole('status', { name: 'Status bar' });
@@ -206,7 +234,7 @@ it('opens the Design View, persists display settings and shows the node in text'
     type: 'object',
     properties: { name: { type: 'string', description: 'User name' } },
   });
-  const { container } = render(<App initialText={schema} />);
+  const { container } = render(<App initialText={schema} locale="en" />);
   fireEvent.click(viewButton('Diagram'));
   expect(screen.getByRole('complementary', { name: 'Schema overview' })).toBeTruthy();
   const toolbar = () => screen.getByRole('toolbar', { name: 'Diagram' });
@@ -277,7 +305,7 @@ it('connects the diagram to Electron files for external schemas and display prof
     type: 'object',
     properties: { address: { $ref: 'common.json#/definitions/Address' } },
   });
-  const { container } = render(<App initialText={schema} />);
+  const { container } = render(<App initialText={schema} locale="en" />);
   await waitFor(() => expect(screen.getByRole('toolbar', { name: 'File actions' })).toBeTruthy());
   fireEvent.click(viewButton('Diagram'));
   const overview = screen.getByRole('complementary', { name: 'Schema overview' });

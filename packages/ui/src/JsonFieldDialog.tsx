@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { createEditor, type EditorModel } from '@mdy-json-editor/core';
 import { JsonField, type JsonFieldProps } from './JsonField.js';
 import { useEditor } from './useEditor.js';
+import { useT } from './i18n.js';
 
 /** Пропсы поля, которые диалог передаёт вниз как есть. */
 export type JsonFieldDialogFieldProps = Omit<JsonFieldProps, 'editor' | 'value' | 'onChange' | 'onBlur' | 'id' | 'className'>;
@@ -46,6 +47,7 @@ export function JsonFieldDialog({
   autoDark = false,
   ...fieldProps
 }: JsonFieldDialogProps): ReactNode {
+  const { t } = useT();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const [editor, setEditor] = useState<EditorModel | null>(null);
@@ -70,7 +72,7 @@ export function JsonFieldDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Подпись «Unsaved changes»: сравнивается с последним сохранённым текстом.
+  // Подпись «UNSAVED_PLACEHOLDER»: сравнивается с последним сохранённым текстом.
   useEffect(() => {
     if (!editor) return;
     const sync = () => setDirty(editor.text !== saved.current);
@@ -165,9 +167,9 @@ export function JsonFieldDialog({
       >
         <header className="jte-dialog-head">
           <h2 className="jte-dialog-title" id={titleId}>
-            {title ?? 'Edit'}
+            {title ?? t('dialog.editor')}
           </h2>
-          <span className="jte-kind">{dirty ? 'Unsaved changes' : 'No changes'}</span>
+          <span className="jte-kind">{dirty ? t('dialog.unsaved') : t('dialog.noChanges')}</span>
         </header>
         <div className="jte-dialog-body">
           <JsonField
@@ -182,29 +184,29 @@ export function JsonFieldDialog({
         <footer className="jte-dialog-foot">
           {blocked && (
             <span className="jte-dialog-note" role="status">
-              Fix the syntax errors to save.
+              {t('dialog.blocked')}
             </span>
           )}
           {readOnly ? (
             <button type="button" className="jte-tool jte-dialog-primary" onClick={close}>
-              Close
+              {t('common.close')}
             </button>
           ) : (
             <>
               <button type="button" className="jte-tool" onClick={close}>
-                Cancel
+                {t('common.cancel')}
               </button>
-              <button type="button" className="jte-tool" onClick={apply} disabled={blocked} title={blocked ? 'Fix the syntax errors to save' : 'Save and keep the dialog open'}>
-                Apply
+              <button type="button" className="jte-tool" onClick={apply} disabled={blocked} title={blocked ? t('dialog.blocked') : t('dialog.applyHint')}>
+                {t('common.apply')}
               </button>
               <button
                 type="button"
                 className="jte-tool jte-dialog-primary"
                 onClick={ok}
                 disabled={blocked}
-                title={blocked ? 'Fix the syntax errors to save' : 'Save and close'}
+                title={blocked ? t('dialog.blocked') : t('dialog.save')}
               >
-                OK
+                {t('common.ok')}
               </button>
             </>
           )}

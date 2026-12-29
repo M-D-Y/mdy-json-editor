@@ -168,7 +168,7 @@ import { JsonFieldDialog } from '@mdy-json-editor/ui';
 <JsonFieldDialog open={open} value={text} onChange={setText} onClose={() => setOpen(false)} title="Edit config" />;
 ```
 
-Пропсы поля: `value`, `onChange`, `onBlur`, `format`, `yamlParser`, `schema`, `label`, `error`, `helperText`, `disabled`, `readOnly`, `required`, `maxHeight`, `defaultDepth`, `allowTextToggle`, `autoDark`.
+Пропсы поля: `value`, `onChange`, `onBlur`, `format`, `yamlParser`, `schema`, `label`, `error`, `helperText`, `disabled`, `readOnly`, `required`, `maxHeight`, `defaultDepth`, `allowTextToggle`, `autoDark`, `locale`, `messages`.
 
 ### Встраивание в MUI-приложение
 
@@ -179,6 +179,28 @@ import { JsonTextField } from '@mdy-json-editor/mui';
 ```
 
 MUI и Emotion ставит приложение; у пакета они необязательные peer-зависимости. Поле следует теме приложения (светлая, тёмная, своя палитра) — переменные `--jte-*` заполняются из `theme.vars`.
+
+### Языки интерфейса (i18n)
+
+Язык интерфейса по умолчанию — русский, независимо от языка системы. Английский включается пропом `locale="en"` у поля, диалога и диаграммы:
+
+```tsx
+<JsonField value={text} onChange={setText} locale="en" />
+<SchemaDiagram editor={editor} locale="en" />
+```
+
+Новый язык подключается словарём без правки компонентов — пропом `messages` (недостающие ключи берутся из русского) или через `I18nProvider` / `registerLocale` для дерева приложения:
+
+```tsx
+const de = { 'common.apply': 'Anwenden', 'field.documentType': 'Dokumenttyp' };
+<JsonField value={text} locale="de" messages={{ de }} />;
+
+import { I18nProvider, registerLocale, getLocaleMessages, en } from '@mdy-json-editor/ui';
+registerLocale('de', { ...en, 'common.apply': 'Anwenden' });
+<I18nProvider locale="de"><JsonField value={text} /></I18nProvider>;
+```
+
+Переводятся подписи, кнопки, колонки, подсказки, `aria-label`/`title`/`placeholder`, ошибки правок (коды ядра `EditResult.code` переводятся через словарь), диалоги, меню и тулбар. Не переводятся ключи и значения документа, `JSON`/`YAML`, типы JSON Schema и сообщения парсеров. В приложении язык выбирается в «Настройки → Язык» и хранится в `settings.json` (`language`: `ru` или `en`); меню и нативные диалоги Electron читают словари из `locales/<код>.json`. Словари для добавления языка — в `packages/ui/src/locales` (`ru.ts` — эталонный набор ключей, `en.ts` — пример перевода; JSON-копии для main-процесса — в `packages/ui/locales`).
 
 ### Своя тема
 
@@ -254,7 +276,7 @@ const layout = layoutSchemaGraph(graph, { collapsed: new Set() });
 
 Вынесено в отдельные пакеты доработок (папка `TODO/`):
 
-- **`i18n`** — языки интерфейса и сообщений (русский по умолчанию, английский, подключение новых);
+- **`i18n`** — базовые языки интерфейса и сообщений готовы: русский по умолчанию, английский, подключение новых словарей (см. «Языки интерфейса»);
 - **`performance-measurements`** — замеры производительности (этап 11 плана `initial`);
 - **`editor-gaps`** — JSON5/JSONL, YAML-алиасы и `<<`, перемещение в однострочном документе, drag-and-drop строк, кнопки в колонке `#`;
 - **`yaml-parser-ast`** — второй (быстрый) YAML-парсер и разблокировка настройки выбора парсера.

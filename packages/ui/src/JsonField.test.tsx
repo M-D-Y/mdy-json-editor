@@ -5,7 +5,7 @@
 
 
 import { expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { JsonField } from './JsonField.js';
 

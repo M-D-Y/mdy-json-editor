@@ -47,3 +47,5 @@ linux:
     - AppImage
   category: Development
   icon: build/icons
+  - from: ../ui/locales
+    to: locales

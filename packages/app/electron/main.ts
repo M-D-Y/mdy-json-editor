@@ -16,6 +16,29 @@ let mainWindow: BrowserWindow | null = null;
 let dirty = false;
 /** Текущая тема приложения: её пункт отмечен в меню View → Theme. */
 let currentTheme: MenuTheme = 'light';
+/** Текущий язык интерфейса (меню и нативные диалоги). */
+let currentLanguage: 'ru' | 'en' = 'ru';
+
+function mainT(key: string, fallback: string): string {
+  try {
+    const fs = require('node:fs') as typeof import('node:fs');
+    const pathMod = require('node:path') as typeof import('node:path');
+    const candidates = [pathMod.join(__dirname, '..', '..', 'locales', `${currentLanguage}.json`), pathMod.join(__dirname, 'locales', `${currentLanguage}.json`), pathMod.join((process as unknown as { resourcesPath?: string }).resourcesPath ?? '', 'locales', `${currentLanguage}.json`), pathMod.join(process.cwd(), 'packages', 'ui', 'locales', `${currentLanguage}.json`)];
+    for (const candidate of candidates) {
+      const dict = JSON.parse(fs.readFileSync(candidate, 'utf8')) as Record<string, string>;
+      if (typeof dict[key] === 'string') return dict[key];
+    }
+  } catch {
+    // fallback
+  }
+  return fallback;
+}
+
+function mainTr(key: string, fallback: string, vars?: Record<string, string | number>): string {
+  let value = mainT(key, fallback);
+  if (vars) for (const [name, v] of Object.entries(vars)) value = value.split(`{${name}}`).join(String(v));
+  return value;
+}
 /** Окно уже спрашивает о закрытии — повторный запрос не нужен. */
 let closing = false;
 
@@ -29,16 +52,17 @@ function buildMenu(): void {
     about: () => {
       void dialog.showMessageBox(mainWindow ?? undefined!, {
         type: 'info',
-        title: 'About MDY JSON Editor',
-        message: 'MDY JSON Editor',
-        detail: `Version ${app.getVersion()}\nA table editor for JSON, JSON Schema and OpenAPI in YAML.\n\nLicensed under the Apache License, Version 2.0.`,
-        buttons: ['OK'],
+        title: mainTr('app.menu.about', 'About MDY JSON Editor'),
+        message: mainTr('app.about.message', 'MDY JSON Editor'),
+        detail: mainTr('app.about.detail', `Version ${app.getVersion()}\nA table editor for JSON, JSON Schema and OpenAPI in YAML.\n\nLicensed under the Apache License, Version 2.0.`, { version: app.getVersion() }),
+        buttons: [mainTr('common.ok', 'OK')],
       });
     },
     quit: () => app.quit(),
     reload: () => mainWindow?.webContents.reload(),
     devTools: () => mainWindow?.webContents.toggleDevTools(),
     theme: currentTheme,
+    language: currentLanguage,
     isMac: process.platform === 'darwin',
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -110,12 +134,12 @@ async function confirmClose(): Promise<boolean> {
   if (!mainWindow) return true;
   const { response } = await dialog.showMessageBox(mainWindow, {
     type: 'warning',
-    buttons: ['Save', "Don't Save", 'Cancel'],
+    buttons: [mainTr('app.unsaved.save', 'Save'), mainTr('app.unsaved.dontSave', "Don't Save"), mainTr('app.unsaved.cancel', 'Cancel')],
     defaultId: 0,
     cancelId: 2,
-    title: 'Unsaved changes',
-    message: 'The document has unsaved changes.',
-    detail: 'Do you want to save them before closing?',
+    title: mainTr('app.unsaved.title', 'Unsaved changes'),
+    message: mainTr('app.unsaved.message', 'The document has unsaved changes.'),
+    detail: mainTr('app.unsaved.detail', 'Do you want to save them before closing?'),
   });
   if (response === 2) return false;
   if (response === 1) {
@@ -139,7 +163,7 @@ function registerIpc(): void {
   ipcMain.handle('file:open', async () => {
     if (!mainWindow) return null;
     const result = await dialog.showOpenDialog(mainWindow, {
-      title: 'Open document',
+      title: mainTr('app.dialog.openDocument', 'Open document'),
       properties: ['openFile'],
       filters: FILE_FILTERS,
     });
@@ -181,7 +205,7 @@ function registerIpc(): void {
     const ext = extensionFor(format);
     const name = suggestedName.endsWith(ext) ? suggestedName : `${suggestedName.replace(/\.[^.]+$/, '')}${ext}`;
     const result = await dialog.showSaveDialog(mainWindow, {
-      title: 'Save document as',
+      title: mainTr('app.dialog.saveAs', 'Save document as'),
       defaultPath: name,
       filters: FILE_FILTERS,
     });
@@ -194,9 +218,9 @@ function registerIpc(): void {
     if (!mainWindow) return null;
     const name = suggestedName.endsWith('.svg') ? suggestedName : `${suggestedName.replace(/\.[^.]+$/, '')}.svg`;
     const result = await dialog.showSaveDialog(mainWindow, {
-      title: 'Save diagram as SVG',
+      title: mainTr('app.dialog.saveSvg', 'Save diagram as SVG'),
       defaultPath: name,
-      filters: [{ name: 'SVG image', extensions: ['svg'] }],
+      filters: [{ name: mainTr('app.dialog.svgFilter', 'SVG image'), extensions: ['svg'] }]
     });
     if (result.canceled || !result.filePath) return null;
     return writeDocument(result.filePath, svg);
@@ -206,6 +230,10 @@ function registerIpc(): void {
     // Тема могла смениться из диалога настроек — обновляем отметку в меню.
     if (saved.theme !== currentTheme) {
       currentTheme = saved.theme;
+      buildMenu();
+    }
+    if (saved.language && saved.language !== currentLanguage) {
+      currentLanguage = saved.language;
       buildMenu();
     }
     return saved;
@@ -230,6 +258,7 @@ app.on('ready', () => {
   registerIpc();
   // Тема из настроек: её пункт отмечен в меню с первого кадра.
   currentTheme = readSettings(app.getPath('userData')).theme;
+  currentLanguage = readSettings(app.getPath('userData')).language ?? 'ru';
   buildMenu();
   createWindow();
 });

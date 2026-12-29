@@ -17,6 +17,9 @@ export type AppTheme = 'light' | 'dark' | 'system';
 /** Плотность строк таблицы в окне приложения. */
 export type UiDensity = 'comfortable' | 'compact';
 
+/** Язык интерфейса приложения. По умолчанию русский независимо от системы. */
+export type AppLanguage = 'ru' | 'en';
+
 /** Ширины колонок таблицы: id колонки → ширина в px. */
 export type UiColumnWidths = Record<string, number>;
 
@@ -26,9 +29,15 @@ export interface AppSettings {
   /** Запоминаются таблицей, чтобы не обращаться к localStorage при старте окна. */
   density?: UiDensity;
   columnWidths?: UiColumnWidths;
+  language?: AppLanguage;
 }
 
-export const DEFAULT_SETTINGS: AppSettings = { yamlParser: 'yaml', theme: 'light' };
+export const DEFAULT_SETTINGS: AppSettings = { yamlParser: 'yaml', theme: 'light', language: 'ru' };
+
+/** Допустимый язык; всё остальное приводится к русскому. */
+export function normalizeLanguage(value: unknown): AppLanguage {
+  return value === 'en' ? 'en' : 'ru';
+}
 
 /** Допустимое значение темы; всё остальное приводится к светлой. */
 export function normalizeTheme(value: unknown): AppTheme {
@@ -66,6 +75,7 @@ export function readSettings(userDataDir: string): AppSettings {
     return {
       yamlParser: raw.yamlParser === 'ast' ? 'ast' : 'yaml',
       theme: normalizeTheme(raw.theme),
+      language: normalizeLanguage(raw.language),
       ...(density ? { density } : {}),
       ...(columnWidths ? { columnWidths } : {}),
     };
@@ -80,6 +90,7 @@ export function writeSettings(userDataDir: string, settings: Partial<AppSettings
     ...readSettings(userDataDir),
     ...(settings.yamlParser ? { yamlParser: settings.yamlParser } : {}),
     ...(settings.theme ? { theme: normalizeTheme(settings.theme) } : {}),
+    ...(settings.language ? { language: normalizeLanguage(settings.language) } : {}),
   };
   const density = normalizeDensity(settings.density);
   if (density) next.density = density;
