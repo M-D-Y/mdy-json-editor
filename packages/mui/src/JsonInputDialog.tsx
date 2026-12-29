@@ -6,7 +6,7 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import Button from '@mui/material/Button';
-import { JsonFieldDialog, type JsonFieldDialogProps } from '@mdy-json-editor/ui';
+import { JsonFieldDialog, useT, type JsonFieldDialogProps } from '@mdy-json-editor/ui';
 import { useJteThemeVars } from './themeVars.js';
 
 export interface JsonInputDialogProps extends Omit<JsonFieldDialogProps, 'open' | 'onClose' | 'title' | 'width' | 'height'> {
@@ -37,6 +37,7 @@ export function JsonInputDialog({
   readOnly = false,
   ...dialogProps
 }: JsonInputDialogProps): ReactNode {
+  const { t } = useT();
   const vars = useJteThemeVars();
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -50,13 +51,13 @@ export function JsonInputDialog({
         aria-haspopup="dialog"
         aria-controls={`${id}-dialog`}
       >
-        {readOnly ? viewButtonLabel : buttonLabel}
+        {readOnly ? (viewButtonLabel ?? t('trigger.view')) : (buttonLabel ?? t('trigger.edit'))}
       </Button>
       <JsonFieldDialog
         {...dialogProps}
         open={open}
         onClose={() => setOpen(false)}
-        title={title ?? (readOnly ? 'View' : 'Edit')}
+        title={title ?? (readOnly ? t('trigger.view') : t('trigger.edit'))}
         readOnly={readOnly}
       />
     </div>

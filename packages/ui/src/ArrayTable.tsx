@@ -9,6 +9,7 @@ import type { DocNode, EditorModel } from '@mdy-json-editor/core';
 import { CellEditor } from './CellEditor.js';
 import { displayValue, previewOf } from './format.js';
 import { NestedTree } from './NestedTree.js';
+import { useT } from './i18n.js';
 
 export type ArrayColumn = 'value' | 'type';
 
@@ -87,6 +88,7 @@ export function ArrayTable({
   nestedExpanded,
   onNestedToggle,
 }: ArrayTableProps) {
+  const { t, e } = useT();
   const [editing, setEditing] = useState<Editing | null>(null);
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
@@ -104,20 +106,20 @@ export function ArrayTable({
     // itemId — только что созданный элемент, ещё не попавший в activeId.
     const item = editor.getNode(itemId ?? activeIdRef.current ?? '') ?? owner.children[owner.children.length - 1];
     if (!item || !canEditNode(editor, item)) {
-      onError(editBlockReason(item));
+      onError(editBlockReason(item, t));
       return;
     }
     // Массив скаляров: правится сам элемент, а не ребёнок по ключу.
     if (item.kind === 'value') {
       if (column === 'value' && item.valueType === 'null') {
-        onError('null has nothing to edit: choose another value type');
+        onError(t('tree.nullEdit'));
         column = 'type';
       }
       setEditing({ nodeId: item.id, column, typedChar });
       return;
     }
     if (item.kind !== 'object') {
-      onError(editBlockReason(item));
+      onError(editBlockReason(item, t));
       return;
     }
     let child = item.children.find(c => c.key === field);
@@ -127,7 +129,7 @@ export function ArrayTable({
       group = `array-field:${item.id}:${field}:${Date.now()}`;
       const result = editor.insertChild(item.id, { key: field, value: { kind: 'value', valueType: 'null', value: null } }, {}, { group });
       if (!result.ok) {
-        onError((result.code));
+        onError(e(result));
         return;
       }
       const created = editor.getNode(result.value.id);
@@ -136,7 +138,7 @@ export function ArrayTable({
       column = 'type';
     }
     if (column === 'value' && child.valueType === 'null') {
-      onError('null has nothing to edit: choose another value type');
+      onError(t('tree.nullEdit'));
       column = 'type';
     }
     setEditing({ nodeId: child.id, column, typedChar, group: column === 'type' ? group : undefined });
@@ -187,7 +189,7 @@ export function ArrayTable({
           <button
             type="button"
             className="jte-tool jte-nested-btn"
-            aria-label={nestedExpanded.has(child.id) ? 'Collapse' : 'Expand'}
+            aria-label={nestedExpanded.has(child.id) ? t('tree.collapseNested') : t('tree.expandNested')}
             aria-expanded={nestedExpanded.has(child.id)}
             tabIndex={-1}
             onMouseDown={event => event.stopPropagation()}
@@ -214,8 +216,8 @@ export function ArrayTable({
           child
             ? child.kind === 'value'
               ? `${field}: ${child.valueType}`
-              : `${field}: expand to edit the nested value`
-            : `${field}: enter a value to add the field`
+              : t('tree.nestedCellHint', { field })
+            : t('tree.missingCellHint', { field })
         }
         onMouseDown={() => onActivate(item.id, field)}
         onDoubleClick={() => {
@@ -230,7 +232,7 @@ export function ArrayTable({
   };
 
   return (
-    <div className="jte-array" role="table" aria-label={`${owner.key ?? 'Array'} as table`}>
+    <div className="jte-array" role="table" aria-label={t('tree.arrayAsTable', { key: owner.key ?? t('type.array') })}>
       <div className="jte-array-inner" style={{ minWidth }}>
         <div role="row" className="jte-array-row jte-array-head" style={gridStyle}>
           <div className="jte-array-index">#</div>
@@ -242,7 +244,7 @@ export function ArrayTable({
         </div>
         {items.length === 0 && (
           <div className="jte-array-empty" role="row">
-            No items yet
+            {t('tree.noItems')}
           </div>
         )}
         {items.map((item, index) => (
@@ -272,17 +274,17 @@ export function ArrayTable({
           </div>
         ))}
         <div className="jte-array-foot">
-          <button type="button" className="jte-tool" disabled={readOnly || !editor.valid} onClick={() => addBlank()} title="Add an item (Insert)">
-            + item
+          <button type="button" className="jte-tool" disabled={readOnly || !editor.valid} onClick={() => addBlank()} title={t('tree.addItem')}>
+            {t('tree.addItemShort')}
           </button>
           {owner.children.length > limit && (
             <button type="button" className="jte-tool" onClick={() => onLimitChange(limit + PAGE)}>
-              Show {Math.min(PAGE, owner.children.length - limit)} more
+              {t('tree.showMore', { count: Math.min(PAGE, owner.children.length - limit) })}
             </button>
           )}
           {owner.children.length > limit && (
             <span className="jte-kind">
-              {limit} of {owner.children.length}
+              {t('tree.shownOf', { shown: limit, total: owner.children.length })}
             </span>
           )}
         </div>
@@ -297,7 +299,7 @@ export function ArrayTable({
     if (fields.length === 0) {
       const result = editor.insertChild(owner.id, { value: { kind: 'value', valueType: 'null', value: null } });
       if (!result.ok) {
-        onError((result.code));
+        onError(e(result));
         return;
       }
       onActivate(result.value.id, VALUE_COLUMN);
@@ -311,14 +313,14 @@ export function ArrayTable({
     const group = `array-add:${Date.now()}`;
     const result = editor.insertChild(owner.id, { value: { kind: 'object' } }, {}, { group });
     if (!result.ok) {
-      onError((result.code));
+      onError(e(result));
       return;
     }
     const field = editor.insertChild(result.value.id, { key, value: { kind: 'value', valueType: 'null', value: null } }, {}, { group });
     if (field.ok) onActivate(result.value.id, key);
-    else onError((field.code));
+    else onError(e(field));
   }
 }
 
 const canEditNode = (editor: EditorModel, node: DocNode | undefined): boolean => Boolean(node && node.parent && !node.readonly && editor.valid);
-const editBlockReason = (node: DocNode | undefined): string => (!node ? 'Item not found' : node.parent ? 'This node is read-only' : 'The root node cannot be edited here');
+const editBlockReason = (node: DocNode | undefined, t: (key: any) => string): string => (!node ? t('tree.itemNotFound') : node.parent ? t('tree.nodeReadOnly') : t('tree.rootCannotEdit'));

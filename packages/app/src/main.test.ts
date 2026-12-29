@@ -49,12 +49,12 @@ describe('settings', () => {
   it('writes and reads settings', () => {
     const dir = mkdtempSync(join(tmpdir(), 'jte-settings-'));
     const saved = writeSettings(dir, { yamlParser: 'yaml' });
-    expect(saved).toEqual({ yamlParser: 'yaml', theme: 'light' });
+    expect(saved).toEqual({ yamlParser: 'yaml', theme: 'light', language: 'ru' });
     expect(existsSync(settingsPath(dir))).toBe(true);
-    expect(readSettings(dir)).toEqual({ yamlParser: 'yaml', theme: 'light' });
+    expect(readSettings(dir)).toEqual({ yamlParser: 'yaml', theme: 'light', language: 'ru' });
     // Значение 'ast' сохраняется, но при чтении остаётся как есть (парсер появится позже).
     writeSettings(dir, { yamlParser: 'ast' });
-    expect(readSettings(dir)).toEqual({ yamlParser: 'ast', theme: 'light' });
+    expect(readSettings(dir)).toEqual({ yamlParser: 'ast', theme: 'light', language: 'ru' });
   });
 
   it('keeps table density and column widths without touching other settings', () => {
@@ -64,6 +64,7 @@ describe('settings', () => {
     expect(readSettings(dir)).toEqual({
       yamlParser: 'yaml',
       theme: 'dark',
+      language: 'ru',
       density: 'compact',
       columnWidths: { key: 300, value: 500 },
     });
@@ -72,12 +73,13 @@ describe('settings', () => {
     expect(readSettings(dir)).toEqual({
       yamlParser: 'ast',
       theme: 'dark',
+      language: 'ru',
       density: 'compact',
       columnWidths: { key: 300, value: 500 },
     });
     // Пустой объект ширин — сброс к значениям по умолчанию.
     writeSettings(dir, { columnWidths: {} });
-    expect(readSettings(dir)).toEqual({ yamlParser: 'ast', theme: 'dark', density: 'compact' });
+    expect(readSettings(dir)).toEqual({ yamlParser: 'ast', theme: 'dark', language: 'ru', density: 'compact' });
   });
 });
 
@@ -92,7 +94,7 @@ describe('menu', () => {
   };
 
   it('builds File, Edit, View and Help menus with accelerators', () => {
-    const template = buildMenuTemplate(options);
+    const template = buildMenuTemplate({ ...options, language: 'en' });
     const labels = template.map(item => item.label);
     expect(labels).toEqual(['File', 'Edit', 'View', 'Help']);
     const file = template.find(item => item.label === 'File')!.submenu as {
@@ -118,9 +120,16 @@ describe('menu', () => {
     expect(themeMenu.filter(item => item.checked).map(item => item.label)).toEqual(['Light']);
   });
 
+  it('builds the Russian menu by default and switches with the language option', () => {
+    const ruTemplate = buildMenuTemplate(options);
+    expect(ruTemplate.map(item => item.label)).toEqual(['Файл', 'Правка', 'Вид', 'Справка']);
+    const enTemplate = buildMenuTemplate({ ...options, language: 'en' });
+    expect(enTemplate.map(item => item.label)).toEqual(['File', 'Edit', 'View', 'Help']);
+  });
+
   it('sends menu commands through the callback', () => {
     const sent: string[] = [];
-    const template = buildMenuTemplate({ ...options, send: command => sent.push(command) });
+    const template = buildMenuTemplate({ ...options, language: 'en', send: command => sent.push(command) });
     const file = template.find(item => item.label === 'File')!.submenu as { label?: string; click?: () => void }[];
     file.find(item => item.label === 'Open…')!.click!();
     file.find(item => item.label === 'Settings…')!.click!();

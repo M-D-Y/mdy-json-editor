@@ -9,6 +9,7 @@
 //  - 'dialog' — JsonFieldDialog на весь экран (пример 2).
 import { forwardRef, useId, useImperativeHandle, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import type { EditorModel } from '@mdy-json-editor/core';
+import { useT } from './i18n.js';
 import { JsonField, type JsonFieldProps } from './JsonField.js';
 import { JsonFieldDialog } from './JsonFieldDialog.js';
 import { AppIcon } from './icons.js';
@@ -60,7 +61,7 @@ export const JsonFieldTrigger = forwardRef<JsonFieldTriggerHandle, JsonFieldTrig
     onChange,
     label,
     mode = 'dialog',
-    buttonLabel = 'Edit',
+    buttonLabel,
     title,
     readOnly = false,
     disabled = false,
@@ -73,6 +74,8 @@ export const JsonFieldTrigger = forwardRef<JsonFieldTriggerHandle, JsonFieldTrig
   },
   ref,
 ) {
+  const { t } = useT();
+  const resolvedButtonLabel = buttonLabel ?? t('trigger.edit');
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   useImperativeHandle(ref, () => ({ open: () => setOpen(true), close: () => setOpen(false) }), []);
@@ -80,10 +83,10 @@ export const JsonFieldTrigger = forwardRef<JsonFieldTriggerHandle, JsonFieldTrig
   // Сводка содержимого в поле: формат и число строк.
   const summary = useMemo(() => {
     const text = editor ? editor.text : value;
-    if (text.trim() === '') return 'Empty';
+    if (text.trim() === '') return t('trigger.empty');
     const lines = text.split('\n').length;
     const format = /^\s*[[{]/.test(text) ? 'JSON' : 'YAML';
-    return `${format} · ${lines} line${lines === 1 ? '' : 's'}`;
+    return t('trigger.summary', { format, lines });
   }, [value, editor]);
 
   const field = (
@@ -110,7 +113,7 @@ export const JsonFieldTrigger = forwardRef<JsonFieldTriggerHandle, JsonFieldTrig
           value={summary}
           readOnly
           disabled={disabled}
-          aria-label={typeof label === 'string' ? `${label} (summary)` : 'Document summary'}
+          aria-label={typeof label === 'string' ? t('trigger.labelSummary', { label }) : t('trigger.summaryLabel')}
           title={summary}
         />
         <button
@@ -118,8 +121,8 @@ export const JsonFieldTrigger = forwardRef<JsonFieldTriggerHandle, JsonFieldTrig
           className="jte-trigger-dots"
           onClick={toggle}
           disabled={disabled}
-          aria-label={buttonLabel}
-          title={buttonLabel}
+          aria-label={resolvedButtonLabel}
+          title={resolvedButtonLabel}
           aria-expanded={mode === 'inline' ? open : undefined}
           aria-haspopup={mode === 'dialog' ? 'dialog' : undefined}
           aria-controls={mode === 'inline' ? bodyId : undefined}

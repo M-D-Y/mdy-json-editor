@@ -9,6 +9,7 @@
 // предустановленные профили и сохранение/загрузка пользовательского профиля.
 
 import { useEffect, useState } from 'react';
+import { useT } from './i18n.js';
 import {
   SCHEMA_DISPLAY_PRESETS,
   normalizeDisplaySettings,
@@ -38,6 +39,7 @@ export function SchemaSettingsDialog({
   onSaveProfile,
   onError,
 }: SchemaSettingsDialogProps) {
+  const { t } = useT();
   const [preset, setPreset] = useState<SchemaDisplayPresetName>('default');
 
   useEffect(() => {
@@ -73,39 +75,39 @@ export function SchemaSettingsDialog({
         className="jte-schema-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="JSON Schema display configuration"
+        aria-label={t('schema.settings.title')}
       >
         <header className="jte-schema-modal-head">
-          <h3>JSON Schema display configuration</h3>
-          <button type="button" className="jte-tool" onClick={onClose} aria-label="Close display settings">
-            Close
+          <h3>{t('schema.settings.title')}</h3>
+          <button type="button" className="jte-tool" onClick={onClose} aria-label={t('schema.settings.close')}>
+            {t('common.close')}
           </button>
         </header>
         <div className="jte-schema-modal-body">
           <fieldset className="jte-schema-settings-group">
-            <legend>Widths</legend>
+            <legend>{t('schema.settings.widths')}</legend>
             <label className="jte-schema-settings-row">
-              <span>Min</span>
+              <span>{t('schema.settings.min')}</span>
               <input
                 type="range"
                 min={100}
                 max={460}
                 step={10}
                 value={settings.widths.min}
-                aria-label="Minimum block width"
+                aria-label={t('schema.settings.minWidth')}
                 onChange={event => setWidthMin(Number(event.target.value))}
               />
               <span className="jte-schema-settings-value">{settings.widths.min}px</span>
             </label>
             <label className="jte-schema-settings-row">
-              <span>Max</span>
+              <span>{t('schema.settings.max')}</span>
               <input
                 type="range"
                 min={settings.widths.min}
                 max={600}
                 step={10}
                 value={settings.widths.max}
-                aria-label="Maximum block width"
+                aria-label={t('schema.settings.maxWidth')}
                 onChange={event => setWidthMax(Number(event.target.value))}
               />
               <span className="jte-schema-settings-value">{settings.widths.max}px</span>
@@ -113,16 +115,16 @@ export function SchemaSettingsDialog({
           </fieldset>
 
           <fieldset className="jte-schema-settings-group">
-            <legend>Distances</legend>
+            <legend>{t('schema.settings.distances')}</legend>
             <label className="jte-schema-settings-row">
-              <span>Parent/Child</span>
+              <span>{t('schema.settings.parentChild')}</span>
               <input
                 type="range"
                 min={16}
                 max={120}
                 step={4}
                 value={settings.distances.parentChild}
-                aria-label="Parent/Child distance"
+                aria-label={t('schema.settings.parentChildDistance')}
                 onChange={event =>
                   update({ distances: { ...settings.distances, parentChild: Number(event.target.value) } })
                 }
@@ -130,14 +132,14 @@ export function SchemaSettingsDialog({
               <span className="jte-schema-settings-value">{settings.distances.parentChild}px</span>
             </label>
             <label className="jte-schema-settings-row">
-              <span>Child/Child</span>
+              <span>{t('schema.settings.childChild')}</span>
               <input
                 type="range"
                 min={8}
                 max={80}
                 step={4}
                 value={settings.distances.childChild}
-                aria-label="Child/Child distance"
+                aria-label={t('schema.settings.childChildDistance')}
                 onChange={event =>
                   update({ distances: { ...settings.distances, childChild: Number(event.target.value) } })
                 }
@@ -147,14 +149,14 @@ export function SchemaSettingsDialog({
           </fieldset>
 
           <fieldset className="jte-schema-settings-group">
-            <legend>Show in diagram</legend>
+            <legend>{t('schema.settings.showInDiagram')}</legend>
             <label className="jte-schema-check">
               <input
                 type="checkbox"
                 checked={settings.showDetails}
                 onChange={event => update({ showDetails: event.target.checked })}
               />
-              <span>Details</span>
+              <span>{t('schema.settings.details')}</span>
             </label>
             <label className="jte-schema-check">
               <input
@@ -162,7 +164,7 @@ export function SchemaSettingsDialog({
                 checked={settings.placeholders}
                 onChange={event => update({ placeholders: event.target.checked })}
               />
-              <span>Placeholders</span>
+              <span>{t('schema.settings.placeholders')}</span>
             </label>
             <label className="jte-schema-check">
               <input
@@ -172,10 +174,10 @@ export function SchemaSettingsDialog({
                   update({ descriptions: { ...settings.descriptions, show: event.target.checked } })
                 }
               />
-              <span>Descriptions, limit width</span>
+              <span>{t('schema.settings.descriptions')}</span>
             </label>
             <label className="jte-schema-settings-row">
-              <span>Limit width</span>
+              <span>{t('schema.settings.limitWidth')}</span>
               <input
                 type="range"
                 min={120}
@@ -183,7 +185,7 @@ export function SchemaSettingsDialog({
                 step={10}
                 value={settings.descriptions.limitWidth}
                 disabled={!settings.descriptions.show}
-                aria-label="Description width limit"
+                aria-label={t('schema.settings.descriptionWidth')}
                 onChange={event =>
                   update({ descriptions: { ...settings.descriptions, limitWidth: Number(event.target.value) } })
                 }
@@ -193,19 +195,19 @@ export function SchemaSettingsDialog({
           </fieldset>
 
           <fieldset className="jte-schema-settings-group">
-            <legend>Profiles</legend>
+            <legend>{t('schema.settings.profiles')}</legend>
             <div className="jte-schema-profile-row">
               <label className="jte-schema-inline-field">
-                <span>Predefined</span>
+                <span>{t('schema.settings.predefined')}</span>
                 <select
                   className="jte-schema-select"
-                  aria-label="Predefined"
+                  aria-label={t('schema.settings.predefined')}
                   value={preset}
                   onChange={event => setPreset(event.target.value as SchemaDisplayPresetName)}
                 >
-                  <option value="default">Default</option>
-                  <option value="compact">Compact</option>
-                  <option value="detailed">Detailed</option>
+                  <option value="default">{t('schema.settings.preset.default')}</option>
+                  <option value="compact">{t('schema.settings.preset.compact')}</option>
+                  <option value="detailed">{t('schema.settings.preset.detailed')}</option>
                 </select>
               </label>
               <button
@@ -213,7 +215,7 @@ export function SchemaSettingsDialog({
                 className="jte-tool"
                 onClick={() => onChange(normalizeDisplaySettings(SCHEMA_DISPLAY_PRESETS[preset]))}
               >
-                Apply
+                {t('common.apply')}
               </button>
             </div>
             <div className="jte-schema-profile-row">
@@ -227,7 +229,7 @@ export function SchemaSettingsDialog({
                     });
                   }}
                 >
-                  Save
+                  {t('schema.settings.profileSave')}
                 </button>
               )}
               {onLoadProfile && (
@@ -240,7 +242,7 @@ export function SchemaSettingsDialog({
                         if (!file) return;
                         const parsed = parseSchemaDisplayProfile(file.text);
                         if (!parsed.ok) {
-                          onError?.(`${file.name}: ${parsed.error}`);
+                          onError?.(t('schema.error.settingsProfileInvalid', { name: file.name, error: parsed.error }));
                           return;
                         }
                         onChange(parsed.settings);
@@ -248,7 +250,7 @@ export function SchemaSettingsDialog({
                       .catch(error => onError?.(error instanceof Error ? error.message : String(error)));
                   }}
                 >
-                  Load
+                  {t('schema.settings.profileLoad')}
                 </button>
               )}
             </div>

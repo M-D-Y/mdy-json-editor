@@ -5,7 +5,7 @@
 
 
 import { expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from './test-rtl.js';
 import { createFileProvider, suggestedName, type ElectronApi } from './fileProvider';
 import { SettingsDialog } from './SettingsDialog';
 
@@ -74,8 +74,8 @@ it('suggests a file name by format', () => {
 it('settings dialog disables the fast parser and saves the choice', () => {
   const onSave = vi.fn();
   const onClose = vi.fn();
-  render(<SettingsDialog open value="yaml" theme="light" onSave={onSave} onClose={onClose} />);
-  const dialog = screen.getByRole('dialog', { name: 'Settings' });
+  render(<SettingsDialog open value="yaml" theme="light" language="en" onSave={onSave} onClose={onClose} />);
+  const dialog = screen.getByRole('dialog', { name: 'Application settings' });
   // Сначала группа темы, затем парсер.
   const themeRadios = Array.from(dialog.querySelectorAll('input[name="app-theme"]')) as HTMLInputElement[];
   expect(themeRadios.map(r => r.value)).toEqual(['light', 'dark', 'system']);
@@ -86,7 +86,7 @@ it('settings dialog disables the fast parser and saves the choice', () => {
   expect(radios[1].disabled).toBe(true);
   expect(dialog.textContent).toContain('not available in this version');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  expect(onSave).toHaveBeenCalledWith('yaml', 'light');
+  expect(onSave).toHaveBeenCalledWith('yaml', 'light', 'en');
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onClose).toHaveBeenCalled();
 });

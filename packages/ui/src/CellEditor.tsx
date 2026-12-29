@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { scalarToken } from '@mdy-json-editor/core';
 import type { DocNode, EditorModel, ScalarType, SchemaPropertyInfo, ValueType } from '@mdy-json-editor/core';
 import { applyEdit, parseScalar, valueForType } from './editing.js';
+import { useT } from './i18n.js';
 import { VALUE_TYPES } from './format.js';
 import type { ColumnId } from './TreeTable.js';
 
@@ -59,6 +60,7 @@ export function CellEditor({
   onError,
   confirm,
 }: CellEditorProps) {
+  const { t, e } = useT();
   const schemaColumn = isSchemaColumn(column) ? column : null;
   const isKey = column === 'key';
   const isType = column === 'type';
@@ -88,13 +90,13 @@ export function CellEditor({
     if (isType) return true;
     if (isKey) {
       if (text.trim() === '') {
-        setError('Key must not be empty');
+        setError(t('err.keyEmpty'));
         return false;
       }
       if (text === node.key) return true;
       const result = editor.setKey(node.id, text);
       if (!result.ok) {
-        onError((result.code));
+        onError(e(result));
         return false;
       }
       onRenamed(result.value.id);
@@ -106,14 +108,14 @@ export function CellEditor({
       if (schemaColumn === 'default' && (defaultType === 'integer' || defaultType === 'number')) {
         const parsed = parseScalar(text, defaultType as ScalarType);
         if (!parsed.ok) {
-          setError(parsed.error);
+          setError(e(parsed.code));
           return false;
         }
       }
       const value = text.trim() === '' ? null : schemaColumn === 'default' ? text : text.trim();
       const result = editor.setPropertyField(node.id, schemaColumn, value);
       if (!result.ok) {
-        onError((result.code));
+        onError(e(result));
         return false;
       }
       return true;
@@ -121,7 +123,7 @@ export function CellEditor({
     if (node.kind !== 'value') return true;
     const parsed = parseScalar(text, node.valueType as ScalarType);
     if (!parsed.ok) {
-      setError(parsed.error);
+      setError(e(parsed.code));
       return false;
     }
     if (parsed.value === node.value) return true;
@@ -140,7 +142,7 @@ export function CellEditor({
       return;
     }
     const losesChildren = node.children.length > 0;
-    if (losesChildren && !confirm(`Changing the type discards ${node.children.length} child item(s). Continue?`)) return;
+    if (losesChildren && !confirm(t('tree.changeType', { count: node.children.length }))) return;
     cancelled.current = true;
     const options = historyGroup ? { group: historyGroup } : {};
     if (applyEdit(editor.setValue(node.id, valueForType(node, type), options), onError)) onCancel();
@@ -168,7 +170,7 @@ export function CellEditor({
     return (
       <select
         className="jte-editor jte-type-select"
-        aria-label="Value type"
+        aria-label={t('cell.type')}
         value={node.valueType}
         autoFocus
         onBlur={close}
@@ -191,7 +193,7 @@ export function CellEditor({
         <input
           ref={inputRef}
           type="checkbox"
-          aria-label="Value"
+          aria-label={t('cell.value')}
           autoFocus
           checked={checked}
           onBlur={close}
@@ -207,7 +209,7 @@ export function CellEditor({
     );
   }
 
-  const label = isKey ? 'Key' : schemaColumn === 'format' ? 'Format' : schemaColumn === 'enum' ? 'Enum' : 'Value';
+  const label = isKey ? t('cell.keyPlaceholder') : schemaColumn === 'format' ? t('cell.formatTitle') : schemaColumn === 'enum' ? t('cell.enumTitle') : t('cell.valuePlaceholder');
   return (
     <span className="jte-editor-wrap">
       <input

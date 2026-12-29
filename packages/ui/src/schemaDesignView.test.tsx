@@ -8,7 +8,7 @@
 // настройки отображения, Specified, внешние схемы и общая история.
 
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { createEditor, type EditorModel } from '@mdy-json-editor/core';
 import { SchemaDiagram, type SchemaDiagramProps } from './SchemaDiagram.js';
 

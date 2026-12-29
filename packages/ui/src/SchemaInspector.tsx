@@ -30,6 +30,7 @@ import {
   type SchemaGraphNode,
   type SchemaTypeChoice,
 } from '@mdy-json-editor/core';
+import { useT } from './i18n.js';
 
 export interface SchemaInspectorProps {
   editor: EditorModel;
@@ -235,6 +236,7 @@ export function SchemaInspector({
   onDeleted,
   onHide,
 }: SchemaInspectorProps): ReactNode {
+  const { t, e } = useT();
   const formatListId = useId();
   const refListId = useId();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -333,15 +335,15 @@ export function SchemaInspector({
     return info.compositions.oneOf === 0;
   });
 
-  const headerName = node.key ?? graphNode?.name ?? '(root)';
+  const headerName = node.key ?? graphNode?.name ?? t('schema.inspector.root');
 
   return (
-    <aside className="jte-schema-props jte-schema-inspector" aria-label="Node properties">
+    <aside className="jte-schema-props jte-schema-inspector" aria-label={t('schema.nodeProperties')}>
       <div className="jte-schema-inspector-head">
         <h3>{headerName}</h3>
         <div className="jte-schema-inspector-actions">
           <button type="button" className="jte-tool" onClick={() => onShowText?.(node.getPath())}>
-            Show in text
+            {t('schema.node.showInText')}
           </button>
           {editable && canDelete && !confirmDelete && (
             <button
@@ -352,16 +354,16 @@ export function SchemaInspector({
                 else performDelete();
               }}
             >
-              Delete
+              {t('common.delete')}
             </button>
           )}
           {editable && canDelete && confirmDelete && (
             <>
               <button type="button" className="jte-tool jte-schema-danger" onClick={performDelete}>
-                Confirm delete
+                {t('schema.inspector.deleteConfirm')}
               </button>
               <button type="button" className="jte-tool" onClick={() => setConfirmDelete(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
             </>
           )}
@@ -369,19 +371,19 @@ export function SchemaInspector({
       </div>
 
       {/* ── Контекстные фасеты ─────────────────────────────────────────────── */}
-      <section className="jte-schema-section" aria-label="Additional parameters">
+      <section className="jte-schema-section" aria-label={t('schema.inspector.additional')}>
         <div className="jte-schema-section-head">
-          <h4>Additional</h4>
+          <h4>{t('schema.inspector.additional')}</h4>
           {editable && missingFacets.length > 0 && (
             <select
               className="jte-schema-select jte-schema-add-facet"
-              aria-label="Add additional parameter"
+              aria-label={t('schema.inspector.addParameter')}
               value=""
               onChange={event => {
                 if (event.target.value) addFacet(event.target.value);
               }}
             >
-              <option value="">Add…</option>
+              <option value="">{t('schema.inspector.add')}</option>
               {missingFacets.map(option => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -390,13 +392,13 @@ export function SchemaInspector({
             </select>
           )}
         </div>
-        <div className="jte-schema-facets" role="group" aria-label="Facet values">
+        <div className="jte-schema-facets" role="group" aria-label={t('schema.inspector.facetValues')}>
           {info.hasEnum && (
             <div className="jte-schema-facet-row" key={`${version}:enum`}>
               <InputField
-                label="Enum"
+                label={t('schema.inspector.facet.enum')}
                 value={info.enumItems.map(scalarToken).join(', ')}
-                placeholder="a, b, 1, true"
+                placeholder={t('schema.inspector.enumPlaceholder')}
                 disabled={!editable}
                 onCommit={text => {
                   const items = parseEnumItems(text);
@@ -408,15 +410,15 @@ export function SchemaInspector({
           {info.hasExamples && (
             <div className="jte-schema-facet-row" key={`${version}:examples`}>
               <InputField
-                label="Examples"
+                label={t('schema.inspector.facet.examples')}
                 value={info.examplesText ?? ''}
                 placeholder='["example"]'
-                title="JSON array"
+                title={t('schema.inspector.examplesTitle')}
                 disabled={!editable}
                 onCommit={text => {
                   if (text.trim() === '') return commitKeyword('examples', undefined);
                   const parsed = parseJsonInput(text);
-                  if (!parsed.ok) return report(parsed);
+                  if (!parsed.ok) return report({ ok: false, code: ((parsed as { code?: string }).code ?? 'invalid-json') as 'invalid-json' | 'not-number' | 'expected-integer' });
                   if (!Array.isArray(parsed.value)) return report({ ok: false, code: 'keyword-bad-enum' });
                   return commitKeyword('examples', parsed.value);
                 }}
@@ -426,15 +428,15 @@ export function SchemaInspector({
           {info.hasConst && (
             <div className="jte-schema-facet-row" key={`${version}:const`}>
               <InputField
-                label="Const"
+                label={t('schema.inspector.facet.const')}
                 value={info.constText ?? ''}
-                placeholder="value"
-                title="JSON value"
+                placeholder={t('schema.inspector.valuePlaceholder')}
+                title={t('schema.inspector.constTitle')}
                 disabled={!editable}
                 onCommit={text => {
                   if (text.trim() === '') return commitKeyword('const', undefined);
                   const parsed = parseJsonInput(text);
-                  if (!parsed.ok) return report(parsed);
+                  if (!parsed.ok) return report({ ok: false, code: ((parsed as { code?: string }).code ?? 'invalid-json') as 'invalid-json' | 'not-number' | 'expected-integer' });
                   return commitKeyword('const', parsed.value);
                 }}
               />
@@ -449,7 +451,7 @@ export function SchemaInspector({
                   <button
                     type="button"
                     className="jte-tool"
-                    aria-label={`Add ${keyword} branch`}
+                    aria-label={t('schema.inspector.addBranch', { keyword })}
                     disabled={!editable}
                     onClick={() => report(addSchemaBranch(editor, docId, keyword))}
                   >
@@ -458,7 +460,7 @@ export function SchemaInspector({
                   <button
                     type="button"
                     className="jte-tool"
-                    aria-label={`Remove ${keyword} branch`}
+                    aria-label={t('schema.inspector.removeBranch', { keyword })}
                     disabled={!editable}
                     onClick={() => report(removeSchemaBranch(editor, docId, keyword, info.compositions[keyword] - 1))}
                   >
@@ -473,12 +475,12 @@ export function SchemaInspector({
       </section>
 
       {/* ── Details ────────────────────────────────────────────────────────── */}
-      <section className="jte-schema-section" aria-label="Details">
-        <h4>Details</h4>
+      <section className="jte-schema-section" aria-label={t('schema.inspector.details')}>
+        <h4>{t('schema.inspector.details')}</h4>
         <div className="jte-schema-fields">
           <InputField
             key={`${version}:name`}
-            label="Name"
+            label={t('schema.inspector.name')}
             value={node.key ?? ''}
             disabled={!editable || !canRename}
             onCommit={text => {
@@ -490,18 +492,18 @@ export function SchemaInspector({
             }}
           />
           <SelectField
-            label="Occurrence"
+            label={t('schema.inspector.occurrence')}
             value={graphNode?.required ? 'required' : 'optional'}
             disabled={!editable || !isProperty}
             options={[
-              { value: 'optional', label: 'Optional' },
-              { value: 'required', label: 'Required' },
+              { value: 'optional', label: t('schema.inspector.optional') },
+              { value: 'required', label: t('schema.inspector.required') },
             ]}
             onChange={value => report(editor.setRequired(docId, value === 'required'))}
           />
           {canSpecify && (
             <CheckField
-              label="Specified"
+              label={t('schema.inspector.specified')}
               checked
               disabled={!editable}
               onChange={checked => {
@@ -511,7 +513,7 @@ export function SchemaInspector({
           )}
           <InputField
             key={`${version}:ref`}
-            label="Reference"
+            label={t('schema.inspector.reference')}
             value={info.ref ?? ''}
             placeholder="#/$defs/Name"
             list={refListId}
@@ -520,27 +522,27 @@ export function SchemaInspector({
           />
           <InputField
             key={`${version}:id`}
-            label="Id"
+            label={t('schema.inspector.id')}
             value={info.id ?? ''}
             disabled={!editable}
             onCommit={text => commitKeyword(info.idKey ?? '$id', text.trim() === '' ? undefined : text.trim())}
           />
           <InputField
             key={`${version}:title`}
-            label="Title"
+            label={t('schema.inspector.title')}
             value={info.title ?? ''}
             disabled={!editable}
             onCommit={text => commitKeyword('title', text.trim() === '' ? undefined : text)}
           />
           <TextAreaField
             key={`${version}:description`}
-            label="Description"
+            label={t('schema.inspector.description')}
             value={info.description ?? ''}
             disabled={!editable}
             onCommit={text => commitKeyword('description', text.trim() === '' ? undefined : text)}
           />
           <SelectField
-            label="Type"
+            label={t('schema.inspector.type')}
             value={declared ?? 'any'}
             disabled={!editable}
             options={SCHEMA_TYPE_OPTIONS}
@@ -548,15 +550,15 @@ export function SchemaInspector({
           />
           <InputField
             key={`${version}:default`}
-            label="Default"
+            label={t('schema.inspector.default')}
             value={info.hasDefault ? (info.defaultValue === null ? 'null' : String(info.defaultValue)) : ''}
             disabled={!editable || info.defaultType === null}
-            title={info.defaultType === null ? 'Default is available for scalar types' : undefined}
+            title={info.defaultType === null ? t('schema.inspector.defaultHint') : undefined}
             onCommit={text => {
               if (text.trim() === '') return commitKeyword('default', undefined);
               if (!info.defaultType) return;
               const parsed = parseDefaultInput(text, info.defaultType);
-              if (!parsed.ok) return report(parsed);
+              if (!parsed.ok) return report({ ok: false, code: ((parsed as { code?: string }).code ?? 'invalid-json') as 'invalid-json' | 'not-number' | 'expected-integer' });
               return commitKeyword('default', parsed.value);
             }}
           />
@@ -569,14 +571,14 @@ export function SchemaInspector({
       </section>
 
       {/* ── Constraints ────────────────────────────────────────────────────── */}
-      <section className="jte-schema-section" aria-label="Constraints">
-        <h4>Constraints</h4>
+      <section className="jte-schema-section" aria-label={t('schema.inspector.constraints')}>
+        <h4>{t('schema.inspector.constraints')}</h4>
         <div className="jte-schema-fields">
           {declared === 'string' && (
             <>
               <InputField
                 key={`${version}:minLength`}
-                label="Min Length"
+                label={t('schema.inspector.minLength')}
                 type="number"
                 min={0}
                 step={1}
@@ -586,7 +588,7 @@ export function SchemaInspector({
               />
               <InputField
                 key={`${version}:maxLength`}
-                label="Max Length"
+                label={t('schema.inspector.maxLength')}
                 type="number"
                 min={0}
                 step={1}
@@ -596,14 +598,14 @@ export function SchemaInspector({
               />
               <InputField
                 key={`${version}:pattern`}
-                label="Pattern"
+                label={t('schema.inspector.pattern')}
                 value={info.pattern ?? ''}
                 disabled={!editable}
                 onCommit={text => commitKeyword('pattern', text.trim() === '' ? undefined : text)}
               />
               <InputField
                 key={`${version}:format`}
-                label="Format"
+                label={t('schema.inspector.format')}
                 value={info.format ?? ''}
                 list={formatListId}
                 disabled={!editable}
@@ -620,7 +622,7 @@ export function SchemaInspector({
             <>
               <InputField
                 key={`${version}:minimum`}
-                label="Minimum"
+                label={t('schema.inspector.minimum')}
                 type="number"
                 step="any"
                 value={info.minimum !== null ? String(info.minimum) : ''}
@@ -629,7 +631,7 @@ export function SchemaInspector({
               />
               <InputField
                 key={`${version}:exclusiveMinimum`}
-                label="Exclusive Minimum"
+                label={t('schema.inspector.exclusiveMinimum')}
                 type="number"
                 step="any"
                 value={info.exclusiveMinimum !== null ? String(info.exclusiveMinimum) : ''}
@@ -638,7 +640,7 @@ export function SchemaInspector({
               />
               <InputField
                 key={`${version}:maximum`}
-                label="Maximum"
+                label={t('schema.inspector.maximum')}
                 type="number"
                 step="any"
                 value={info.maximum !== null ? String(info.maximum) : ''}
@@ -647,7 +649,7 @@ export function SchemaInspector({
               />
               <InputField
                 key={`${version}:exclusiveMaximum`}
-                label="Exclusive Maximum"
+                label={t('schema.inspector.exclusiveMaximum')}
                 type="number"
                 step="any"
                 value={info.exclusiveMaximum !== null ? String(info.exclusiveMaximum) : ''}
@@ -656,7 +658,7 @@ export function SchemaInspector({
               />
               <InputField
                 key={`${version}:multipleOf`}
-                label="Multiple Of"
+                label={t('schema.inspector.multipleOf')}
                 type="number"
                 step="any"
                 value={info.multipleOf !== null ? String(info.multipleOf) : ''}
@@ -669,7 +671,7 @@ export function SchemaInspector({
             <>
               <InputField
                 key={`${version}:minItems`}
-                label="Min Items"
+                label={t('schema.inspector.minItems')}
                 type="number"
                 min={0}
                 step={1}
@@ -679,7 +681,7 @@ export function SchemaInspector({
               />
               <InputField
                 key={`${version}:maxItems`}
-                label="Max Items"
+                label={t('schema.inspector.maxItems')}
                 type="number"
                 min={0}
                 step={1}
@@ -688,19 +690,19 @@ export function SchemaInspector({
                 onCommit={text => commitNumber('maxItems', text, true)}
               />
               <CheckField
-                label="Unique Items"
+                label={t('schema.inspector.uniqueItems')}
                 checked={info.uniqueItems}
                 disabled={!editable}
                 onChange={checked => commitKeyword('uniqueItems', checked)}
               />
               <SelectField
-                label="Additional Items"
+                label={t('schema.inspector.additionalItems')}
                 value={info.additionalItems}
                 disabled={!editable}
                 options={[
-                  { value: 'allowed', label: 'Allowed' },
-                  { value: 'forbidden', label: 'Forbidden' },
-                  { value: 'schema', label: 'Schema' },
+                  { value: 'allowed', label: t('schema.inspector.allowed') },
+                  { value: 'forbidden', label: t('schema.inspector.forbidden') },
+                  { value: 'schema', label: t('schema.inspector.schemaOption') },
                 ]}
                 onChange={value => report(setSchemaAdditional(editor, docId, 'additionalItems', value as SchemaAdditionalMode))}
               />
@@ -710,7 +712,7 @@ export function SchemaInspector({
             <>
               <InputField
                 key={`${version}:minProperties`}
-                label="Min Properties"
+                label={t('schema.inspector.minProperties')}
                 type="number"
                 min={0}
                 step={1}
@@ -720,7 +722,7 @@ export function SchemaInspector({
               />
               <InputField
                 key={`${version}:maxProperties`}
-                label="Max Properties"
+                label={t('schema.inspector.maxProperties')}
                 type="number"
                 min={0}
                 step={1}
@@ -729,13 +731,13 @@ export function SchemaInspector({
                 onCommit={text => commitNumber('maxProperties', text, true)}
               />
               <SelectField
-                label="Additional Properties"
+                label={t('schema.inspector.additionalProperties')}
                 value={info.additionalProperties}
                 disabled={!editable}
                 options={[
-                  { value: 'allowed', label: 'Allowed' },
-                  { value: 'forbidden', label: 'Forbidden' },
-                  { value: 'schema', label: 'Schema' },
+                  { value: 'allowed', label: t('schema.inspector.allowed') },
+                  { value: 'forbidden', label: t('schema.inspector.forbidden') },
+                  { value: 'schema', label: t('schema.inspector.schemaOption') },
                 ]}
                 onChange={value => report(setSchemaAdditional(editor, docId, 'additionalProperties', value as SchemaAdditionalMode))}
               />

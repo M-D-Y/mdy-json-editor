@@ -16,7 +16,7 @@ import {
   type EditorModel,
   type SchemaDisplaySettings,
 } from '@mdy-json-editor/core';
-import { JsonField, SchemaDiagram, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
+import { I18nProvider, JsonField, SchemaDiagram, useT, type LocaleCode, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
 import { createFileProvider, suggestedName } from './fileProvider';
 import { SettingsDialog, type YamlParserChoice } from './SettingsDialog';
 
@@ -43,6 +43,8 @@ type View = 'grid' | 'text' | 'split' | 'diagram';
 export interface AppProps {
   /** Начальный текст документа (для тестов и встраивания); по умолчанию — демо-пример. */
   initialText?: string;
+  /** Язык для тестов и встраивания; по умолчанию русский из настроек. */
+  locale?: LocaleCode;
 }
 
 /** Причина, по которой диаграмму нельзя открыть из-за синтаксических ошибок; null — можно. */
@@ -70,7 +72,7 @@ function nodeAtPath(editor: ReturnType<typeof createEditor>, path: (string | num
   return node ?? null;
 }
 
-export default function App({ initialText }: AppProps = {}) {
+function AppBody({ initialText, language, onLanguageChange }: AppProps & { language: LocaleCode; onLanguageChange: (next: LocaleCode) => void }) {
   const [provider] = useState(() => createFileProvider());
   const [editor] = useState(() => createEditor({ text: initialText ?? SAMPLE }));
   const [view, setView] = useState<View>('grid');
@@ -82,6 +84,7 @@ export default function App({ initialText }: AppProps = {}) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [yamlParser, setYamlParser] = useState<YamlParserChoice>('yaml');
   const [theme, setTheme] = useState<AppTheme>('light');
+  const { t: tr } = useT();
   // Настройки отображения Design View хранятся в приложении и переживают смену представления.
   const [diagramSettings, setDiagramSettings] = useState<SchemaDisplaySettings>(() =>
     normalizeDisplaySettings(DEFAULT_SCHEMA_DISPLAY),
@@ -133,13 +136,14 @@ export default function App({ initialText }: AppProps = {}) {
       if (mode === 'diagram') {
         const error = cannotOpenDiagramMessage(editor);
         if (error) {
-          setMessage(error);
+          const syntaxDetail = error.replace(/^Cannot open the diagram: /, '');
+          setMessage(tr(error.includes('the document contains syntax errors') ? 'app.diagramSyntaxErrors' : 'app.diagramSyntaxError', error.includes('the document contains syntax errors') ? undefined : { message: syntaxDetail }));
           return;
         }
       }
       setView(mode);
     },
-    [editor],
+    [editor, tr],
   );
 
   /** Загружает документ в модель: формат по расширению, иначе по содержимому. */
@@ -179,9 +183,9 @@ export default function App({ initialText }: AppProps = {}) {
       const doc = await provider.open();
       if (doc) loadDocument(doc.text, doc.path, doc.name, doc.format);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(tr('app.openFailed', { message: error instanceof Error ? error.message : String(error) }));
     }
-  }, [provider, loadDocument]);
+  }, [provider, loadDocument, tr]);
 
   /** Открыть эталонный документ из test-data (меню File → Open sample). */
   const openSample = useCallback(
@@ -190,12 +194,12 @@ export default function App({ initialText }: AppProps = {}) {
       try {
         const doc = await window.electronAPI?.readSample(name);
         if (doc) loadDocument(doc.text, doc.path, doc.name, doc.format);
-        else setMessage(`The sample ${name} was not found in test-data`);
+        else setMessage(tr('app.sampleNotFound', { name }));
       } catch (error) {
-        setMessage(error instanceof Error ? error.message : String(error));
+        setMessage(tr('app.openFailed', { message: error instanceof Error ? error.message : String(error) }));
       }
     },
-    [provider, loadDocument],
+    [provider, loadDocument, tr],
   );
 
   const save = useCallback(async (): Promise<boolean> => {
@@ -220,11 +224,11 @@ export default function App({ initialText }: AppProps = {}) {
       provider.reportSaveResult(true);
       return true;
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(tr('app.saveFailed', { message: error instanceof Error ? error.message : String(error) }));
       provider.reportSaveResult(false);
       return false;
     }
-  }, [provider, filePath, fileName, editor]);
+  }, [provider, filePath, fileName, editor, tr]);
 
   const saveAs = useCallback(async () => {
     if (!provider.available) return;
@@ -236,9 +240,9 @@ export default function App({ initialText }: AppProps = {}) {
       editor.markSaved();
       setVersion(v => v + 1);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(tr('app.saveFailed', { message: error instanceof Error ? error.message : String(error) }));
     }
-  }, [provider, fileName, editor]);
+  }, [provider, fileName, editor, tr]);
 
   /** Смена темы из меню: применяем и сохраняем. */
   const applyTheme = useCallback(async (next: AppTheme) => {
@@ -322,17 +326,18 @@ export default function App({ initialText }: AppProps = {}) {
         const doc = await provider.read(path);
         loadDocument(doc.text, doc.path, doc.name, doc.format);
       } catch (error) {
-        setMessage(error instanceof Error ? error.message : String(error));
+        setMessage(tr('app.openFailed', { message: error instanceof Error ? error.message : String(error) }));
       }
     },
-    [provider, loadDocument],
+    [provider, loadDocument, tr],
   );
 
-  const saveSettings = async (value: YamlParserChoice, nextTheme: AppTheme) => {
+  const saveSettings = async (value: YamlParserChoice, nextTheme: AppTheme, nextLanguage: LocaleCode) => {
     setYamlParser(value);
     setTheme(nextTheme);
     setSettingsOpen(false);
-    await window.electronAPI?.writeSettings({ yamlParser: value, theme: nextTheme });
+    onLanguageChange(nextLanguage);
+    await window.electronAPI?.writeSettings({ yamlParser: value, theme: nextTheme, language: nextLanguage === 'en' ? 'en' : 'ru' });
   };
 
   /** Сохранение диаграммы схемы в SVG через диалог сохранения. */
@@ -340,7 +345,7 @@ export default function App({ initialText }: AppProps = {}) {
     if (!provider.available) return;
     const base = (fileName ?? 'schema').replace(/\.[^.]+$/, '');
     const saved = await window.electronAPI?.saveDiagramSvg(svg, `${base}-diagram.svg`);
-    if (saved) setMessage(`Diagram saved to ${saved.path}`);
+    if (saved) setMessage(tr('app.savedDiagram', { path: saved.path }));
   };
 
   const kind = editor.documentKind;
@@ -361,33 +366,33 @@ export default function App({ initialText }: AppProps = {}) {
       <header className="app-head">
         <strong>MDY JSON Editor</strong>
         {provider.available && (
-          <span className="app-toolbar" role="toolbar" aria-label="File actions">
-            <button type="button" className="tool" onClick={() => void open()} title="Open (Ctrl+O)">
-              Open
+          <span className="app-toolbar" role="toolbar" aria-label={tr('app.fileActions')}>
+            <button type="button" className="tool" onClick={() => void open()} title={`${tr('app.open')} (Ctrl+O)`}>
+              {tr('app.open')}
             </button>
-            <button type="button" className="tool" onClick={() => void save()} title="Save (Ctrl+S)" disabled={!dirty && filePath !== null}>
-              Save
+            <button type="button" className="tool" onClick={() => void save()} title={`${tr('app.save')} (Ctrl+S)`} disabled={!dirty && filePath !== null}>
+              {tr('app.save')}
             </button>
-            <button type="button" className="tool" onClick={() => void saveAs()} title="Save as (Ctrl+Shift+S)">
-              Save as
-            </button>
-            <span className="toolbar-sep" aria-hidden="true" />
-            <button type="button" className="tool" onClick={() => editor.undo()} disabled={!editor.canUndo} title="Undo (Ctrl+Z)">
-              Undo
-            </button>
-            <button type="button" className="tool" onClick={() => editor.redo()} disabled={!editor.canRedo} title="Redo (Ctrl+Y)">
-              Redo
+            <button type="button" className="tool" onClick={() => void saveAs()} title={`${tr('app.saveAs')} (Ctrl+Shift+S)`}>
+              {tr('app.saveAs')}
             </button>
             <span className="toolbar-sep" aria-hidden="true" />
-            <button type="button" className="tool" onClick={() => editor.expandAll()} title="Expand all">
-              Expand all
+            <button type="button" className="tool" onClick={() => editor.undo()} disabled={!editor.canUndo} title={`${tr('common.undo')} (Ctrl+Z)`}>
+              {tr('common.undo')}
             </button>
-            <button type="button" className="tool" onClick={() => editor.collapseAll()} title="Collapse all">
-              Collapse all
+            <button type="button" className="tool" onClick={() => editor.redo()} disabled={!editor.canRedo} title={`${tr('common.redo')} (Ctrl+Y)`}>
+              {tr('common.redo')}
+            </button>
+            <span className="toolbar-sep" aria-hidden="true" />
+            <button type="button" className="tool" onClick={() => editor.expandAll()} title={tr('app.expandAll')}>
+              {tr('app.expandAll')}
+            </button>
+            <button type="button" className="tool" onClick={() => editor.collapseAll()} title={tr('app.collapseAll')}>
+              {tr('app.collapseAll')}
             </button>
           </span>
         )}
-        <span className="view-switch" role="group" aria-label="View mode">
+        <span className="view-switch" role="group" aria-label={tr('app.viewMode')}>
           {(['grid', 'text', 'split', 'diagram'] as View[]).map(mode => {
             // Диаграмма доступна только для схем: у обычных данных её нет.
             const isSchema = kind.kind === 'json-schema' || kind.kind === 'openapi';
@@ -399,16 +404,16 @@ export default function App({ initialText }: AppProps = {}) {
                 className="tool"
                 aria-pressed={view === mode}
                 disabled={disabled}
-                title={disabled ? 'The diagram is available for JSON Schema and OpenAPI documents' : undefined}
+                title={disabled ? tr('app.diagramUnavailable') : undefined}
                 onClick={() => changeView(mode)}
               >
-                {mode === 'grid' ? 'Grid' : mode === 'text' ? 'Text' : mode === 'split' ? 'Split' : 'Diagram'}
+                {tr(mode === 'grid' ? 'app.view.grid' : mode === 'text' ? 'app.view.text' : mode === 'split' ? 'app.view.split' : 'app.view.diagram')}
               </button>
             );
           })}
         </span>
         <label className="format-pick">
-          Format{' '}
+          {tr('app.format')}{' '}
           <select
             value={format}
             onChange={event => {
@@ -422,12 +427,12 @@ export default function App({ initialText }: AppProps = {}) {
           </select>
         </label>
         <span className="app-doc" title={filePath ?? undefined}>
-          {fileName ?? 'Untitled'}
+          {fileName ?? tr('app.untitled')}
           {dirty ? ' •' : ''}
         </span>
         {provider.available && (
-          <button type="button" className="tool" onClick={() => setSettingsOpen(true)} title="Settings (Ctrl+,)">
-            Settings
+          <button type="button" className="tool" onClick={() => setSettingsOpen(true)} title={`${tr('app.settingsButton')} (Ctrl+,)`}>
+            {tr('app.settingsButton')}
           </button>
         )}
       </header>
@@ -443,12 +448,13 @@ export default function App({ initialText }: AppProps = {}) {
 
       <main className={`app-main app-main-${view}`}>
         {view !== 'text' && view !== 'diagram' && (
-          <section className="panel grid-panel" aria-label="Table view">
+          <section className="panel grid-panel" aria-label={tr('app.tableView')}>
             <JsonField
               editor={editor}
               maxHeight="none"
-              label="Document"
+              label={tr('tree.untitled')}
               className="app-field"
+              locale={language}
               onShowText={showText}
               onActiveChange={setActiveNodeId}
               hideUndoRedo
@@ -457,11 +463,12 @@ export default function App({ initialText }: AppProps = {}) {
           </section>
         )}
         {view === 'diagram' && (
-          <section className="panel diagram-panel" aria-label="Schema diagram">
+          <section className="panel diagram-panel" aria-label={tr('app.diagramView')}>
             <SchemaDiagram
               editor={editor}
               height="100%"
               settings={diagramSettings}
+              locale={language}
               onSettingsChange={setDiagramSettings}
               onShowText={path => {
                 // Переход к месту схемы: показываем фрагмент узла в тексте.
@@ -493,38 +500,51 @@ export default function App({ initialText }: AppProps = {}) {
           </section>
         )}
         {view !== 'grid' && view !== 'diagram' && (
-          <section className="panel text-panel" aria-label="Text view">
-            <Suspense fallback={<div className="panel-foot">Loading the text editor…</div>}>
+          <section className="panel text-panel" aria-label={tr('app.textView')}>
+            <Suspense fallback={<div className="panel-foot">{tr('app.loadingTextEditor')}</div>}>
               <CodeEditor editor={editor} ref={textRef} className="app-code" />
             </Suspense>
           </section>
         )}
       </main>
 
-      <footer className="app-status" role="status" aria-label="Status bar">
-        <span className="app-status-kind" title="Document type">
+      <footer className="app-status" role="status" aria-label={tr('app.statusBar')}>
+        <span className="app-status-kind" title={tr('app.statusKind')}>
           {editor.format.toUpperCase()} · {KIND_LABEL[kind.kind] ?? kind.kind}
           {kind.version ? ` ${kind.version}` : ''}
         </span>
         <span className="app-status-path" title={filePath ?? undefined}>
-          {filePath ?? 'Not saved yet'}
+          {filePath ?? tr('app.notSaved')}
         </span>
         {activeNodeId && (
-          <span className="app-status-node" title="Selected node path">
+          <span className="app-status-node" title={tr('app.statusNode')}>
             {formatPath(editor.getNode(activeNodeId)?.getPath() ?? [])}
           </span>
         )}
       </footer>
 
-      {dragging && <div className="app-drop">Drop a JSON or YAML file to open it</div>}
+      {dragging && <div className="app-drop">{tr('app.dropFile')}</div>}
 
       <SettingsDialog
         open={settingsOpen}
         value={yamlParser}
         theme={theme}
-        onSave={(value, nextTheme) => void saveSettings(value, nextTheme)}
+        onSave={(value, nextTheme, nextLanguage) => void saveSettings(value, nextTheme, nextLanguage)}
         onClose={() => setSettingsOpen(false)}
       />
     </div>
+  );
+}
+
+export default function App({ initialText, locale }: AppProps = {}) {
+  const [language, setLanguage] = useState<LocaleCode>(locale ?? 'ru');
+  useEffect(() => {
+    if (locale !== undefined || !window.electronAPI) return;
+    void window.electronAPI.readSettings?.().then(settings => setLanguage(settings.language === 'en' ? 'en' : 'ru'));
+  }, [locale]);
+  return (
+    <I18nProvider locale={language}>
+      <AppBody initialText={initialText} language={language} onLanguageChange={setLanguage} />
+    </I18nProvider>
   );
 }
