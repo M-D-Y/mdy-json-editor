@@ -222,6 +222,11 @@ class GraphBuilder {
     return this.visited.has(doc);
   }
 
+  /** Идентификатор уже включённого в граф узла (например, раскрытого по $ref). */
+  existingNodeId(doc: DocNode): string | null {
+    return this.byDoc.get(doc)?.id ?? null;
+  }
+
   /** Узел по документному узлу; повторный визит даёт ref-узел. */
   visit(
     doc: DocNode,
@@ -421,9 +426,24 @@ export function buildSchemaGraph(
       for (const entry of map.children) {
         if (entry.key === null) continue;
         builder.definitions.push({ name: entry.key, keyword: mapKey, docId: entry.id });
-        if (builder.isVisited(entry)) continue;
+        if (builder.isVisited(entry)) {
+          const existingId = builder.existingNodeId(entry);
+          if (existingId && !roots.includes(existingId)) roots.push(existingId);
+          continue;
+        }
         roots.push(builder.visit(entry, entry.key, null, null, false, { isDefinition: true }));
       }
+    }
+  }
+  // Внешняя цель $ref не входит в definitions основного документа — показываем
+  // её отдельным корнем, чтобы поддерево внешней схемы было видно на диаграмме.
+  const rootIds = new Set(roots);
+  for (const node of builder.nodes) {
+    if (!node.external || node.parent === null || rootIds.has(node.id)) continue;
+    const parent = builder.nodes.find(item => item.id === node.parent);
+    if (parent && parent.external === null) {
+      roots.push(node.id);
+      rootIds.add(node.id);
     }
   }
   return { nodes: builder.nodes, edges: builder.edges, roots, definitions: builder.definitions, warnings: builder.warnings };

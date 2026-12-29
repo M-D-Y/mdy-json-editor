@@ -11,11 +11,16 @@ import { describe, expect, it } from 'vitest';
 import { createEditor, type DocNode } from '../editor/index.js';
 import { buildSchemaGraph, constraintsOf, type SchemaGraph } from '../editor/schemaGraph.js';
 import {
+  DEFAULT_SCHEMA_DISPLAY,
+  SCHEMA_DISPLAY_PRESETS,
   contains,
   layoutSchemaGraph,
   normalizeDisplaySettings,
   overlaps,
+  parseSchemaDisplayProfile,
   schemaCardLayout,
+  schemaCardTypeLabel,
+  serializeSchemaDisplayProfile,
 } from '../editor/schemaLayout.js';
 
 const DRAFT7 = 'http://json-schema.org/draft-07/schema#';
@@ -79,6 +84,14 @@ describe('schema graph for Design View', () => {
     expect(graph.nodes.some(node => node.name === 'Unused' && node.isDefinition)).toBe(true);
     expect(byName(graph, 'pet')?.ref).toBe('#/definitions/Pet');
     expect(byName(graph, 'pet')?.refTarget).toBeTruthy();
+    const petNode = graph.nodes.find(node => node.id === byName(graph, 'pet')?.refTarget);
+    expect(petNode?.kind).toBe('group');
+    expect(graph.roots).toContain(petNode!.id);
+    const layout = layoutSchemaGraph(graph);
+    expect(layout.groups.some(group => group.id === petNode!.id)).toBe(true);
+    const petName = byName(graph, 'name');
+    expect(petName).toBeTruthy();
+    expect(layout.nodes.some(node => node.id === petName!.id)).toBe(true);
     expect(graph.warnings.filter(w => w.includes('Unresolved'))).toEqual([]);
   });
 
@@ -131,6 +144,11 @@ describe('schema graph for Design View', () => {
     expect(city.external).toBe('common.json');
     expect(city.key.startsWith('common.json::')).toBe(true);
     expect(byName(graph, 'address')?.external).toBeNull();
+    // Внешняя цель ссылки становится отдельным корнем раскладки.
+    expect(graph.roots).toContain(target.id);
+    const layout = layoutSchemaGraph(graph);
+    expect(layout.groups.some(group => group.id === target.id)).toBe(true);
+    expect(layout.nodes.some(node => node.id === city.id)).toBe(true);
   });
 
   it('formats constraints by declared type and hides stale ones', () => {
@@ -154,6 +172,62 @@ describe('schema graph for Design View', () => {
     expect(constraintsOf(prop('stale'))).toEqual([]);
     expect(constraintsOf(prop('any'))).toEqual(['2 <= length']);
     expect(constraintsOf(prop('flag'))).toEqual([]);
+  });
+});
+
+describe('schema display profiles', () => {
+  it('uses distinct predefined profiles and normalizes custom settings', () => {
+    expect(SCHEMA_DISPLAY_PRESETS.default).toEqual(DEFAULT_SCHEMA_DISPLAY);
+    expect(SCHEMA_DISPLAY_PRESETS.compact.showDetails).toBe(false);
+    expect(SCHEMA_DISPLAY_PRESETS.compact.widths).toEqual({ min: 140, max: 220 });
+    expect(SCHEMA_DISPLAY_PRESETS.detailed.descriptions.show).toBe(true);
+    expect(SCHEMA_DISPLAY_PRESETS.detailed.distances.parentChild).toBeGreaterThan(
+      SCHEMA_DISPLAY_PRESETS.default.distances.parentChild,
+    );
+    const normalized = normalizeDisplaySettings({ widths: { min: 400, max: 200 }, distances: { parentChild: 0, childChild: 1 } });
+    expect(normalized.widths).toEqual({ min: 400, max: 400 });
+    expect(normalized.distances).toEqual({ parentChild: 8, childChild: 4 });
+  });
+
+  it('round-trips a serialized profile', () => {
+    const settings = normalizeDisplaySettings({
+      widths: { min: 190, max: 340 },
+      distances: { parentChild: 48, childChild: 16 },
+      showDetails: false,
+      placeholders: false,
+      descriptions: { show: true, limitWidth: 200 },
+    });
+    const text = serializeSchemaDisplayProfile(settings);
+    expect(JSON.parse(text)).toMatchObject({
+      version: 1,
+      widths: { min: 190, max: 340 },
+      distances: { parentChild: 48, childChild: 16 },
+      show: { details: false, placeholders: false, descriptions: true },
+      descriptionWidth: 200,
+    });
+    const parsed = parseSchemaDisplayProfile(text);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.settings).toEqual(settings);
+  });
+
+  it('rejects malformed profiles without producing settings', () => {
+    const base = JSON.parse(serializeSchemaDisplayProfile(DEFAULT_SCHEMA_DISPLAY));
+    const invalid = [
+      'not json',
+      '[]',
+      JSON.stringify({ ...base, version: 2 }),
+      JSON.stringify({ ...base, widths: { min: '160', max: 300 } }),
+      JSON.stringify({ ...base, widths: { min: 400, max: 300 } }),
+      JSON.stringify({ ...base, widths: { min: 160, max: 900 } }),
+      JSON.stringify({ ...base, distances: { parentChild: 0, childChild: 20 } }),
+      JSON.stringify({ ...base, show: { ...base.show, details: 'yes' } }),
+      JSON.stringify({ ...base, descriptionWidth: 10 }),
+    ];
+    for (const text of invalid) {
+      const parsed = parseSchemaDisplayProfile(text);
+      expect(parsed.ok).toBe(false);
+      if (!parsed.ok) expect(parsed.error.length).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -244,5 +318,35 @@ describe('schema layout options for Design View', () => {
       }
     }
     expect(layout.placeholders.length).toBeGreaterThan(0);
+  });
+
+  it('uses Parent/Child for horizontal nesting offset and Child/Child for vertical row gaps', () => {
+    const chain = graphOf({
+      type: 'object',
+      properties: { child: { type: 'object', properties: { leaf: { type: 'string' } } } },
+    });
+    const chainRoot = chain.nodes.find(node => node.isRoot)!;
+    const child = chain.nodes.find(node => node.name === 'child')!;
+    const indented = layoutSchemaGraph(chain, { distances: { parentChild: 80, childChild: 20 } });
+    const tight = layoutSchemaGraph(chain, { distances: { parentChild: 24, childChild: 20 } });
+    const rootGroupOf = (layout: ReturnType<typeof layoutSchemaGraph>) => layout.groups.find(group => group.id === chainRoot.id)!;
+    const childGroupOf = (layout: ReturnType<typeof layoutSchemaGraph>) => layout.groups.find(group => group.id === child.id)!;
+    expect(childGroupOf(indented).x - rootGroupOf(indented).x).toBe(80);
+    expect(childGroupOf(tight).x - rootGroupOf(tight).x).toBe(24);
+
+    const wide = graphOf({
+      type: 'object',
+      properties: { a: { type: 'string' }, b: { type: 'string' }, c: { type: 'string' } },
+    });
+    const looseRows = layoutSchemaGraph(wide, { distances: { parentChild: 40, childChild: 60 } });
+    const tightRows = layoutSchemaGraph(wide, { distances: { parentChild: 40, childChild: 12 } });
+    expect(looseRows.height - tightRows.height).toBe(48);
+  });
+
+  it('labels an untyped property as any', () => {
+    const graph = graphOf({ type: 'object', properties: { value: { description: 'No type' } } });
+    const node = graph.nodes.find(item => item.name === 'value')!;
+    expect(schemaCardTypeLabel(node)).toBe('any');
+    expect(schemaCardLayout(node, normalizeDisplaySettings()).typeLine).toBe('any');
   });
 });

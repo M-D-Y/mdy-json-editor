@@ -62,6 +62,27 @@ export const DEFAULT_SCHEMA_DISPLAY: SchemaDisplaySettings = {
   placeholders: true,
 };
 
+/** Предустановленные профили отображения (Predefined). */
+export const SCHEMA_DISPLAY_PRESETS: Readonly<Record<'default' | 'compact' | 'detailed', SchemaDisplaySettings>> = {
+  default: DEFAULT_SCHEMA_DISPLAY,
+  compact: {
+    widths: { min: 140, max: 220 },
+    distances: { parentChild: 24, childChild: 12 },
+    showDetails: false,
+    descriptions: { show: false, limitWidth: 200 },
+    placeholders: true,
+  },
+  detailed: {
+    widths: { min: 200, max: 360 },
+    distances: { parentChild: 56, childChild: 24 },
+    showDetails: true,
+    descriptions: { show: true, limitWidth: 260 },
+    placeholders: true,
+  },
+};
+
+export type SchemaDisplayPresetName = keyof typeof SCHEMA_DISPLAY_PRESETS;
+
 /** Прямоугольник на плоскости. */
 export interface Rect {
   x: number;
@@ -132,11 +153,73 @@ export function normalizeDisplaySettings(options: LayoutOptions = {}): SchemaDis
   };
 }
 
+/** Сериализует профиль отображения в JSON (формат файла профиля, версия 1). */
+export function serializeSchemaDisplayProfile(settings: SchemaDisplaySettings): string {
+  const normalized = normalizeDisplaySettings(settings);
+  return JSON.stringify(
+    {
+      version: 1,
+      widths: { ...normalized.widths },
+      distances: { ...normalized.distances },
+      show: {
+        details: normalized.showDetails,
+        placeholders: normalized.placeholders,
+        descriptions: normalized.descriptions.show,
+      },
+      descriptionWidth: normalized.descriptions.limitWidth,
+    },
+    null,
+    2,
+  );
+}
+
+/** Разбирает и проверяет профиль отображения; при ошибке настройки не меняются. */
+export function parseSchemaDisplayProfile(
+  text: string,
+): { ok: true; settings: SchemaDisplaySettings } | { ok: false; error: string } {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: 'Profile is not valid JSON' };
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'Profile must be a JSON object' };
+  const object = raw as Record<string, unknown>;
+  if (object.version !== 1) return { ok: false, error: 'Unsupported profile version' };
+  const widths = object.widths as Record<string, unknown> | undefined;
+  const distances = object.distances as Record<string, unknown> | undefined;
+  const show = object.show as Record<string, unknown> | undefined;
+  const number = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+  if (!widths || !number(widths.min) || !number(widths.max)) return { ok: false, error: 'Profile widths are invalid' };
+  if (!distances || !number(distances.parentChild) || !number(distances.childChild)) {
+    return { ok: false, error: 'Profile distances are invalid' };
+  }
+  if (!show || typeof show.details !== 'boolean' || typeof show.placeholders !== 'boolean' || typeof show.descriptions !== 'boolean') {
+    return { ok: false, error: 'Profile show flags are invalid' };
+  }
+  if (!number(object.descriptionWidth)) return { ok: false, error: 'Profile descriptionWidth is invalid' };
+  if (widths.min < 80 || widths.max < widths.min || widths.max > 800) return { ok: false, error: 'Profile width limits are out of range' };
+  if (distances.parentChild < 8 || distances.childChild < 4 || distances.parentChild > 400 || distances.childChild > 400) {
+    return { ok: false, error: 'Profile distances are out of range' };
+  }
+  if (object.descriptionWidth < 80 || object.descriptionWidth > 1200) return { ok: false, error: 'Profile descriptionWidth is out of range' };
+  return {
+    ok: true,
+    settings: normalizeDisplaySettings({
+      widths: { min: widths.min, max: widths.max },
+      distances: { parentChild: distances.parentChild, childChild: distances.childChild },
+      showDetails: show.details,
+      placeholders: show.placeholders,
+      descriptions: { show: show.descriptions, limitWidth: object.descriptionWidth },
+    }),
+  };
+}
+
 /** Подпись типа узла (как на карточке). */
 export function schemaCardTypeLabel(node: SchemaGraphNode): string {
   if (node.ref) return node.ref;
   if (node.kind === 'composition') return node.name;
-  return node.type ?? 'schema';
+  return node.type ?? (node.isProperty ? 'any' : 'schema');
 }
 
 /** Строки деталей карточки: ограничения, enum, default. */
@@ -261,7 +344,8 @@ export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {
   const placed = new Map<string, LaidOutNode>();
   const cards = new Map<string, SchemaCardLayout>();
   const sizes = new Map<string, Size>();
-  const gapX = settings.distances.parentChild;
+  // Горизонтальный отступ между уровнями иерархии и вертикальный зазор между рядами соседей.
+  const indentX = settings.distances.parentChild;
   const gapY = settings.distances.childChild;
 
   const cardOf = (node: SchemaGraphNode): SchemaCardLayout => {
@@ -316,9 +400,9 @@ export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {
     const rowHeights = rows.map(row => Math.max(...row.map(cell => cell.size.height)));
     const contentWidth = Math.max(
       card.width,
-      columnWidths.reduce((sum, w) => sum + w, 0) + gapX * Math.max(0, columns - 1),
+      columnWidths.reduce((sum, w) => sum + w, 0) + COLUMN_GAP * Math.max(0, columns - 1),
     );
-    const width = contentWidth + GROUP_PADDING * 2;
+    const width = Math.max(card.width, indentX + contentWidth) + GROUP_PADDING;
     const height =
       GROUP_HEADER +
       GROUP_PADDING +
@@ -373,7 +457,7 @@ export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {
     const columnWidths = Array.from({ length: columns }, (_, c) => Math.max(0, ...rows.map(row => row[c]?.size.width ?? 0)));
     let y = frameTop + GROUP_HEADER;
     for (const row of rows) {
-      let x = frameLeft + GROUP_PADDING;
+      let x = frameLeft + indentX;
       let rowHeight = 0;
       for (let column = 0; column < row.length; column++) {
         const cell = row[column];
@@ -390,7 +474,7 @@ export function layoutSchemaGraph(graph: SchemaGraph, options: LayoutOptions = {
           });
         }
         rowHeight = Math.max(rowHeight, cell.size.height);
-        x += columnWidths[column] + gapX;
+        x += columnWidths[column] + COLUMN_GAP;
       }
       y += rowHeight + gapY;
     }
