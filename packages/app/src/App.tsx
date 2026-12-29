@@ -5,7 +5,17 @@
 
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { createEditor, detectFormat, formatPath, type DocFormat, type DocNode } from '@mdy-json-editor/core';
+import {
+  DEFAULT_SCHEMA_DISPLAY,
+  createEditor,
+  detectFormat,
+  formatPath,
+  normalizeDisplaySettings,
+  type DocFormat,
+  type DocNode,
+  type EditorModel,
+  type SchemaDisplaySettings,
+} from '@mdy-json-editor/core';
 import { JsonField, SchemaDiagram, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
 import { createFileProvider, suggestedName } from './fileProvider';
 import { SettingsDialog, type YamlParserChoice } from './SettingsDialog';
@@ -30,6 +40,19 @@ const SAMPLE = `{
 
 type View = 'grid' | 'text' | 'split' | 'diagram';
 
+export interface AppProps {
+  /** Начальный текст документа (для тестов и встраивания); по умолчанию — демо-пример. */
+  initialText?: string;
+}
+
+/** Причина, по которой диаграмму нельзя открыть из-за синтаксических ошибок; null — можно. */
+export function cannotOpenDiagramMessage(editor: EditorModel): string | null {
+  if (editor.valid) return null;
+  const error = editor.diagnostics.find(diagnostic => diagnostic.severity === 'error');
+  if (!error) return 'Cannot open the diagram: the document contains syntax errors';
+  return `Cannot open the diagram: ${error.message} (line ${error.line}, column ${error.column})`;
+}
+
 const KIND_LABEL: Record<string, string> = {
   empty: 'empty',
   data: 'JSON / YAML',
@@ -47,9 +70,9 @@ function nodeAtPath(editor: ReturnType<typeof createEditor>, path: (string | num
   return node ?? null;
 }
 
-export default function App() {
+export default function App({ initialText }: AppProps = {}) {
   const [provider] = useState(() => createFileProvider());
-  const [editor] = useState(() => createEditor({ text: SAMPLE }));
+  const [editor] = useState(() => createEditor({ text: initialText ?? SAMPLE }));
   const [view, setView] = useState<View>('grid');
   const [format, setFormat] = useState<DocFormat>(editor.format);
   const [filePath, setFilePath] = useState<string | null>(null);
@@ -59,6 +82,10 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [yamlParser, setYamlParser] = useState<YamlParserChoice>('yaml');
   const [theme, setTheme] = useState<AppTheme>('light');
+  // Настройки отображения Design View хранятся в приложении и переживают смену представления.
+  const [diagramSettings, setDiagramSettings] = useState<SchemaDisplaySettings>(() =>
+    normalizeDisplaySettings(DEFAULT_SCHEMA_DISPLAY),
+  );
   // Выбранный в таблице узел — его путь показывается в строке состояния.
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   // Реакция на смену темы ОС при выборе «System».
@@ -96,9 +123,24 @@ export default function App() {
   }, []);
 
   const showText = useCallback((target: TextLocation) => {
-    setView(v => (v === 'grid' ? 'split' : v));
+    setView(v => (v === 'grid' || v === 'diagram' ? 'split' : v));
     setTimeout(() => textRef.current?.reveal(target.offset, target.length), 0);
   }, []);
+
+  /** Переход к представлению; Diagram не открывается при синтаксических ошибках. */
+  const changeView = useCallback(
+    (mode: View) => {
+      if (mode === 'diagram') {
+        const error = cannotOpenDiagramMessage(editor);
+        if (error) {
+          setMessage(error);
+          return;
+        }
+      }
+      setView(mode);
+    },
+    [editor],
+  );
 
   /** Загружает документ в модель: формат по расширению, иначе по содержимому. */
   const loadDocument = useCallback(
@@ -248,6 +290,9 @@ export default function App() {
         case 'view:split':
           setView('split');
           break;
+        case 'view:diagram':
+          changeView('diagram');
+          break;
         case 'view:themeLight':
           void applyTheme('light');
           break;
@@ -261,7 +306,7 @@ export default function App() {
           break;
       }
     });
-  }, [provider, open, openSample, save, saveAs, editor, applyTheme]);
+  }, [provider, open, openSample, save, saveAs, editor, applyTheme, changeView]);
 
   // Перетаскивание файла на окно.
   const onDrop = useCallback(
@@ -355,7 +400,7 @@ export default function App() {
                 aria-pressed={view === mode}
                 disabled={disabled}
                 title={disabled ? 'The diagram is available for JSON Schema and OpenAPI documents' : undefined}
-                onClick={() => setView(mode)}
+                onClick={() => changeView(mode)}
               >
                 {mode === 'grid' ? 'Grid' : mode === 'text' ? 'Text' : mode === 'split' ? 'Split' : 'Diagram'}
               </button>
@@ -416,12 +461,34 @@ export default function App() {
             <SchemaDiagram
               editor={editor}
               height="100%"
+              settings={diagramSettings}
+              onSettingsChange={setDiagramSettings}
               onShowText={path => {
                 // Переход к месту схемы: показываем фрагмент узла в тексте.
                 const target = nodeAtPath(editor, path);
                 if (target) showText({ offset: target.range.start, length: target.range.nodeEnd - target.range.start });
               }}
               onExportSvg={svg => void exportSvg(svg)}
+              onLoadProfile={async () => {
+                if (!provider.available) return null;
+                const doc = await provider.open();
+                return doc ? { name: doc.name, text: doc.text } : null;
+              }}
+              onSaveProfile={async (text, suggestedName) => {
+                if (!provider.available) return false;
+                const saved = await provider.saveAs(text, suggestedName, 'json');
+                return saved !== null;
+              }}
+              onAddExternalSchema={async () => {
+                if (!provider.available) return null;
+                const doc = await provider.open();
+                return doc ? { name: doc.name, text: doc.text, path: doc.path } : null;
+              }}
+              onRefreshExternalSchema={async (name, path) => {
+                if (!provider.available || !path) return null;
+                const doc = await provider.read(path);
+                return { name: doc.name || name, text: doc.text };
+              }}
             />
           </section>
         )}

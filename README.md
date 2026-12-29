@@ -14,7 +14,7 @@
 
 **Схемы и Required.** Schema walker распознаёт схемы в JSON Schema и OpenAPI: корневые и вложенные (`properties`, `items`, `allOf`/`anyOf`/`oneOf`, `$defs`, `components.schemas`, ответы, параметры), включая Swagger 2.0. У свойств схемы видны и правятся **Required** (галочка добавляет и убирает имя в `required[]` родителя), **Format**, **Enum** и **Default**; Type показывает `type` схемы или `$ref`, локальные ссылки разрешаются переходом.
 
-**Диаграмма схемы.** Для документа-схемы доступен вид **Diagram**: свойства показываются карточками, объекты и массивы — группами **Properties** и **Items** с кардинальностью (`[0]`, `[0]+`, `items <= 1`), ограничения (`unique`, `minItems`, `maxItems`, `pattern`) — в подписи группы и карточки, `enum` и `default` — на карточке. Поток идёт слева направо, связи ортогональные; `$ref` разрешается, а циклическая ссылка показывается пунктирным ref-узлом без зависания. Есть pan/zoom, **Fit to screen**, панель свойств выбранного узла с переходом к месту в тексте, сворачивание групп, поиск по имени поля, подсветка связей и экспорт в SVG. Раскладка и граф строятся в ядре (`buildSchemaGraph`, `layoutSchemaGraph`), рендер — на SVG без внешних библиотек.
+**Диаграмма схемы (Design View).** Для документа JSON Schema доступен вид **Diagram**: свойства показываются карточками, объекты и массивы — контейнерами с кардинальностью (`[0]`, `[0]+`, `items <= 1`), ограничения (`unique`, `minItems`, `maxItems`, `pattern`) — в подписи и карточке, `enum` и `default` — на карточке. Поток идёт слева направо, связи ортогональные; `$ref` разрешается, а циклическая ссылка показывается пунктирным ref-узлом без зависания. В Design View можно менять тип, обязательность (`Occurrence`), ограничения, фасеты (`enum`, `examples`, `const`, `allOf`/`anyOf`/`oneOf`), `Type`, `Default` и другие поля инспектора, добавлять свойства и `items` через плейсхолдеры **Add Property** / **Add Items**, удалять и переименовывать элементы. Снятие **Specified** убирает свойство или определение из JSON, оставляя неактивную карточку-снимок в сессии до возврата. **Overview** показывает `definitions`, `resourceDefinitions` и **External Schemas** (подключение JSON/YAML-файла, разрешение внешних `$ref`, повторное чтение), а также переключает версию стандарта (`draft-07`, `2019-09`, `2020-12`) и режим Tree/Table. **Settings** настраивает ширины блоков, отступы `Parent/Child` и `Child/Child`, показ деталей, плейсхолдеров и описаний с переносом, а также профили **Default/Compact/Detailed** и `Load`/`Save`. Есть pan/zoom, **Fit to screen**, поиск, подсветка связей, экспорт SVG, Undo/Redo через общую историю и блокировка перехода в Diagram при синтаксических ошибках с указанием строки и столбца. Для OpenAPI диаграмма остаётся просмотром. Раскладка и граф строятся в ядре (`buildSchemaGraph`, `layoutSchemaGraph`), рендер — на SVG без внешних библиотек.
 
 **Валидация.** Ошибки синтаксиса, проверка схемы по метасхеме (draft 07 / 2019-09 / 2020-12), обязательная структура OpenAPI (`info`, `paths`, методы, `responses`) и данные по внешней схеме. Ошибки показываются с позицией.
 
@@ -216,6 +216,8 @@ import { SchemaDiagram } from '@mdy-json-editor/ui';
   editor={editor}
   onShowText={path => console.log('show in text', path)}
   onExportSvg={svg => download('schema.svg', svg)}
+  onAddExternalSchema={async () => pickJsonOrYamlFile()}
+  onRefreshExternalSchema={async (name, path) => readExternal(path)}
 />;
 ```
 
@@ -228,7 +230,7 @@ const graph = buildSchemaGraph(editor.getRows()[0] ?? null, editor.documentKind.
 const layout = layoutSchemaGraph(graph, { collapsed: new Set() });
 ```
 
-Ограничения MVP: экспорт только в SVG (PNG — позже), редактирования прямо на диаграмме нет.
+Необязательные колбэки файловых операций (`onLoadProfile`, `onSaveProfile`, `onAddExternalSchema`, `onRefreshExternalSchema`) позволяют встроить диалоги приложения: в настольной версии используются существующие `openFile`/`saveFileAs`/`readFile`, в веб-демо — скрытый `input[type=file]` и скачивание JSON. Настройки отображения можно передать контролируемо (`settings` + `onSettingsChange`), чтобы они сохранялись при переключении видов. Внешние схемы и снимки **Specified** живут только в текущей сессии и в документ не записываются. Редактирование доступно для `json-schema` с версией `draft-07`, `2019-09` или `2020-12`; OpenAPI и неподдерживаемые версии показываются только для просмотра (для неподдерживаемой версии достаточно выбрать поддерживаемую в Overview).
 
 ### Эталонный документ
 

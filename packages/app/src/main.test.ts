@@ -107,9 +107,11 @@ describe('menu', () => {
     expect(file.find(item => item.label === 'Save')!.accelerator).toBe('CmdOrCtrl+S');
     const view = template.find(item => item.label === 'View')!.submenu as {
       label?: string;
+      accelerator?: string;
       submenu?: { label?: string; checked?: boolean }[];
     }[];
-    expect(view.map(item => item.label).filter(Boolean)).toEqual(['Grid', 'Text', 'Split', 'Theme', 'Reload', 'Developer Tools']);
+    expect(view.map(item => item.label).filter(Boolean)).toEqual(['Grid', 'Text', 'Split', 'Diagram', 'Theme', 'Reload', 'Developer Tools']);
+    expect(view.find(item => item.label === 'Diagram')!.accelerator).toBe('CmdOrCtrl+4');
     // Тема выбирается подменю с отметкой текущего варианта.
     const themeMenu = view.find(item => item.label === 'Theme')!.submenu as { label?: string; checked?: boolean }[];
     expect(themeMenu.map(item => item.label)).toEqual(['Light', 'Dark', 'System']);
