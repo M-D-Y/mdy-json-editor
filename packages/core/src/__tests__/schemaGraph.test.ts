@@ -136,6 +136,6 @@ describe('cardinalityOf', () => {
 describe('constraintsOf', () => {
   it('collects unique and length constraints', () => {
     const editor = createEditor({ text: JSON.stringify({ type: 'array', uniqueItems: true, minItems: 1 }) });
-    expect(constraintsOf(editor.getRows()[0]!)).toEqual(['unique', 'minItems 1']);
+    expect(constraintsOf(editor.getRows()[0]!)).toEqual(['unique', '1 <= items']);
   });
 });

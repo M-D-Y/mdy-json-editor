@@ -5,7 +5,12 @@
 
 
 import { useMemo, useRef, useState } from 'react';
-import { createEditor } from '@mdy-json-editor/core';
+import {
+  DEFAULT_SCHEMA_DISPLAY,
+  createEditor,
+  normalizeDisplaySettings,
+  type SchemaDisplaySettings,
+} from '@mdy-json-editor/core';
 import { JsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
 import { CodeEditor } from '@mdy-json-editor/ui/text';
 import { configYaml, petstoreJson, petstoreYaml, testJson, testSchema, usersJson } from './data/documents';
@@ -32,10 +37,41 @@ export default function App() {
   const [model] = useState(() => createEditor({ text: sample.text }));
   // Схема для диаграммы — эталонная test-SCHEMA.json из test-data.
   const [schemaModel] = useState(() => createEditor({ text: testSchema }));
+  const [diagramSettings, setDiagramSettings] = useState<SchemaDisplaySettings>(() =>
+    normalizeDisplaySettings(DEFAULT_SCHEMA_DISPLAY),
+  );
   const [readOnly, setReadOnly] = useState(false);
   const [theme, setTheme] = useState<ThemeName>('light');
   const [dialogOpen, setDialogOpen] = useState(false);
   const openButton = useRef<HTMLButtonElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingFileRef = useRef<((file: File | null) => void) | null>(null);
+
+  /** Открывает системный выбор файла и возвращает выбранный файл (или null при отмене). */
+  const pickFile = (accept: string): Promise<File | null> =>
+    new Promise(resolve => {
+      const input = fileInputRef.current;
+      if (!input) {
+        resolve(null);
+        return;
+      }
+      pendingFileRef.current = resolve;
+      input.accept = accept;
+      input.value = '';
+      input.click();
+    });
+
+  /** Скачивает текст файлом (профиль настроек). */
+  const downloadText = (name: string, text: string): boolean => {
+    if (typeof URL.createObjectURL !== 'function') return false;
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    URL.revokeObjectURL(url);
+    return true;
+  };
 
   const load = (id: (typeof SAMPLES)[number]['id']) => {
     const next = SAMPLES.find(s => s.id === id) ?? SAMPLES[0];
@@ -159,10 +195,41 @@ export default function App() {
         <section className="panel">
           <h2 className="panel-title">Schema diagram</h2>
           <p className="panel-note">
-            <code>&lt;SchemaDiagram editor=&#123;editor&#125; /&gt;</code> — the same diagram as in the desktop app, embedded in a
-            plain page: cards, groups, pan/zoom and SVG export.
+            <code>&lt;SchemaDiagram editor=&#123;editor&#125; /&gt;</code> — the same Design View as in the desktop app:
+            edit types, constraints and properties, keep snapshots with Specified, manage versions and external schemas,
+            and tune the display with settings and profiles.
           </p>
-          <SchemaDiagram editor={schemaModel} height="420px" />
+          <SchemaDiagram
+            editor={schemaModel}
+            height="640px"
+            settings={diagramSettings}
+            onSettingsChange={setDiagramSettings}
+            onLoadProfile={async () => {
+              const file = await pickFile('.json');
+              return file ? { name: file.name, text: await file.text() } : null;
+            }}
+            onSaveProfile={async (text, suggestedName) => downloadText(suggestedName, text)}
+            onAddExternalSchema={async () => {
+              const file = await pickFile('.json,.yaml,.yml');
+              return file ? { name: file.name, text: await file.text(), path: null } : null;
+            }}
+            onRefreshExternalSchema={async () => {
+              const file = await pickFile('.json,.yaml,.yml');
+              return file ? { name: file.name, text: await file.text() } : null;
+            }}
+          />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,.yaml,.yml"
+            style={{ display: 'none' }}
+            onChange={event => {
+              const file = event.target.files?.[0] ?? null;
+              const resolve = pendingFileRef.current;
+              pendingFileRef.current = null;
+              resolve?.(file);
+            }}
+          />
         </section>
       </main>
 

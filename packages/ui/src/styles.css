@@ -83,6 +83,46 @@
   --jte-type-null-border: #c6ccd3;
   --jte-type-object-border: #a9bbf0;
   --jte-type-array-border: #c3d18a;
+  /* Диаграмма схемы: вторичный текст, бейджи, сетка, карточки и связи. */
+  --jte-schema-text: #4b5563;
+  --jte-schema-subtle: #5a6472;
+  --jte-schema-dot: #e2e8f0;
+  --jte-schema-card-bg: #ffffff;
+  --jte-schema-header-bg: #f3f6fb;
+  --jte-schema-card-shadow: drop-shadow(0 1px 2px rgb(15 23 42 / 16%));
+  --jte-schema-selected-bg: #eef5ff;
+  --jte-schema-selected-shadow: drop-shadow(0 0 0 rgb(15 23 42 / 0%)) drop-shadow(0 2px 4px rgb(9 105 218 / 28%));
+  --jte-schema-edge: #7a8694;
+  --jte-schema-edge-dim: #c2ccd6;
+  --jte-schema-ref-line: #0969da;
+  --jte-schema-placeholder-stroke: #7d8b9a;
+  --jte-schema-placeholder-text: #3f4b59;
+  --jte-schema-placeholder-bg: #f7f9fc;
+  --jte-schema-dim-opacity: 0.78;
+  --jte-type-number-badge-bg: #e3f1e0;
+  --jte-type-number-badge-text: #2a6b3c;
+  --jte-type-number-badge-border: #a9d2b0;
+  --jte-type-any-badge-bg: #fdebd8;
+  --jte-type-any-badge-text: #9a4b0e;
+  --jte-type-any-badge-border: #e7b787;
+  --jte-type-object-badge-bg: #ece9fd;
+  --jte-type-object-badge-text: #5b3cb0;
+  --jte-type-object-badge-border: #beb2ee;
+  --jte-type-array-badge-bg: #e6f0d6;
+  --jte-type-array-badge-text: #4a6b17;
+  --jte-type-array-badge-border: #b8cf86;
+  --jte-type-integer-badge-bg: #e3ebfd;
+  --jte-type-integer-badge-text: #1f4fa8;
+  --jte-type-integer-badge-border: #a9bdec;
+  --jte-type-string-badge-bg: #dff2ea;
+  --jte-type-string-badge-text: #14624f;
+  --jte-type-string-badge-border: #97cec0;
+  --jte-type-boolean-badge-bg: #f1e6fa;
+  --jte-type-boolean-badge-text: #6b2f95;
+  --jte-type-boolean-badge-border: #cdb3e0;
+  --jte-type-null-badge-bg: #e9edf2;
+  --jte-type-null-badge-text: #475467;
+  --jte-type-null-badge-border: #c2cad4;
   /* Зебра строк и направляющие вложенности. */
   --jte-zebra: #f8f9fa;
   --jte-guide: #d0d0d0;
@@ -157,6 +197,46 @@
   --jte-type-null-border: #3d444d;
   --jte-type-object-border: #33456f;
   --jte-type-array-border: #4d5c2c;
+  /* Диаграмма схемы в тёмной теме. */
+  --jte-schema-text: #c6d0da;
+  --jte-schema-subtle: #a9b4c0;
+  --jte-schema-dot: #1b2430;
+  --jte-schema-card-bg: #161b22;
+  --jte-schema-header-bg: #1d2632;
+  --jte-schema-card-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+  --jte-schema-selected-bg: #1a2a3e;
+  --jte-schema-selected-shadow: drop-shadow(0 0 0 rgb(0 0 0 / 0%)) drop-shadow(0 2px 4px rgb(68 147 248 / 40%));
+  --jte-schema-edge: #6f7c8a;
+  --jte-schema-edge-dim: #2f3a46;
+  --jte-schema-ref-line: #4493f8;
+  --jte-schema-placeholder-stroke: #738394;
+  --jte-schema-placeholder-text: #c3cedb;
+  --jte-schema-placeholder-bg: #141b24;
+  --jte-schema-dim-opacity: 0.74;
+  --jte-type-number-badge-bg: #1c3326;
+  --jte-type-number-badge-text: #86d39a;
+  --jte-type-number-badge-border: #2f6445;
+  --jte-type-any-badge-bg: #3d2b17;
+  --jte-type-any-badge-text: #f0b06a;
+  --jte-type-any-badge-border: #7a5229;
+  --jte-type-object-badge-bg: #2a2347;
+  --jte-type-object-badge-text: #b9a4f5;
+  --jte-type-object-badge-border: #5a4a94;
+  --jte-type-array-badge-bg: #263315;
+  --jte-type-array-badge-text: #b9d97a;
+  --jte-type-array-badge-border: #52682a;
+  --jte-type-integer-badge-bg: #1e2e4d;
+  --jte-type-integer-badge-text: #8fb4f2;
+  --jte-type-integer-badge-border: #3a5586;
+  --jte-type-string-badge-bg: #17332e;
+  --jte-type-string-badge-text: #6fd1bc;
+  --jte-type-string-badge-border: #2f6b5c;
+  --jte-type-boolean-badge-bg: #2e2338;
+  --jte-type-boolean-badge-text: #d7a9ec;
+  --jte-type-boolean-badge-border: #5a4468;
+  --jte-type-null-badge-bg: #23272d;
+  --jte-type-null-badge-text: #b0b8c4;
+  --jte-type-null-badge-border: #4a5360;
   --jte-zebra: #161c24;
   --jte-guide: #5a6673;
   --jte-tree-guide: #5f6c7a;
@@ -227,6 +307,46 @@
     --jte-type-null-border: #3d444d;
     --jte-type-object-border: #33456f;
     --jte-type-array-border: #4d5c2c;
+    /* Диаграмма схемы в системной тёмной теме. */
+    --jte-schema-text: #c6d0da;
+    --jte-schema-subtle: #a9b4c0;
+    --jte-schema-dot: #1b2430;
+    --jte-schema-card-bg: #161b22;
+    --jte-schema-header-bg: #1d2632;
+    --jte-schema-card-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+    --jte-schema-selected-bg: #1a2a3e;
+    --jte-schema-selected-shadow: drop-shadow(0 0 0 rgb(0 0 0 / 0%)) drop-shadow(0 2px 4px rgb(68 147 248 / 40%));
+    --jte-schema-edge: #6f7c8a;
+    --jte-schema-edge-dim: #2f3a46;
+    --jte-schema-ref-line: #4493f8;
+    --jte-schema-placeholder-stroke: #738394;
+    --jte-schema-placeholder-text: #c3cedb;
+    --jte-schema-placeholder-bg: #141b24;
+    --jte-schema-dim-opacity: 0.74;
+    --jte-type-number-badge-bg: #1c3326;
+    --jte-type-number-badge-text: #86d39a;
+    --jte-type-number-badge-border: #2f6445;
+    --jte-type-any-badge-bg: #3d2b17;
+    --jte-type-any-badge-text: #f0b06a;
+    --jte-type-any-badge-border: #7a5229;
+    --jte-type-object-badge-bg: #2a2347;
+    --jte-type-object-badge-text: #b9a4f5;
+    --jte-type-object-badge-border: #5a4a94;
+    --jte-type-array-badge-bg: #263315;
+    --jte-type-array-badge-text: #b9d97a;
+    --jte-type-array-badge-border: #52682a;
+    --jte-type-integer-badge-bg: #1e2e4d;
+    --jte-type-integer-badge-text: #8fb4f2;
+    --jte-type-integer-badge-border: #3a5586;
+    --jte-type-string-badge-bg: #17332e;
+    --jte-type-string-badge-text: #6fd1bc;
+    --jte-type-string-badge-border: #2f6b5c;
+    --jte-type-boolean-badge-bg: #2e2338;
+    --jte-type-boolean-badge-text: #d7a9ec;
+    --jte-type-boolean-badge-border: #5a4468;
+    --jte-type-null-badge-bg: #23272d;
+    --jte-type-null-badge-text: #b0b8c4;
+    --jte-type-null-badge-border: #4a5360;
     --jte-zebra: #161c24;
     --jte-guide: #5a6673;
     --jte-tree-guide: #5f6c7a;
@@ -1294,9 +1414,21 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
+  padding: 5px 8px;
   border-bottom: 1px solid var(--jte-border);
   background: var(--jte-head-bg);
+  flex-wrap: wrap;
+}
+
+/* Достаточно крупные мишени в тулбаре диаграммы (десктоп: 32–40 px). */
+.jte-schema-toolbar .jte-tool {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
 }
 
 .jte-schema-zoom,
@@ -1310,11 +1442,29 @@
   margin-left: auto;
   font: inherit;
   font-size: 12px;
-  padding: 2px 6px;
+  min-height: 32px;
+  padding: 2px 8px;
   border: 1px solid var(--jte-border);
   border-radius: 4px;
   background: var(--jte-bg);
   color: var(--jte-fg);
+}
+
+@media (max-width: 720px) {
+  .jte-schema-toolbar .jte-tool {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .jte-schema-search {
+    min-height: 36px;
+    flex: 1 1 140px;
+  }
+  .jte-schema-overview {
+    flex-basis: 168px;
+  }
+  .jte-schema-inspector {
+    width: 260px;
+  }
 }
 
 .jte-schema-body {
@@ -1328,8 +1478,11 @@
   flex: 1;
   min-width: 0;
   cursor: grab;
-  background-image: radial-gradient(var(--jte-guide) 1px, transparent 1px);
-  background-size: 16px 16px;
+  /* Еле заметные точки вместо пунктирной сетки: не спорят с рамками блоков. */
+  background-image: radial-gradient(var(--jte-schema-dot) 1px, transparent 1.6px);
+  background-size: 18px 18px;
+  background-position: -1px -1px;
+  background-color: var(--jte-bg);
 }
 
 .jte-schema-canvas:active {
@@ -1345,7 +1498,7 @@
 .jte-schema-group-label {
   font-family: var(--jte-mono);
   font-size: 11px;
-  fill: var(--jte-muted);
+  fill: var(--jte-schema-text);
   font-weight: 600;
 }
 
@@ -1354,46 +1507,60 @@
 }
 
 .jte-schema-collapse rect {
-  fill: var(--jte-head-bg);
-  stroke: var(--jte-border);
+  fill: var(--jte-schema-header-bg);
+  stroke: var(--jte-schema-placeholder-stroke);
+  stroke-width: 1.2;
 }
 
 .jte-schema-collapse text {
   font-size: 12px;
+  font-weight: 700;
   fill: var(--jte-fg);
   pointer-events: none;
+}
+
+/* Увеличенная область клика для − / + вокруг заголовка группы. */
+.jte-schema-collapse-hit {
+  fill: transparent;
 }
 
 .jte-schema-node {
   cursor: pointer;
 }
 
-.jte-schema-node rect {
-  fill: var(--jte-bg);
-  stroke: var(--jte-border);
+.jte-schema-node > rect {
+  fill: var(--jte-schema-card-bg);
+  stroke: var(--jte-type-null-badge-border);
   stroke-width: 1;
+  filter: var(--jte-schema-card-shadow);
 }
 
-.jte-schema-node-object rect { stroke: var(--jte-type-object-border); }
-.jte-schema-node-array rect { stroke: var(--jte-type-array-border); }
-.jte-schema-node-scalar rect { stroke: var(--jte-type-string-border); }
+.jte-schema-node-object > rect { stroke: var(--jte-type-object-badge-border); }
+.jte-schema-node-array > rect { stroke: var(--jte-type-array-badge-border); }
+.jte-schema-node-scalar > rect { stroke: var(--jte-type-string-badge-border); }
 
-.jte-schema-node-ref rect {
+.jte-schema-node-ref > rect {
+  stroke: var(--jte-schema-ref-line);
+}
+
+.jte-schema-node-header > rect {
+  fill: var(--jte-schema-header-bg);
+}
+
+.jte-schema-node.jte-schema-selected > rect {
+  fill: var(--jte-schema-selected-bg);
   stroke: var(--jte-accent);
-  stroke-dasharray: 4 3;
+  stroke-width: 2.4;
+  filter: var(--jte-schema-selected-shadow);
 }
 
-.jte-schema-node-header rect {
-  fill: var(--jte-head-bg);
-}
-
-.jte-schema-selected rect {
-  stroke: var(--jte-accent);
-  stroke-width: 2;
+.jte-schema-node.jte-schema-selected > .jte-schema-name {
+  font-weight: 700;
 }
 
 .jte-schema-dim {
-  opacity: 0.35;
+  opacity: var(--jte-schema-dim-opacity);
+  transition: opacity 120ms ease;
 }
 
 .jte-schema-name {
@@ -1406,24 +1573,133 @@
 .jte-schema-type {
   font-family: var(--jte-mono);
   font-size: 11px;
-  fill: var(--jte-muted);
+  fill: var(--jte-schema-text);
 }
 
 .jte-schema-line {
   font-family: var(--jte-mono);
   font-size: 10px;
-  fill: var(--jte-type-icon);
+  fill: var(--jte-schema-text);
 }
 
 .jte-schema-edge {
   fill: none;
-  stroke: var(--jte-guide);
-  stroke-width: 1.5;
+  stroke: var(--jte-schema-edge);
+  stroke-width: 2;
 }
 
 .jte-schema-edge-ref {
-  stroke: var(--jte-accent);
-  stroke-dasharray: 4 3;
+  stroke: var(--jte-schema-ref-line);
+  stroke-width: 2.4;
+}
+
+.jte-schema-edge-dim {
+  stroke: var(--jte-schema-edge-dim);
+  opacity: 0.8;
+}
+
+.jte-schema-arrow {
+  fill: var(--jte-schema-edge);
+}
+
+.jte-schema-arrow-ref {
+  fill: var(--jte-schema-ref-line);
+}
+
+.jte-schema-node-ref {
+  cursor: pointer;
+}
+
+/* Цветовые бейджи типов: integer — синий, number — зелёный, object — фиолетовый, any — оранжевый. */
+.jte-schema-badge {
+  stroke-width: 0.8;
+}
+
+.jte-schema-badge-text {
+  font-family: var(--jte-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.jte-schema-badge-object {
+  fill: var(--jte-type-object-badge-bg);
+  stroke: var(--jte-type-object-badge-border);
+}
+
+.jte-schema-badge-object + .jte-schema-badge-text {
+  fill: var(--jte-type-object-badge-text);
+}
+
+.jte-schema-badge-array {
+  fill: var(--jte-type-array-badge-bg);
+  stroke: var(--jte-type-array-badge-border);
+}
+
+.jte-schema-badge-array + .jte-schema-badge-text {
+  fill: var(--jte-type-array-badge-text);
+}
+
+.jte-schema-badge-integer {
+  fill: var(--jte-type-integer-badge-bg);
+  stroke: var(--jte-type-integer-badge-border);
+}
+
+.jte-schema-badge-integer + .jte-schema-badge-text {
+  fill: var(--jte-type-integer-badge-text);
+}
+
+.jte-schema-badge-number {
+  fill: var(--jte-type-number-badge-bg);
+  stroke: var(--jte-type-number-badge-border);
+}
+
+.jte-schema-badge-number + .jte-schema-badge-text {
+  fill: var(--jte-type-number-badge-text);
+}
+
+.jte-schema-badge-string {
+  fill: var(--jte-type-string-badge-bg);
+  stroke: var(--jte-type-string-badge-border);
+}
+
+.jte-schema-badge-string + .jte-schema-badge-text {
+  fill: var(--jte-type-string-badge-text);
+}
+
+.jte-schema-badge-boolean {
+  fill: var(--jte-type-boolean-badge-bg);
+  stroke: var(--jte-type-boolean-badge-border);
+}
+
+.jte-schema-badge-boolean + .jte-schema-badge-text {
+  fill: var(--jte-type-boolean-badge-text);
+}
+
+.jte-schema-badge-null {
+  fill: var(--jte-type-null-badge-bg);
+  stroke: var(--jte-type-null-badge-border);
+}
+
+.jte-schema-badge-null + .jte-schema-badge-text {
+  fill: var(--jte-type-null-badge-text);
+}
+
+.jte-schema-badge-any {
+  fill: var(--jte-type-any-badge-bg);
+  stroke: var(--jte-type-any-badge-border);
+}
+
+.jte-schema-badge-any + .jte-schema-badge-text {
+  fill: var(--jte-type-any-badge-text);
+}
+
+.jte-schema-node:hover > rect {
+  stroke-width: 1.8;
+}
+
+.jte-schema-node-header:hover > rect {
+  stroke-width: 1.6;
 }
 
 .jte-schema-props {
@@ -1481,6 +1757,527 @@
   fill: var(--jte-nested-bg);
   stroke: var(--jte-guide);
   stroke-width: 1;
+}
+
+/* ─── Design View: Overview, инспектор, настройки, плейсхолдеры ───────────── */
+
+.jte-schema-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--jte-warning-border);
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  font-size: 12px;
+}
+
+.jte-schema-banner[role='alert'] {
+  border-bottom-color: var(--jte-error);
+  background: var(--jte-error-bg);
+  color: var(--jte-error);
+}
+
+.jte-schema-overview {
+  flex: 0 0 210px;
+  min-width: 0;
+  overflow: auto;
+  padding: 8px;
+  border-right: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+  font-size: 12px;
+}
+
+.jte-schema-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.jte-schema-overview-head h4 {
+  margin: 0;
+  font-size: 11px;
+  color: var(--jte-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.jte-schema-overview-modes {
+  display: flex;
+  gap: 2px;
+}
+
+.jte-schema-version {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 10px;
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-input,
+.jte-schema-select,
+.jte-schema-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  border: 1px solid var(--jte-border);
+  border-radius: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+}
+
+.jte-schema-input:disabled,
+.jte-schema-select:disabled,
+.jte-schema-textarea:disabled {
+  opacity: 0.6;
+}
+
+.jte-schema-overview-section {
+  margin-bottom: 10px;
+}
+
+.jte-schema-overview-section h5 {
+  margin: 0 0 4px;
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--jte-muted);
+}
+
+.jte-schema-overview-item {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--jte-fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.jte-schema-overview-item:hover:not(:disabled) {
+  background: var(--jte-hover);
+}
+
+.jte-schema-overview-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.jte-schema-overview-text {
+  cursor: default;
+}
+
+.jte-schema-overview-empty {
+  display: block;
+  padding: 2px 4px;
+  color: var(--jte-muted);
+}
+
+.jte-schema-external {
+  margin: 2px 0 6px;
+}
+
+.jte-schema-external summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--jte-fg);
+}
+
+.jte-schema-external summary > span {
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-external-ref {
+  display: block;
+  margin: 2px 0;
+  color: var(--jte-warning);
+  font-family: var(--jte-mono);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-add-external {
+  margin-top: 4px;
+}
+
+.jte-schema-overview-table-wrap {
+  overflow-x: auto;
+}
+
+.jte-schema-overview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.jte-schema-overview-table th,
+.jte-schema-overview-table td {
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--jte-border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-overview-table th {
+  color: var(--jte-muted);
+  font-weight: 600;
+}
+
+.jte-schema-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  padding: 10px 12px;
+}
+
+.jte-schema-inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.jte-schema-inspector-head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.jte-schema-inspector .jte-tool {
+  font-size: 11px;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jte-schema-inspector .jte-schema-danger {
+  border-color: var(--jte-error);
+  color: var(--jte-error);
+}
+
+.jte-schema-section {
+  padding-top: 8px;
+  border-top: 1px solid var(--jte-border);
+}
+
+.jte-schema-section h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.jte-schema-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.jte-schema-section-head h4 {
+  margin: 0;
+}
+
+.jte-schema-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jte-schema-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jte-schema-field-label {
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-textarea {
+  min-height: 38px;
+  resize: vertical;
+}
+
+.jte-schema-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.jte-schema-check input {
+  margin: 0;
+  min-width: 18px;
+  min-height: 18px;
+}
+
+.jte-schema-add-facet {
+  width: auto;
+  max-width: 110px;
+}
+
+.jte-schema-facets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jte-schema-facet-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jte-schema-composition-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.jte-schema-composition-count {
+  font-family: var(--jte-mono);
+  color: var(--jte-muted);
+}
+
+.jte-schema-composition-actions {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.jte-schema-facets-empty::after {
+  content: 'No additional parameters';
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-inspector-inactive .jte-schema-inactive-note {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  font-size: 11px;
+}
+
+/* Рамки свойств: Required — сплошная, Optional — пунктирная. */
+.jte-schema-node.jte-schema-required > rect {
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+
+/* Карточки со сплошными границами; пунктир остаётся только у плейсхолдеров и неактивных. */
+.jte-schema-node.jte-schema-optional > rect {
+  stroke-dasharray: none;
+}
+
+/* Неактивная карточка (Specified снят): серая и пунктирная. */
+.jte-schema-node.jte-schema-inactive > rect {
+  fill: var(--jte-head-bg);
+  stroke: var(--jte-muted);
+  stroke-dasharray: 2 2;
+}
+
+.jte-schema-inactive-tag {
+  font-family: var(--jte-mono);
+  font-size: 9px;
+  font-weight: 600;
+  fill: var(--jte-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.jte-schema-description {
+  font-family: var(--jte-mono);
+  font-size: 10.5px;
+  fill: var(--jte-schema-text);
+}
+
+/* Карточка выбирается целиком, а кнопка сворачивания сохраняет свой вид. */
+.jte-schema-node.jte-schema-selected > rect {
+  stroke: var(--jte-accent);
+  stroke-width: 2;
+}
+
+.jte-schema-node .jte-schema-collapse rect {
+  fill: var(--jte-schema-header-bg);
+  stroke: var(--jte-schema-placeholder-stroke);
+  stroke-width: 1.2;
+  stroke-dasharray: none;
+}
+
+.jte-schema-placeholder {
+  cursor: pointer;
+  outline: none;
+}
+
+.jte-schema-placeholder rect {
+  fill: var(--jte-schema-placeholder-bg);
+  stroke: var(--jte-schema-placeholder-stroke);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+
+.jte-schema-placeholder:hover rect,
+.jte-schema-placeholder:focus rect {
+  fill: var(--jte-active);
+  stroke: var(--jte-accent);
+  stroke-width: 1.8;
+}
+
+.jte-schema-placeholder-text {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  fill: var(--jte-schema-placeholder-text);
+  user-select: none;
+}
+
+.jte-schema-placeholder:hover .jte-schema-placeholder-text,
+.jte-schema-placeholder:focus .jte-schema-placeholder-text {
+  fill: var(--jte-fg);
+  font-weight: 600;
+}
+
+/* Ссылка $ref на карточке: цветовая кодировка и тонкая стрелка вперёд. */
+.jte-schema-ref-line {
+  font-family: var(--jte-mono);
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--jte-schema-ref-line);
+}
+
+/* Карточка не «уходит в серый» полностью: непрозрачность из токена --jte-schema-dim-opacity. */
+.jte-schema-node.jte-schema-dim > rect,
+.jte-schema-node.jte-schema-dim .jte-schema-badge {
+  opacity: 1;
+}
+
+.jte-schema-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.jte-schema-modal {
+  width: min(640px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+  border: 1px solid var(--jte-border);
+  border-radius: 8px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.jte-schema-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+}
+
+.jte-schema-modal-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.jte-schema-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  font-size: 12px;
+}
+
+.jte-schema-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--jte-border);
+  border-radius: 6px;
+}
+
+.jte-schema-settings-group legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.jte-schema-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jte-schema-settings-row > span:first-child {
+  min-width: 110px;
+}
+
+.jte-schema-settings-value {
+  min-width: 42px;
+  color: var(--jte-muted);
+  font-family: var(--jte-mono);
+  text-align: right;
+}
+
+.jte-schema-settings-group input[type='range'] {
+  flex: 1;
+  min-width: 120px;
+}
+
+.jte-schema-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.jte-schema-profile-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* ─── Поиск и фильтры (пакет dark-theme-gaps) ─────────────────────────────── */

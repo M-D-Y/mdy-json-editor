@@ -645,6 +645,90 @@ export class EditorModel {
     return this._replaceWithText(created.value.id, flow, { ...options, group });
   }
 
+  /**
+   * Устанавливает или удаляет ключевое слово-ребёнок объекта-схемы.
+   * `valueText` — готовый JSON-фрагмент значения (JSON.stringify); null удаляет ключ.
+   * Возвращает id созданного/обновлённого узла значения.
+   */
+  setKeyword(id: string, key: string, valueText: string | null, options: HistoryOptions = {}): EditResult<{ id: string }> {
+    const node = this._doc.index.get(id);
+    const error = this._editableError(node);
+    if (error || !node) return fail(error ?? 'Node not found');
+    if (node.kind !== 'object') return fail('Schema node must be an object');
+    if (key.trim() === '' || key !== key.trim()) return fail('Keyword must not be empty or contain surrounding spaces');
+    const child = node.children.find(item => item.key === key);
+    if (valueText === null) {
+      if (!child) return { ok: true, value: { id } };
+      const removed = this.remove(child.id, options);
+      return removed.ok ? { ok: true, value: { id } } : removed;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(valueText);
+    } catch {
+      return fail('Invalid JSON value');
+    }
+    const verify = (next: ParsedDoc): EditResult<{ id: string }> | null => {
+      const updated = next.index.get(id)?.children.find(item => item.key === key);
+      if (!updated) return { ok: false, error: 'The edit could not be applied' };
+      return JSON.stringify(valueOf(updated)) === JSON.stringify(parsed)
+        ? { ok: true, value: { id: updated.id } }
+        : { ok: false, error: 'The edit could not be applied' };
+    };
+    if (child) {
+      const childError = this._editableError(child);
+      if (childError) return fail(childError);
+      const edit = replaceValueEdit(this._context(), child, valueText);
+      return this._transact([edit], verify, options);
+    }
+    const line = `${this._backend.serializeKey(key)}: ${valueText}`;
+    const edits = insertChildEdits(this._context(), node, line);
+    if (edits.length === 0) return fail('Cannot insert here');
+    return this._transact(edits, verify, options);
+  }
+
+  /**
+   * Вставляет ребёнка-объект с готовым JSON-фрагментом значения (например, при
+   * восстановлении неактивного свойства из сессионного снимка Specified).
+   */
+  insertRawChild(
+    parentId: string,
+    key: string,
+    valueText: string,
+    options: HistoryOptions & { beforeId?: string } = {},
+  ): EditResult<{ id: string }> {
+    const parent = this._doc.index.get(parentId);
+    const error = this._editableError(parent);
+    if (error || !parent) return fail(error ?? 'Node not found');
+    if (parent.kind !== 'object') return fail('Parent must be an object');
+    if (key.trim() === '') return fail('Key must not be empty');
+    if (this._doc.format === 'yaml' && key === '<<') return fail('"<<": merge key is reserved');
+    if (parent.children.some(child => child.key === key)) return fail(`Key "${key}" already exists`);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(valueText);
+    } catch {
+      return fail('Invalid JSON value');
+    }
+    const { beforeId, ...history } = options;
+    const before = beforeId ? this._doc.index.get(beforeId) : undefined;
+    if (beforeId && (!before || before.parent !== parent)) return fail('Insert position not found');
+    const line = `${this._backend.serializeKey(key)}: ${valueText}`;
+    const edits = insertChildEdits(this._context(), parent, line, before);
+    if (edits.length === 0) return fail('Cannot insert here');
+    return this._transact(
+      edits,
+      next => {
+        const updated = next.index.get(parentId)?.children.find(child => child.key === key);
+        if (!updated) return { ok: false, error: 'The edit could not be applied' };
+        return JSON.stringify(valueOf(updated)) === JSON.stringify(parsed)
+          ? { ok: true, value: { id: updated.id } }
+          : { ok: false, error: 'The edit could not be applied' };
+      },
+      history,
+    );
+  }
+
   /** Вставляет или заменяет скалярного ребёнка объекта. */
   private _setChildScalar(node: DocNode, key: string, value: EditValue, options: HistoryOptions): EditResult {
     const child = node.children.find(c => c.key === key);

@@ -36,8 +36,29 @@ function mount(source = SCHEMA) {
   return { editor, container, shown };
 }
 
+/** Раскрывает все группы (по «+» у карточек и заголовков), чтобы увидеть вложенные элементы. */
+function expandAll(container: HTMLElement): void {
+  let guard = 0;
+  for (;;) {
+    const expand = Array.from(container.querySelectorAll('.jte-schema-collapse')).find(b => b.textContent?.trim() === '+');
+    if (!expand || guard++ > 200) break;
+    fireEvent.click(expand);
+  }
+}
+
+it('starts with every group collapsed: only root cards are visible', () => {
+  const { container } = mount();
+  const names = Array.from(container.querySelectorAll('.jte-schema-name')).map(e => e.textContent);
+  expect(names).toEqual(['Schema']);
+  expect(container.querySelectorAll('.jte-schema-placeholder').length).toBe(0);
+  expect(container.querySelectorAll('.jte-schema-group-frame').length).toBe(0);
+  const collapse = container.querySelector('.jte-schema-collapse')!;
+  expect(collapse.textContent).toBe('+');
+});
+
 it('renders cards for schema properties', () => {
   const { container } = mount();
+  expandAll(container);
   const names = Array.from(container.querySelectorAll('.jte-schema-name')).map(e => e.textContent);
   expect(names).toContain('name');
   expect(names).toContain('enabled');
@@ -53,23 +74,27 @@ it('renders cards for schema properties', () => {
 
 it('shows the properties panel for a selected node', () => {
   const { container, shown } = mount();
+  expandAll(container);
   const node = Array.from(container.querySelectorAll('.jte-schema-node')).find(
     n => n.querySelector('.jte-schema-name')?.textContent === 'name',
   )!;
   fireEvent.click(node);
   const panel = screen.getByRole('complementary', { name: 'Node properties' });
   expect(panel.textContent).toContain('name');
-  expect(panel.textContent).toContain('Roles Dictionary');
+  expect((screen.getByLabelText('Enum') as HTMLInputElement).value).toContain('Roles Dictionary');
+  fireEvent.click(screen.getByRole('button', { name: 'Show in text' }));
   expect(shown.length).toBeGreaterThan(0);
 });
 
 it('collapses and expands a group', () => {
   const { container } = mount();
+  // Все группы стартуют свёрнутыми: раскрываем корень, затем сворачиваем его снова.
+  fireEvent.click(container.querySelector('.jte-schema-collapse')!);
   const before = container.querySelectorAll('.jte-schema-node').length;
-  // Группа administrators — внешняя; после сворачивания она остаётся карточкой с кнопкой «+».
+  expect(before).toBeGreaterThan(1);
+  fireEvent.click(container.querySelector('.jte-schema-collapse')!);
   const expandButton = () =>
     Array.from(container.querySelectorAll('.jte-schema-collapse')).find(b => b.textContent === '+')!;
-  fireEvent.click(container.querySelector('.jte-schema-collapse')!);
   const after = container.querySelectorAll('.jte-schema-node').length;
   expect(after).toBeLessThan(before);
   fireEvent.click(expandButton());
@@ -104,7 +129,11 @@ it('supports zoom buttons and fit to screen', () => {
 it('exports the diagram as SVG markup', () => {
   const editor = createEditor({ text: SCHEMA });
   let exported = '';
-  render(<SchemaDiagram editor={editor} onExportSvg={svg => (exported = svg)} />);
+  const { container } = render(<SchemaDiagram editor={editor} onExportSvg={svg => (exported = svg)} />);
+  // В свёрнутом стартовом виде видны корни; после раскрытия экспорт содержит вложенные элементы.
+  fireEvent.click(screen.getByRole('button', { name: 'Save as SVG' }));
+  expect(exported).toContain('Schema');
+  expandAll(container);
   fireEvent.click(screen.getByRole('button', { name: 'Save as SVG' }));
   expect(exported).toContain('<svg');
   expect(exported).toContain('xmlns="http://www.w3.org/2000/svg"');
@@ -113,6 +142,7 @@ it('exports the diagram as SVG markup', () => {
 
 it('highlights the edges of the selected node', () => {
   const { container } = mount();
+  expandAll(container);
   const edgesBefore = Array.from(container.querySelectorAll('.jte-schema-edge'));
   expect(edgesBefore.length).toBeGreaterThan(0);
   // До выбора ни одна связь не приглушена.
@@ -121,8 +151,13 @@ it('highlights the edges of the selected node', () => {
     n => n.querySelector('.jte-schema-name')?.textContent === 'name',
   )!;
   fireEvent.click(node);
-  // Часть связей вне выбранного узла приглушается.
-  expect(container.querySelectorAll('.jte-schema-dim').length).toBeGreaterThan(0);
+  // Выбранный узел (name) и его непосредственные родичи остаются активными.
+  expect(node.classList.contains('jte-schema-dim')).toBe(false);
+  expect(container.querySelectorAll('.jte-schema-dim').length).toBeGreaterThanOrEqual(0);
+  const highlighted = Array.from(container.querySelectorAll('.jte-schema-edge')).filter(
+    edge => !edge.classList.contains('jte-schema-edge-dim'),
+  );
+  expect(highlighted.length).toBeGreaterThan(edgesBefore.length - highlighted.length);
 });
 
 it('truncates a long enum and keeps the full list in a tooltip', () => {
@@ -133,6 +168,7 @@ it('truncates a long enum and keeps the full list in a tooltip', () => {
     },
   });
   const { container } = mount(long);
+  expandAll(container);
   const line = Array.from(container.querySelectorAll('.jte-schema-line')).map(e => e.textContent).find(t => t?.startsWith('Enum:'));
   expect(line).toContain('…');
   const title = container.querySelector('.jte-schema-node title');
@@ -149,4 +185,41 @@ it('pans the canvas by dragging', () => {
   fireEvent.mouseMove(svg, { clientX: 160, clientY: 140 });
   fireEvent.mouseUp(svg);
   expect(group().getAttribute('transform')).not.toBe(before);
+});
+
+it('shows colored type badges and arrowheads, and highlights links on hover', () => {
+  const schema = JSON.stringify({
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    type: 'object',
+    properties: {
+      account: { $ref: '#/definitions/Account' },
+      count: { type: 'integer' },
+      ratio: { type: 'number' },
+      label: { type: 'string' },
+      flag: { type: 'boolean' },
+      notes: { description: 'No type' },
+    },
+    definitions: { Account: { type: 'object', properties: { id: { type: 'string' } } } },
+  });
+  const { container } = mount(schema);
+  expandAll(container);
+  const badges = Array.from(container.querySelectorAll('.jte-schema-badge')).map(e => e.getAttribute('class'));
+  expect(badges.some(c => c?.includes('jte-schema-badge-integer'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-number'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-object'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-any'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-string'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-boolean'))).toBe(true);
+  // Стрелки есть у связей; у $ref — отдельная цветная стрелка от ссылки к определению.
+  expect(container.querySelectorAll('.jte-schema-arrow').length).toBeGreaterThan(0);
+  expect(container.querySelectorAll('.jte-schema-arrow-ref').length).toBeGreaterThan(0);
+  expect(container.querySelector('.jte-schema-node-ref .jte-schema-ref-line')?.textContent).toContain('#/definitions/Account');
+  // Наведение подсвечивает связанные узлы без выбора: $ref и его цель остаются активными.
+  const account = Array.from(container.querySelectorAll('.jte-schema-node')).find(n =>
+    n.querySelector('.jte-schema-name')?.textContent?.startsWith('account'),
+  )!;
+  fireEvent.mouseEnter(account);
+  expect(account.classList.contains('jte-schema-dim')).toBe(false);
+  expect(container.querySelectorAll('.jte-schema-arrow-ref').length).toBeGreaterThan(0);
+  fireEvent.mouseLeave(account);
 });

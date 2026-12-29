@@ -22,6 +22,7 @@ export type MenuCommand =
   | 'view:grid'
   | 'view:text'
   | 'view:split'
+  | 'view:diagram'
   | 'view:themeLight'
   | 'view:themeDark'
   | 'view:themeSystem'
@@ -94,6 +95,7 @@ export function buildMenuTemplate(options: MenuTemplateOptions): MenuItemConstru
         { label: 'Grid', accelerator: 'CmdOrCtrl+1', click: command('view:grid') },
         { label: 'Text', accelerator: 'CmdOrCtrl+2', click: command('view:text') },
         { label: 'Split', accelerator: 'CmdOrCtrl+3', click: command('view:split') },
+        { label: 'Diagram', accelerator: 'CmdOrCtrl+4', click: command('view:diagram') },
         { type: 'separator' },
         {
           label: 'Theme',

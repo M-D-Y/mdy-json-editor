@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createEditor } from '@mdy-json-editor/core';
 import { SchemaDiagram } from '@mdy-json-editor/ui';
-import App from './App';
+import App, { cannotOpenDiagramMessage } from './App';
 
 afterEach(() => {
   cleanup();
@@ -80,7 +80,18 @@ it('shows the diagram for the reference schema', () => {
   const schema = readFileSync(resolve(process.cwd(), '../../test-data/test-SCHEMA.json'), 'utf8');
   const editor = createEditor({ text: schema });
   const { container } = render(<SchemaDiagram editor={editor} />);
+  // При открытии все группы свёрнуты: видна только карточка корня.
   expect(container.querySelectorAll('.jte-schema-node').length).toBeGreaterThan(0);
+  const expandAll = () => {
+    for (let guard = 0; guard < 300; guard++) {
+      const plus = Array.from(container.querySelectorAll('.jte-schema-collapse')).find(
+        b => b.textContent?.trim() === '+',
+      );
+      if (!plus) break;
+      fireEvent.click(plus);
+    }
+  };
+  expandAll();
   expect(container.querySelectorAll('.jte-schema-group-frame').length).toBeGreaterThan(0);
   // Ссылки на definitions показаны как ref-узлы.
   expect(container.querySelectorAll('.jte-schema-node-ref').length).toBeGreaterThan(0);
@@ -170,5 +181,136 @@ it('opens the reference test-JSON.json from test-data at startup in Electron', a
   expect(readSample).toHaveBeenCalledWith('test-JSON.json');
   const keys = Array.from(container.querySelectorAll('.jte-key-text')).map(e => e.textContent);
   expect(keys).toContain('shop');
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI;
+});
+
+it('blocks the Diagram view while the schema has syntax errors', () => {
+  const invalid = '{"$schema":"http://json-schema.org/draft-07/schema#", "type": }';
+  const editor = createEditor({ text: invalid });
+  expect(editor.documentKind.kind).toBe('json-schema');
+  expect(cannotOpenDiagramMessage(editor)).toMatch(/Cannot open the diagram: .*\(line 1, column \d+\)/);
+  expect(cannotOpenDiagramMessage(createEditor({ text: '{"a":1}' }))).toBeNull();
+
+  const { container } = render(<App initialText={invalid} />);
+  const diagramButton = viewButton('Diagram');
+  expect(diagramButton.hasAttribute('disabled')).toBe(false);
+  fireEvent.click(diagramButton);
+  expect(container.querySelector('.app-banner')?.textContent).toContain('Cannot open the diagram');
+  expect(viewButton('Grid').getAttribute('aria-pressed')).toBe('true');
+  expect(screen.queryByRole('toolbar', { name: 'Diagram' })).toBeNull();
+});
+
+it('opens the Design View, persists display settings and shows the node in text', () => {
+  const schema = JSON.stringify({
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    type: 'object',
+    properties: { name: { type: 'string', description: 'User name' } },
+  });
+  const { container } = render(<App initialText={schema} />);
+  fireEvent.click(viewButton('Diagram'));
+  expect(screen.getByRole('complementary', { name: 'Schema overview' })).toBeTruthy();
+  const toolbar = () => screen.getByRole('toolbar', { name: 'Diagram' });
+  const details = within(toolbar()).getByRole('button', { name: 'Details' });
+  expect(details.getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(details);
+  expect(details.getAttribute('aria-pressed')).toBe('false');
+
+  fireEvent.click(viewButton('Grid'));
+  expect(screen.queryByRole('toolbar', { name: 'Diagram' })).toBeNull();
+  fireEvent.click(viewButton('Diagram'));
+  expect(within(toolbar()).getByRole('button', { name: 'Details' }).getAttribute('aria-pressed')).toBe('false');
+
+  for (let guard = 0; guard < 10; guard++) {
+    const plus = Array.from(container.querySelectorAll('.jte-schema-collapse')).find(
+      b => b.textContent?.trim() === '+',
+    );
+    if (!plus) break;
+    fireEvent.click(plus);
+  }
+  const node = Array.from(container.querySelectorAll('.jte-schema-node')).find(
+    item => item.querySelector('.jte-schema-name')?.textContent === 'name',
+  )!;
+  fireEvent.click(node);
+  expect(screen.getByRole('complementary', { name: 'Node properties' }).textContent).toContain('name');
+  fireEvent.click(screen.getByRole('button', { name: 'Show in text' }));
+  expect(viewButton('Split').getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('region', { name: 'Text view' })).toBeTruthy();
+});
+
+it('connects the diagram to Electron files for external schemas and display profiles', async () => {
+  const external = JSON.stringify({
+    definitions: { Address: { type: 'object', properties: { city: { type: 'string' } } } },
+  });
+  const refreshed = JSON.stringify({
+    definitions: { Address: { type: 'object', properties: { town: { type: 'string' } } } },
+  });
+  const openFile = vi.fn().mockResolvedValueOnce({
+    path: 'C:/schemas/common.json',
+    name: 'common.json',
+    text: external,
+    format: 'json',
+  });
+  const readFile = vi.fn().mockResolvedValue({
+    path: 'C:/schemas/common.json',
+    name: 'common.json',
+    text: refreshed,
+    format: 'json',
+  });
+  const saveFileAs = vi.fn().mockResolvedValue({ path: 'C:/schemas/schema-display.json', name: 'schema-display.json' });
+  const api = {
+    openFile,
+    readFile,
+    readSample: vi.fn().mockResolvedValue(null),
+    saveFile: vi.fn(),
+    saveFileAs,
+    saveDiagramSvg: vi.fn(),
+    reportSaveResult: () => undefined,
+    setDirty: () => undefined,
+    readSettings: async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const }),
+    writeSettings: async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const }),
+    onMenuCommand: () => () => undefined,
+    pathForFile: () => '',
+  };
+  (window as unknown as { electronAPI?: unknown }).electronAPI = api;
+  const schema = JSON.stringify({
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    type: 'object',
+    properties: { address: { $ref: 'common.json#/definitions/Address' } },
+  });
+  const { container } = render(<App initialText={schema} />);
+  await waitFor(() => expect(screen.getByRole('toolbar', { name: 'File actions' })).toBeTruthy());
+  fireEvent.click(viewButton('Diagram'));
+  const overview = screen.getByRole('complementary', { name: 'Schema overview' });
+  fireEvent.click(within(overview).getByRole('button', { name: 'Add New Schema' }));
+  await waitFor(() => expect(within(overview).getByText('common.json')).toBeTruthy());
+  const expandAll = () => {
+    for (let guard = 0; guard < 20; guard++) {
+      const plus = Array.from(container.querySelectorAll('.jte-schema-collapse')).find(
+        b => b.textContent?.trim() === '+',
+      );
+      if (!plus) break;
+      fireEvent.click(plus);
+    }
+  };
+  expandAll();
+  await waitFor(() =>
+    expect(Array.from(container.querySelectorAll('.jte-schema-name')).map(e => e.textContent)).toContain('city'),
+  );
+  fireEvent.click(within(overview).getByRole('button', { name: 'Refresh common.json' }));
+  await waitFor(() => expect(readFile).toHaveBeenCalledWith('C:/schemas/common.json'));
+  expandAll();
+  await waitFor(() =>
+    expect(Array.from(container.querySelectorAll('.jte-schema-name')).map(e => e.textContent)).toContain('town'),
+  );
+
+  const diagramToolbar = screen.getByRole('toolbar', { name: 'Diagram' });
+  fireEvent.click(within(diagramToolbar).getByRole('button', { name: 'Settings' }));
+  const dialog = screen.getByRole('dialog', { name: 'JSON Schema display configuration' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(saveFileAs).toHaveBeenCalled());
+  const [profile, suggested, format] = saveFileAs.mock.calls[0];
+  expect(JSON.parse(profile)).toMatchObject({ version: 1, widths: { min: 160, max: 300 } });
+  expect(suggested).toBe('schema-display.json');
+  expect(format).toBe('json');
   delete (window as unknown as { electronAPI?: unknown }).electronAPI;
 });

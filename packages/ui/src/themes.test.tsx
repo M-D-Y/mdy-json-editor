@@ -131,3 +131,37 @@ it('keeps tree guides readable in both themes (contrast >= 3:1)', () => {
     }
   }
 });
+
+it('declares schema diagram tokens in both themes, including badges, dots and dim opacity', () => {
+  const REQUIRED = [
+    '--jte-schema-text',
+    '--jte-schema-dot',
+    '--jte-schema-card-bg',
+    '--jte-schema-selected-bg',
+    '--jte-schema-edge',
+    '--jte-schema-ref-line',
+    '--jte-schema-placeholder-stroke',
+    '--jte-schema-dim-opacity',
+    '--jte-type-number-badge-bg',
+    '--jte-type-object-badge-bg',
+    '--jte-type-integer-badge-bg',
+    '--jte-type-string-badge-bg',
+    '--jte-type-any-badge-bg',
+  ];
+  for (const token of REQUIRED) {
+    expect(lightPreset).toContain(`${token}:`);
+    expect(darkPreset).toContain(`${token}:`);
+    expect(css).toContain(`${token}:`);
+  }
+  const dimLight = Number(/--jte-schema-dim-opacity:\s*([\d.]+)/.exec(lightPreset)?.[1]);
+  const dimDark = Number(/--jte-schema-dim-opacity:\s*([\d.]+)/.exec(darkPreset)?.[1]);
+  // Невыделенные блоки читаемы: непрозрачность 70–80%.
+  expect(dimLight).toBeGreaterThanOrEqual(0.7);
+  expect(dimLight).toBeLessThanOrEqual(0.8);
+  expect(dimDark).toBeGreaterThanOrEqual(0.7);
+  expect(dimDark).toBeLessThanOrEqual(0.8);
+  // Карточки и optional-слова имеют сплошные границы; пунктир — только у плейсхолдеров/неактивных.
+  expect(css).toMatch(/\.jte-schema-node\.jte-schema-optional > rect \{[^}]*stroke-dasharray: none;/);
+  expect(css).toMatch(/\.jte-schema-placeholder rect \{[^}]*stroke-dasharray: 4 3;/);
+  expect(css).toMatch(/\.jte-schema-canvas \{[^}]*radial-gradient/);
+});
