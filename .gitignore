@@ -8,7 +8,7 @@ node_modules/
 # результаты сборки
 packages/*/dist/
 packages/*/dist-electron/
-packages/*/release/
+/release/
 examples/*/dist/
 
 # служебные файлы

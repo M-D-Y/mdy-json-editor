@@ -3,8 +3,12 @@ appId: com.mdy-json-editor.app
 productName: MDY JSON Editor
 copyright: Copyright 2026 Muratov Dmitry
 electronVersion: 33.4.11
+publish:
+  provider: github
+  owner: M-D-Y
+  repo: mdy-json-editor
 directories:
-  output: release
+  output: ../../release
   buildResources: build
 files:
   - dist/**/*
@@ -23,6 +27,8 @@ extraResources:
     to: icon.ico
   - from: ../../test-data
     to: test-data
+  - from: ../ui/locales
+    to: locales
 win:
   target:
     - nsis
@@ -47,5 +53,3 @@ linux:
     - AppImage
   category: Development
   icon: build/icons
-  - from: ../ui/locales
-    to: locales
