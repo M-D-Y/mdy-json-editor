@@ -528,6 +528,7 @@ function AppBody({ initialText, language, onLanguageChange }: AppProps & { langu
       <SettingsDialog
         open={settingsOpen}
         value={yamlParser}
+        language={language}
         theme={theme}
         onSave={(value, nextTheme, nextLanguage) => void saveSettings(value, nextTheme, nextLanguage)}
         onClose={() => setSettingsOpen(false)}

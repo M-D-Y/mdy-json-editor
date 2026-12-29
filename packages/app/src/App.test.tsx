@@ -140,6 +140,8 @@ it('reads the saved language from settings and switches labels at runtime', asyn
   await waitFor(() => expect(screen.getByRole('group', { name: 'View mode' })).toBeTruthy());
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
   const dialog = screen.getByRole('dialog', { name: 'Application settings' });
+  expect((within(dialog).getByRole('radio', { name: 'English' }) as HTMLInputElement).checked).toBe(true);
+  expect((within(dialog).getByRole('radio', { name: 'Русский' }) as HTMLInputElement).checked).toBe(false);
   fireEvent.click(within(dialog).getByRole('radio', { name: 'Русский' }));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(writeSettings).toHaveBeenCalledWith({ yamlParser: 'yaml', theme: 'light', language: 'ru' }));
