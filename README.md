@@ -112,7 +112,7 @@ npx electron packages/app/dist-electron/main.js
 cd packages/app && npx electron-builder --win
 ```
 
-Результат в `packages/app/release/`: `MDY JSON Editor-<версия>-x64-setup.exe` (NSIS) и `…-portable.exe`. Если `%LOCALAPPDATA%\electron-builder\Cache` недоступна для записи, задайте `ELECTRON_BUILDER_CACHE` и `ELECTRON_CACHE` на доступный путь.
+Публикация на GitHub Releases: `cd packages/app && npx electron-builder --win --publish always` (нужен `GH_TOKEN` с правом `contents: write`; конфиг — в `packages/app/electron-builder.yml`). Обычная сборка создаёт файлы в корневой папке `release/` (она в `.gitignore`): `MDY JSON Editor-<версия>-x64-setup.exe` (NSIS) и `…-portable.exe`. Если `%LOCALAPPDATA%\electron-builder\Cache` недоступна для записи, задайте `ELECTRON_BUILDER_CACHE` и `ELECTRON_CACHE` на доступный путь.
 
 ## Сборка библиотек
 
