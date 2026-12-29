@@ -25,6 +25,7 @@ import {
   buildSchemaGraph,
   createEditor,
   enumTitle,
+  fitSchemaToViewport,
   layoutSchemaGraph,
   normalizeDisplaySettings,
   plainValueOf,
@@ -108,6 +109,58 @@ export interface SchemaDiagramProps {
 /** Масштаб по умолчанию и границы. */
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 2.5;
+
+/** Цветовая категория бейджа типа для карточки/заголовка. */
+function badgeType(node: SchemaGraphNode): { key: string; label: string } | null {
+  if (node.kind === 'composition') return { key: 'any', label: node.name };
+  if (node.ref) return { key: 'any', label: 'ref' };
+  if (node.type === 'object' || node.type === 'array' || node.type === 'string') {
+    return { key: node.type, label: node.type };
+  }
+  if (node.type === 'integer') return { key: 'integer', label: 'integer' };
+  if (node.type === 'number') return { key: 'number', label: 'number' };
+  if (node.type === 'boolean') return { key: 'boolean', label: 'boolean' };
+  if (node.type === 'null') return { key: 'null', label: 'null' };
+  if (node.isProperty || node.type === null) return { key: 'any', label: 'any' };
+  return null;
+}
+
+function badgeWidth(label: string): number {
+  return Math.max(36, Math.min(72, label.length * 6 + 14));
+}
+
+/** Непрозрачный SVG-бейдж типа: скруглённая плашка + подпись. */
+function TypeBadge({
+  x,
+  y,
+  typeKey,
+  label,
+  textAnchor = 'start',
+}: {
+  x: number;
+  y: number;
+  typeKey: string;
+  label: string;
+  textAnchor?: 'start' | 'end';
+}) {
+  const width = badgeWidth(label);
+  const left = textAnchor === 'end' ? x - width : x;
+  return (
+    <>
+      <rect
+        className={`jte-schema-badge jte-schema-badge-${typeKey}`}
+        x={left}
+        y={y}
+        width={width}
+        height={16}
+        rx={8}
+      />
+      <text className="jte-schema-badge-text" x={left + width / 2} y={y + 11.5}>
+        {label}
+      </text>
+    </>
+  );
+}
 
 /** Цвет карточки по типу схемы. */
 function typeClass(node: SchemaGraphNode): string {
@@ -326,6 +379,10 @@ export function SchemaDiagram({
   const [collapsedKeys, setCollapsedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  /** Пользователь сам менял масштаб (зум/панорамирование) — не перевписывать автоматически. */
+  const userZoomedRef = useRef(false);
+  /** Последняя автоматическая подгонка: предпочтение ~0.66 (60–70% холста), иначе классическое вписывание. */
+  const fitCoverageRef = useRef(0.66);
   const [query, setQuery] = useState('');
   const [overviewMode, setOverviewMode] = useState<OverviewMode>('tree');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -336,6 +393,7 @@ export function SchemaDiagram({
   const [banner, setBanner] = useState<string | null>(null);
   const [inactive, setInactive] = useState<InactiveEntry[]>([]);
   const [externals, setExternals] = useState<ExternalSchema[]>([]);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const fittedEditorRef = useRef<EditorModel | null>(null);
@@ -437,16 +495,47 @@ export function SchemaDiagram({
     ? editor.getNode(selectedNode.docId)
     : undefined;
 
-  const related = useMemo(() => {
+  const linksOf = useCallback((startId: string, graphValue: SchemaGraph): Set<string> => {
     const out = new Set<string>();
-    if (!selectedNode) return out;
-    out.add(selectedNode.id);
-    for (const edge of graph.edges) {
-      if (edge.from === selectedNode.id) out.add(edge.to);
-      if (edge.to === selectedNode.id) out.add(edge.from);
+    const byId = new Map(graph.nodes.map(node => [node.id, node]));
+    const add = (id: string, queue: string[]): void => {
+      if (out.has(id)) return;
+      out.add(id);
+      queue.push(id);
+    };
+    const queue = [startId];
+    out.add(startId);
+    // Непосредственные соседи по рёбрам + переходы по $ref в обе стороны:
+    // выбор узла подсвечивает связанные узлы (и цель ссылки, и все ссылки на неё),
+    // а остальные элементы остаются читаемыми (лёгкое затухание, а не скрытие).
+    while (queue.length > 0) {
+      const current = queue.pop()!;
+      const data = byId.get(current);
+      const targets = new Set<string>();
+      if (data) {
+        for (const edge of graphValue.edges) {
+          if (edge.from === current) targets.add(edge.to);
+          if (edge.to === current) targets.add(edge.from);
+        }
+        if (data.refTarget) targets.add(data.refTarget);
+        for (const node of graphValue.nodes) {
+          if (node.refTarget === current) targets.add(node.id);
+        }
+      }
+      for (const target of targets) add(target, queue);
     }
     return out;
-  }, [graph, selectedNode]);
+  }, []);
+
+  const related = useMemo(() => {
+    if (selectedNode) return linksOf(selectedNode.id, graph);
+    if (hoveredKey) {
+      const hovered = byKey.get(hoveredKey);
+      if (hovered) return linksOf(hovered.id, graph);
+    }
+    return new Set<string>();
+  }, [graph, byKey, linksOf, selectedNode, hoveredKey]);
+  const highlightedNode = selectedNode ?? (hoveredKey ? (byKey.get(hoveredKey) ?? null) : null);
 
   const toggleCollapse = useCallback((key: string) => {
     setCollapsedKeys(prev => {
@@ -496,26 +585,85 @@ export function SchemaDiagram({
     centerOn(first.id);
   };
 
-  /** Вписать диаграмму в область. */
-  const fit = useCallback(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const box = svg.getBoundingClientRect();
-    if (!box.width || !box.height || !layout.width || !layout.height) return;
-    const scale = Math.min(box.width / (layout.width + 40), box.height / (layout.height + 40), MAX_ZOOM);
-    const nextZoom = Math.max(MIN_ZOOM, scale);
-    setZoom(nextZoom);
-    const minX = Math.min(0, ...layout.nodes.map(node => node.x), ...layout.groups.map(group => group.x));
-    const minY = Math.min(0, ...layout.nodes.map(node => node.y), ...layout.groups.map(group => group.y));
-    setPan({ x: 20 - minX * nextZoom, y: 20 - minY * nextZoom });
-  }, [layout]);
+  /** Общая математика вписывания диаграммы в холст; возвращает false, если размеры ещё не известны. */
+  const computeFit = useCallback(
+    (preferCoverage: number): { zoom: number; x: number; y: number } | null => {
+      const svg = svgRef.current;
+      if (!svg || !layout.width || !layout.height) return null;
+      const box = svg.getBoundingClientRect();
+      const width = box.width || svg.clientWidth;
+      const height = box.height || svg.clientHeight;
+      if (!width || !height) return null;
+      const minX = Math.min(0, ...layout.nodes.map(node => node.x), ...layout.groups.map(group => group.x));
+      const minY = Math.min(0, ...layout.nodes.map(node => node.y), ...layout.groups.map(group => group.y));
+      const maxX = Math.max(layout.width, ...layout.nodes.map(node => node.x + node.width));
+      const maxY = Math.max(layout.height, ...layout.nodes.map(node => node.y + node.height));
+      const contentWidth = maxX - minX;
+      const contentHeight = maxY - minY;
+      // Сначала пытаемся занять ~60–70% холста (coverage 0.66). Если из-за этого мелкие
+      // детали стали бы неразличимы (зум < 0.45), вписываем целиком — читаемость важнее.
+      let result: { zoom: number; x: number; y: number } | null = null;
+      for (const coverage of [preferCoverage, 0.92]) {
+        result = fitSchemaToViewport(width, height, contentWidth, contentHeight, coverage);
+        if (result && result.zoom >= 0.45) {
+          fitCoverageRef.current = coverage;
+          break;
+        }
+      }
+      if (!result) result = fitSchemaToViewport(width, height, contentWidth, contentHeight, preferCoverage);
+      if (!result) return null;
+      return {
+        zoom: result.zoom,
+        x: result.x - minX * result.zoom,
+        y: result.y - minY * result.zoom,
+      };
+    },
+    [layout],
+  );
 
-  // Автоматически вписываем при открытии/смене документа, но не на каждую правку.
+  /** Вписать диаграмму в область по кнопке Fit to screen. */
+  const fit = useCallback(() => {
+    const next = computeFit(0.66);
+    if (!next) return;
+    userZoomedRef.current = false;
+    setZoom(next.zoom);
+    setPan({ x: next.x, y: next.y });
+  }, [computeFit]);
+
+  // Автоматически вписываем при открытии/смене документа, пока пользователь не менял
+  // масштаб вручную; при изменении размеров холста (окно, панели) подгоняем повторно.
   useEffect(() => {
     if (fittedEditorRef.current === editor) return;
     fittedEditorRef.current = editor;
+    userZoomedRef.current = false;
     fit();
   }, [editor, fit]);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (userZoomedRef.current) return;
+      const next = computeFit(fitCoverageRef.current);
+      if (!next) return;
+      setZoom(current => (Math.abs(current - next.zoom) < 0.01 ? current : next.zoom));
+      setPan(current => (Math.abs(current.x - next.x) < 1 && Math.abs(current.y - next.y) < 1 ? current : { x: next.x, y: next.y }));
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [computeFit]);
+
+  /** Ручной зум колесом/кнопками. */
+  const manualZoom = useCallback((updater: (value: number) => number) => {
+    userZoomedRef.current = true;
+    setZoom(updater);
+  }, []);
+
+  /** Сдвиг холста перетаскиванием: пользователь зафиксировал текущий вид. */
+  const manualPan = useCallback((next: { x: number; y: number }) => {
+    userZoomedRef.current = true;
+    setPan(next);
+  }, []);
 
   const onMouseDown = (event: React.MouseEvent) => {
     if (event.button !== 0) return;
@@ -524,7 +672,7 @@ export function SchemaDiagram({
   const onMouseMove = (event: React.MouseEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
-    setPan({ x: drag.panX + (event.clientX - drag.x), y: drag.panY + (event.clientY - drag.y) });
+    manualPan({ x: drag.panX + (event.clientX - drag.x), y: drag.panY + (event.clientY - drag.y) });
   };
   const onMouseUp = () => {
     dragRef.current = null;
@@ -532,7 +680,7 @@ export function SchemaDiagram({
   const onWheel = (event: React.WheelEvent) => {
     event.preventDefault();
     const next = zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1);
-    setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)));
+    manualZoom(() => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)));
   };
 
   /** Экспорт текущей диаграммы в SVG-разметку. */
@@ -739,10 +887,10 @@ export function SchemaDiagram({
         <button type="button" className="jte-tool" onClick={fit}>
           Fit to screen
         </button>
-        <button type="button" className="jte-tool" onClick={() => setZoom(z => Math.min(MAX_ZOOM, z * 1.2))} aria-label="Zoom in">
+        <button type="button" className="jte-tool" onClick={() => manualZoom(z => Math.min(MAX_ZOOM, z * 1.2))} aria-label="Zoom in">
           +
         </button>
-        <button type="button" className="jte-tool" onClick={() => setZoom(z => Math.max(MIN_ZOOM, z / 1.2))} aria-label="Zoom out">
+        <button type="button" className="jte-tool" onClick={() => manualZoom(z => Math.max(MIN_ZOOM, z / 1.2))} aria-label="Zoom out">
           −
         </button>
         <span className="jte-schema-zoom">{Math.round(zoom * 100)}%</span>
@@ -1044,16 +1192,61 @@ export function SchemaDiagram({
               />
             ))}
 
-            {/* Связи. */}
+            {/* Связи: ортогональные линии и стрелки (для $ref — цветные). */}
             {layout.edges.map((edge, index) => {
-              const dim = selectedNode !== null && !(related.has(edge.from) && related.has(edge.to));
+              const dim =
+                highlightedNode !== null && !(related.has(edge.from) && (related.has(edge.to) || related.has(edge.from)));
               const points = edge.points.map(point => `${point.x},${point.y}`).join(' ');
+              const last = edge.points[edge.points.length - 1];
+              const prev = edge.points[edge.points.length - 2];
+              const isRef = edge.kind === 'ref';
+              const classNames = [
+                'jte-schema-edge',
+                `jte-schema-edge-${edge.kind}`,
+                dim ? 'jte-schema-edge-dim' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              const arrowClass = `jte-schema-arrow${isRef ? ' jte-schema-arrow-ref' : ''}${dim ? ' jte-schema-edge-dim' : ''}`;
+              let arrow = null;
+              if (last && prev) {
+                if (edge.kind === 'ref') {
+                  // Стрелка $ref направлена от ссылки к определению.
+                  const dx = last.x - prev.x;
+                  const dy = last.y - prev.y;
+                  const length = Math.hypot(dx, dy) || 1;
+                  const ux = dx / length;
+                  const uy = dy / length;
+                  const px = -uy;
+                  const py = ux;
+                  arrow = (
+                    <polygon
+                      className={arrowClass}
+                      points={`${last.x},${last.y} ${last.x - 7 * ux + 4 * px},${last.y - 7 * uy + 4 * py} ${last.x - 7 * ux - 4 * px},${last.y - 7 * uy - 4 * py}`}
+                    />
+                  );
+                } else if (Math.abs(last.x - prev.x) < 0.5) {
+                  arrow = (
+                    <polygon
+                      className={arrowClass}
+                      points={`${last.x},${last.y} ${last.x - 4},${last.y - 6} ${last.x + 4},${last.y - 6}`}
+                    />
+                  );
+                } else {
+                  const dir = last.x >= prev.x ? 1 : -1;
+                  arrow = (
+                    <polygon
+                      className={arrowClass}
+                      points={`${last.x},${last.y} ${last.x - 6 * dir},${last.y - 4} ${last.x - 6 * dir},${last.y + 4}`}
+                    />
+                  );
+                }
+              }
               return (
-                <polyline
-                  key={`edge-${index}`}
-                  points={points}
-                  className={`jte-schema-edge jte-schema-edge-${edge.kind}${dim ? ' jte-schema-dim' : ''}`}
-                />
+                <g key={`edge-${index}`}>
+                  <polyline points={points} className={classNames} />
+                  {arrow}
+                </g>
               );
             })}
 
@@ -1062,7 +1255,7 @@ export function SchemaDiagram({
               const data = byId.get(group.id);
               if (!data) return null;
               const isSelected = selectedKey === data.key;
-              const dim = selectedNode !== null && !related.has(data.id);
+              const dim = highlightedNode !== null && !related.has(data.id);
               const classNames = [
                 'jte-schema-node',
                 'jte-schema-node-header',
@@ -1077,6 +1270,7 @@ export function SchemaDiagram({
               const displayName = `${data.name}${data.required ? ' *' : ''}`;
               const detailsSuffix =
                 display.showDetails && data.constraints.length > 0 ? ` · ${data.constraints.join(', ')}` : '';
+              const badge = badgeType(data);
               return (
                 <g
                   key={`header-${group.id}`}
@@ -1085,6 +1279,8 @@ export function SchemaDiagram({
                     event.stopPropagation();
                     setSelectedKey(data.key);
                   }}
+                  onMouseEnter={() => setHoveredKey(data.key)}
+                  onMouseLeave={() => setHoveredKey(current => (current === data.key ? null : current))}
                 >
                   <rect x={group.x} y={group.y} width={group.width} height={GROUP_HEADER} rx={4} />
                   <text x={group.x + 10} y={group.y + 16} className="jte-schema-name jte-schema-group-label">
@@ -1093,14 +1289,21 @@ export function SchemaDiagram({
                     {detailsSuffix}
                   </text>
                   {display.showDetails && (
-                    <text
+                    <g
+                      className="jte-schema-badge-group"
                       x={group.x + group.width - 28}
-                      y={group.y + 16}
-                      textAnchor="end"
-                      className="jte-schema-type"
+                      y={group.y + 4}
                     >
-                      {schemaCardTypeLabel(data)}
-                    </text>
+                      {badge && (
+                        <TypeBadge
+                          x={group.x + group.width - 28}
+                          y={group.y + 4}
+                          typeKey={badge.key}
+                          label={badge.label}
+                          textAnchor="end"
+                        />
+                      )}
+                    </g>
                   )}
                   <g
                     className="jte-schema-collapse"
@@ -1111,6 +1314,13 @@ export function SchemaDiagram({
                       toggleCollapse(data.key);
                     }}
                   >
+                    <rect
+                      className="jte-schema-collapse-hit"
+                      x={group.x + group.width - 28}
+                      y={group.y}
+                      width={28}
+                      height={GROUP_HEADER}
+                    />
                     <rect x={group.x + group.width - 20} y={group.y + 3} width={16} height={16} rx={3} />
                     <text x={group.x + group.width - 12} y={group.y + 15} textAnchor="middle">
                       −
@@ -1127,7 +1337,7 @@ export function SchemaDiagram({
               if (!data) return null;
               const card = schemaCardLayout(data, display);
               const isInactive = data.key.startsWith('inactive:');
-              const dim = selectedNode !== null && !related.has(data.id);
+              const dim = highlightedNode !== null && !related.has(data.id);
               const isSelected = selectedKey === data.key;
               const classNames = [
                 'jte-schema-node',
@@ -1155,6 +1365,13 @@ export function SchemaDiagram({
                     toggleCollapse(data.key);
                   }}
                 >
+                  <rect
+                    className="jte-schema-collapse-hit"
+                    x={node.x + node.width - 28}
+                    y={node.y}
+                    width={28}
+                    height={28}
+                  />
                   <rect x={node.x + node.width - 20} y={node.y + 3} width={16} height={16} rx={3} />
                   <text x={node.x + node.width - 12} y={node.y + 15} textAnchor="middle">
                     {collapsedKeys.has(data.key) || node.collapsed ? '+' : '−'}
@@ -1163,11 +1380,15 @@ export function SchemaDiagram({
               ) : null;
 
               const descriptionStart = node.y + card.baseHeight + CARD_DESC_GAP + CARD_DESC_ASCENT;
+              const badge = badgeType(data);
+              const badgeLabel = badge?.label ?? schemaCardTypeLabel(data);
               return (
                 <g
                   key={`node-${node.id}`}
                   className={classNames}
                   onClick={select}
+                  onMouseEnter={() => setHoveredKey(data.key)}
+                  onMouseLeave={() => setHoveredKey(current => (current === data.key ? null : current))}
                   data-inactive={isInactive ? 'true' : undefined}
                 >
                   <rect x={node.x} y={node.y} width={node.width} height={node.height} rx={4} />
@@ -1179,9 +1400,21 @@ export function SchemaDiagram({
                       inactive
                     </text>
                   )}
-                  {card.showDetails && card.typeLine !== null && (
-                    <text x={node.x + 10} y={node.y + CARD_TYPE_Y} className="jte-schema-type">
-                      {card.typeLine}
+                  {card.showDetails && card.typeLine !== null && badge && (
+                    <TypeBadge x={node.x + 10} y={node.y + CARD_TYPE_Y - 11} typeKey={badge.key} label={badgeLabel} />
+                  )}
+                  {card.showDetails && badge && data.cardinality && (
+                    <text x={node.x + 10 + badgeWidth(badgeLabel) + 5} y={node.y + CARD_TYPE_Y} className="jte-schema-type">
+                      {data.cardinality}
+                    </text>
+                  )}
+                  {data.ref && (
+                    <text
+                      x={node.x + 10}
+                      y={node.y + CARD_DETAIL_Y}
+                      className="jte-schema-ref-line"
+                    >
+                      → {data.ref}
                     </text>
                   )}
                   {card.showDetails &&

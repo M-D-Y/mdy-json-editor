@@ -34,12 +34,39 @@ export const CARD_NAME_Y = 20;
 export const CARD_TYPE_Y = 38;
 export const CARD_DETAIL_Y = 55;
 export const CARD_DETAIL_STEP = 15;
-export const CARD_BASE_HEIGHT = 64;
+/** Базовая высота карточки: компактнее прежней 64 px (плотность без потери читаемости). */
+export const CARD_BASE_HEIGHT = 58;
 export const CARD_COMPACT_HEIGHT = 34;
 export const CARD_DESC_GAP = 8;
 export const CARD_DESC_ASCENT = 10;
 export const CARD_DESC_STEP = 13;
 export const PLACEHOLDER_HEIGHT = 30;
+/** Свободное поле вокруг диаграммы при вписывании (по 17% с каждой стороны). */
+export const SCHEMA_FIT_MARGIN = 0.17;
+/** Минимальный и максимальный масштаб вписывания: мелкие детали не должны сливаться. */
+export const SCHEMA_FIT_MIN_ZOOM = 0.2;
+export const SCHEMA_FIT_MAX_ZOOM = 1.6;
+
+/**
+ * Масштаб и сдвиг, при которых диаграмма занимает ~66% площади холста (коэффициент
+ * 0.66 по каждой оси) и остаётся поле ~17% с каждой стороны, чтобы блоки не упирались
+ * в панели и границы окна.
+ */
+export function fitSchemaToViewport(
+  viewportWidth: number,
+  viewportHeight: number,
+  contentWidth: number,
+  contentHeight: number,
+  coverage = 0.66,
+): { zoom: number; x: number; y: number } | null {
+  if (!viewportWidth || !viewportHeight || !contentWidth || !contentHeight) return null;
+  const scale = Math.min((viewportWidth * coverage) / contentWidth, (viewportHeight * coverage) / contentHeight);
+  const zoom = Math.max(SCHEMA_FIT_MIN_ZOOM, Math.min(SCHEMA_FIT_MAX_ZOOM, scale));
+  // Центрируем: свободное место делится пополам (при coverage 0.66 это ~17% с каждой стороны).
+  const x = (viewportWidth - contentWidth * zoom) / 2;
+  const y = (viewportHeight - contentHeight * zoom) / 2;
+  return { zoom, x, y };
+}
 
 /** Вид плейсхолдера добавления. */
 export type PlaceholderKind = 'property' | 'items';

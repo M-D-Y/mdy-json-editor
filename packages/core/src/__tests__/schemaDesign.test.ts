@@ -14,6 +14,7 @@ import {
   DEFAULT_SCHEMA_DISPLAY,
   SCHEMA_DISPLAY_PRESETS,
   contains,
+  fitSchemaToViewport,
   layoutSchemaGraph,
   normalizeDisplaySettings,
   overlaps,
@@ -348,5 +349,23 @@ describe('schema layout options for Design View', () => {
     const node = graph.nodes.find(item => item.name === 'value')!;
     expect(schemaCardTypeLabel(node)).toBe('any');
     expect(schemaCardLayout(node, normalizeDisplaySettings()).typeLine).toBe('any');
+  });
+
+  it('fits content into ~66% of the viewport with ~17% margins on each side', () => {
+    const fit = fitSchemaToViewport(1000, 600, 600, 300);
+    expect(fit).not.toBeNull();
+    if (!fit) return;
+    // Ограничивающая ось — горизонтальная: ширина диаграммы ~66% холста.
+    expect(fit.zoom).toBeCloseTo(1.1, 5);
+    expect(600 * fit.zoom).toBeCloseTo(660, 3);
+    expect(fit.x).toBeCloseTo(170, 3);
+    expect(fit.x + 600 * fit.zoom).toBeCloseTo(830, 3);
+    expect(fit.y).toBeGreaterThan(0);
+    expect(fit.y + 300 * fit.zoom).toBeLessThan(600);
+    // Масштаб ограничен сверху, чтобы маленькие схемы не растягивались на весь экран.
+    const small = fitSchemaToViewport(2000, 1200, 100, 50);
+    expect(small?.zoom).toBe(1.6);
+    // Нулевые размеры — подгонки нет.
+    expect(fitSchemaToViewport(0, 600, 600, 300)).toBeNull();
   });
 });

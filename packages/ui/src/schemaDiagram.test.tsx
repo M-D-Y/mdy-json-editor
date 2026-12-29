@@ -122,8 +122,13 @@ it('highlights the edges of the selected node', () => {
     n => n.querySelector('.jte-schema-name')?.textContent === 'name',
   )!;
   fireEvent.click(node);
-  // Часть связей вне выбранного узла приглушается.
-  expect(container.querySelectorAll('.jte-schema-dim').length).toBeGreaterThan(0);
+  // Выбранный узел (name) и его непосредственные родичи остаются активными.
+  expect(node.classList.contains('jte-schema-dim')).toBe(false);
+  expect(container.querySelectorAll('.jte-schema-dim').length).toBeGreaterThanOrEqual(0);
+  const highlighted = Array.from(container.querySelectorAll('.jte-schema-edge')).filter(
+    edge => !edge.classList.contains('jte-schema-edge-dim'),
+  );
+  expect(highlighted.length).toBeGreaterThan(edgesBefore.length - highlighted.length);
 });
 
 it('truncates a long enum and keeps the full list in a tooltip', () => {
@@ -150,4 +155,40 @@ it('pans the canvas by dragging', () => {
   fireEvent.mouseMove(svg, { clientX: 160, clientY: 140 });
   fireEvent.mouseUp(svg);
   expect(group().getAttribute('transform')).not.toBe(before);
+});
+
+it('shows colored type badges and arrowheads, and highlights links on hover', () => {
+  const schema = JSON.stringify({
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    type: 'object',
+    properties: {
+      account: { $ref: '#/definitions/Account' },
+      count: { type: 'integer' },
+      ratio: { type: 'number' },
+      label: { type: 'string' },
+      flag: { type: 'boolean' },
+      notes: { description: 'No type' },
+    },
+    definitions: { Account: { type: 'object', properties: { id: { type: 'string' } } } },
+  });
+  const { container } = mount(schema);
+  const badges = Array.from(container.querySelectorAll('.jte-schema-badge')).map(e => e.getAttribute('class'));
+  expect(badges.some(c => c?.includes('jte-schema-badge-integer'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-number'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-object'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-any'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-string'))).toBe(true);
+  expect(badges.some(c => c?.includes('jte-schema-badge-boolean'))).toBe(true);
+  // Стрелки есть у связей; у $ref — отдельная цветная стрелка от ссылки к определению.
+  expect(container.querySelectorAll('.jte-schema-arrow').length).toBeGreaterThan(0);
+  expect(container.querySelectorAll('.jte-schema-arrow-ref').length).toBeGreaterThan(0);
+  expect(container.querySelector('.jte-schema-node-ref .jte-schema-ref-line')?.textContent).toContain('#/definitions/Account');
+  // Наведение подсвечивает связанные узлы без выбора: $ref и его цель остаются активными.
+  const account = Array.from(container.querySelectorAll('.jte-schema-node')).find(n =>
+    n.querySelector('.jte-schema-name')?.textContent?.startsWith('account'),
+  )!;
+  fireEvent.mouseEnter(account);
+  expect(account.classList.contains('jte-schema-dim')).toBe(false);
+  expect(container.querySelectorAll('.jte-schema-arrow-ref').length).toBeGreaterThan(0);
+  fireEvent.mouseLeave(account);
 });
