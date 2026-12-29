@@ -376,6 +376,7 @@ export function SchemaDiagram({
   const editable = !readOnly && isSchema && editor.valid && versionName !== null;
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  /** Пользовательские переключения «−/+»: то, что не входит в defaultCollapsed. */
   const [collapsedKeys, setCollapsedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -465,12 +466,42 @@ export function SchemaDiagram({
     [editor, version, externalContext],
   );
 
+  /**
+   * По умолчанию при открытии схемы все группы с детьми свёрнуты: видны только
+   * карточки корней (и отдельные корни определений), а вложенные элементы, их
+   * плейсхолдеры и рамки раскрываются по «+». Свёрнутость задаётся по стабильным
+   * ключам key, а пользовательские переключения хранятся отдельно в collapsedKeys.
+   */
+  const defaultCollapsed = useMemo(() => {
+    const ids = new Set<string>();
+    const byId = new Map(baseGraph.nodes.map(node => [node.id, node]));
+    const walk = (id: string): void => {
+      const node = byId.get(id);
+      if (!node) return;
+      const kids = new Set(node.children);
+      for (const edge of baseGraph.edges) if (edge.from === id) kids.add(edge.to);
+      for (const kidId of kids) walk(kidId);
+      if (node.isGroup && !node.ref && kids.size > 0) ids.add(node.key);
+    };
+    for (const rootId of baseGraph.roots) walk(rootId);
+    return ids;
+  }, [baseGraph]);
+
+  const effectiveCollapsed = useMemo(() => {
+    const next = new Set(defaultCollapsed);
+    for (const key of collapsedKeys) {
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+    }
+    return next;
+  }, [defaultCollapsed, collapsedKeys]);
+
   const visibleInactive = useMemo(() => inactive.filter(entry => !inactiveEntryPresent(editor, entry)), [inactive, editor, version]);
   const graph = useMemo(() => graphWithInactive(baseGraph, visibleInactive), [baseGraph, visibleInactive]);
 
   const collapsedIds = useMemo(
-    () => new Set(graph.nodes.filter(node => collapsedKeys.has(node.key)).map(node => node.id)),
-    [graph, collapsedKeys],
+    () => new Set(graph.nodes.filter(node => effectiveCollapsed.has(node.key)).map(node => node.id)),
+    [graph, effectiveCollapsed],
   );
   const layoutOptions = useMemo(
     () => ({
@@ -573,11 +604,12 @@ export function SchemaDiagram({
       ancestors.push(parent.key);
       parentId = parent.parent;
     }
-    if (ancestors.length > 0) {
+    if (ancestors.some(key => effectiveCollapsed.has(key))) {
       setCollapsedKeys(prev => {
-        if (!ancestors.some(key => prev.has(key))) return prev;
         const next = new Set(prev);
-        for (const key of ancestors) next.delete(key);
+        for (const key of ancestors) {
+          if (effectiveCollapsed.has(key)) next.add(key);
+        }
         return next;
       });
     }
@@ -1359,7 +1391,7 @@ export function SchemaDiagram({
                 <g
                   className="jte-schema-collapse"
                   role="button"
-                  aria-label={collapsedKeys.has(data.key) || node.collapsed ? 'Expand group' : 'Collapse group'}
+                  aria-label={effectiveCollapsed.has(data.key) || node.collapsed ? 'Expand group' : 'Collapse group'}
                   onClick={event => {
                     event.stopPropagation();
                     toggleCollapse(data.key);
@@ -1374,7 +1406,7 @@ export function SchemaDiagram({
                   />
                   <rect x={node.x + node.width - 20} y={node.y + 3} width={16} height={16} rx={3} />
                   <text x={node.x + node.width - 12} y={node.y + 15} textAnchor="middle">
-                    {collapsedKeys.has(data.key) || node.collapsed ? '+' : '−'}
+                    {effectiveCollapsed.has(data.key) || node.collapsed ? '+' : '−'}
                   </text>
                 </g>
               ) : null;

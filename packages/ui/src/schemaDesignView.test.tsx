@@ -21,7 +21,21 @@ function parsed(editor: EditorModel): any {
 function mount(text: string, props: Partial<SchemaDiagramProps> = {}) {
   const editor = createEditor({ text });
   const result = render(<SchemaDiagram editor={editor} {...props} />);
+  // Все группы по умолчанию свёрнуты: для проверок вложенных элементов раскрываем их.
+  expandAll(result.container);
   return { editor, ...result };
+}
+
+/** Кликает по всем кнопкам «+» (свёрнутые группы), пока есть что раскрывать. */
+function expandAll(container: HTMLElement): void {
+  let guard = 0;
+  for (;;) {
+    const plus = Array.from(container.querySelectorAll('.jte-schema-collapse')).find(
+      button => button.textContent?.trim() === '+',
+    );
+    if (!plus || guard++ > 400) break;
+    fireEvent.click(plus);
+  }
 }
 
 function cardByName(container: HTMLElement, name: string): Element | undefined {
@@ -32,7 +46,12 @@ function cardByName(container: HTMLElement, name: string): Element | undefined {
 }
 
 function selectCard(container: HTMLElement, name: string): Element {
-  const card = cardByName(container, name);
+  let card = cardByName(container, name);
+  // Вложенный узел мог остаться свёрнутым (например, после Undo/Redo) — раскроем группы.
+  if (!card) {
+    expandAll(container);
+    card = cardByName(container, name);
+  }
   if (!card) throw new Error(`Card not found: ${name}`);
   fireEvent.click(card);
   return card;
@@ -53,6 +72,9 @@ describe('Design View placeholder', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Property' }));
     expect(parsed(editor).properties).toEqual({ property1: { type: 'string' } });
     expect(panel().textContent).toContain('property1');
+    // Новый контейнер свёрнут по умолчанию — у его карточки есть «+», после раскрытия снова виден плейсхолдер.
+    expect(container.querySelectorAll('.jte-schema-placeholder').length).toBe(0);
+    expandAll(container);
     fireEvent.click(screen.getByRole('button', { name: 'Add Property' }));
     expect(Object.keys(parsed(editor).properties)).toEqual(['property1', 'property2']);
     expect(container.querySelectorAll('.jte-schema-placeholder').length).toBeGreaterThan(0);
@@ -492,10 +514,12 @@ describe('Design View Overview', () => {
     await waitFor(() => expect(onAddExternalSchema).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(within(overview).getByText('common.json')).toBeTruthy());
     expect(Array.from(overview.querySelectorAll('.jte-schema-external-ref')).length).toBe(0);
+    expandAll(container);
     expect(Array.from(container.querySelectorAll('.jte-schema-name')).map(e => e.textContent)).toContain('city');
 
     fireEvent.click(within(overview).getByRole('button', { name: 'Refresh common.json' }));
     await waitFor(() => expect(onRefreshExternalSchema).toHaveBeenCalledWith('common.json', 'C:/schemas/common.json'));
+    expandAll(container);
     await waitFor(() =>
       expect(Array.from(container.querySelectorAll('.jte-schema-name')).map(e => e.textContent)).toContain('town'),
     );

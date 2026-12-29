@@ -80,7 +80,18 @@ it('shows the diagram for the reference schema', () => {
   const schema = readFileSync(resolve(process.cwd(), '../../test-data/test-SCHEMA.json'), 'utf8');
   const editor = createEditor({ text: schema });
   const { container } = render(<SchemaDiagram editor={editor} />);
+  // При открытии все группы свёрнуты: видна только карточка корня.
   expect(container.querySelectorAll('.jte-schema-node').length).toBeGreaterThan(0);
+  const expandAll = () => {
+    for (let guard = 0; guard < 300; guard++) {
+      const plus = Array.from(container.querySelectorAll('.jte-schema-collapse')).find(
+        b => b.textContent?.trim() === '+',
+      );
+      if (!plus) break;
+      fireEvent.click(plus);
+    }
+  };
+  expandAll();
   expect(container.querySelectorAll('.jte-schema-group-frame').length).toBeGreaterThan(0);
   // Ссылки на definitions показаны как ref-узлы.
   expect(container.querySelectorAll('.jte-schema-node-ref').length).toBeGreaterThan(0);
@@ -209,6 +220,13 @@ it('opens the Design View, persists display settings and shows the node in text'
   fireEvent.click(viewButton('Diagram'));
   expect(within(toolbar()).getByRole('button', { name: 'Details' }).getAttribute('aria-pressed')).toBe('false');
 
+  for (let guard = 0; guard < 10; guard++) {
+    const plus = Array.from(container.querySelectorAll('.jte-schema-collapse')).find(
+      b => b.textContent?.trim() === '+',
+    );
+    if (!plus) break;
+    fireEvent.click(plus);
+  }
   const node = Array.from(container.querySelectorAll('.jte-schema-node')).find(
     item => item.querySelector('.jte-schema-name')?.textContent === 'name',
   )!;
@@ -265,11 +283,22 @@ it('connects the diagram to Electron files for external schemas and display prof
   const overview = screen.getByRole('complementary', { name: 'Schema overview' });
   fireEvent.click(within(overview).getByRole('button', { name: 'Add New Schema' }));
   await waitFor(() => expect(within(overview).getByText('common.json')).toBeTruthy());
+  const expandAll = () => {
+    for (let guard = 0; guard < 20; guard++) {
+      const plus = Array.from(container.querySelectorAll('.jte-schema-collapse')).find(
+        b => b.textContent?.trim() === '+',
+      );
+      if (!plus) break;
+      fireEvent.click(plus);
+    }
+  };
+  expandAll();
   await waitFor(() =>
     expect(Array.from(container.querySelectorAll('.jte-schema-name')).map(e => e.textContent)).toContain('city'),
   );
   fireEvent.click(within(overview).getByRole('button', { name: 'Refresh common.json' }));
   await waitFor(() => expect(readFile).toHaveBeenCalledWith('C:/schemas/common.json'));
+  expandAll();
   await waitFor(() =>
     expect(Array.from(container.querySelectorAll('.jte-schema-name')).map(e => e.textContent)).toContain('town'),
   );
