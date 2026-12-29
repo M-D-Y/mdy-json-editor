@@ -148,7 +148,7 @@ describe('Design View inspector', () => {
     expect(cardByName(container, 'value')?.textContent).toContain('pattern: ^[a-z]+$');
 
     commit(screen.getByLabelText('Min Length'), '-1');
-    expect(screen.getByRole('alert').textContent).toMatch(/non-negative integer/);
+    expect(screen.getByRole('alert').textContent).toContain('keyword-not-integer');
     expect(parsed(editor).properties.value.minLength).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(screen.queryByRole('alert')).toBeNull();
@@ -262,7 +262,7 @@ describe('Design View inspector', () => {
     commit(screen.getByLabelText('Examples'), '["one", 2]');
     expect(parsed(editor).properties.value.examples).toEqual(['one', 2]);
     commit(screen.getByLabelText('Examples'), '[bad');
-    expect(screen.getByRole('alert').textContent).toMatch(/Invalid JSON/);
+    expect(screen.getByRole('alert').textContent).toContain('invalid-json');
     expect(parsed(editor).properties.value.examples).toEqual(['one', 2]);
 
     fireEvent.change(addSelect(), { target: { value: 'allOf' } });

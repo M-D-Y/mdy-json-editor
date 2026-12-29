@@ -769,7 +769,7 @@ export function SchemaDiagram({
       ? removeSchemaDefinition(editor, node.id, { group })
       : removeSchemaProperty(editor, node.id, { group });
     if (!result.ok) {
-      report(result.error);
+      report((result.code));
       return;
     }
     setInactive(prev => [
@@ -794,7 +794,7 @@ export function SchemaDiagram({
       const next = entry.nextKey ? existingMap.children.find(child => child.key === entry.nextKey) : undefined;
       const inserted = editor.insertRawChild(existingMap.id, entry.name, entry.rawValue, { ...history, beforeId: next?.id });
       if (!inserted.ok) {
-        report(inserted.error);
+        report((inserted.code));
         return;
       }
       propertyId = inserted.value.id;
@@ -813,7 +813,7 @@ export function SchemaDiagram({
       }
       const created = editor.insertRawChild(owner.id, entry.mapKey, JSON.stringify({ [entry.name]: value }), history);
       if (!created.ok) {
-        report(created.error);
+        report((created.code));
         return;
       }
       const mapId = created.value.id;
@@ -826,7 +826,7 @@ export function SchemaDiagram({
     if (entry.required) {
       const required = editor.setRequired(propertyId, true, history);
       if (!required.ok) {
-        report(required.error);
+        report((required.code));
         return;
       }
     }
@@ -846,7 +846,7 @@ export function SchemaDiagram({
     if (!editable) return;
     const result = addSchemaProperty(editor, parent.docId);
     if (!result.ok) {
-      report(result.error);
+      report((result.code));
       return;
     }
     setSelectedKey(result.value.id);
@@ -857,7 +857,7 @@ export function SchemaDiagram({
     if (!editable) return;
     const result = addSchemaItems(editor, parent.docId);
     if (!result.ok) {
-      report(result.error);
+      report((result.code));
       return;
     }
     setSelectedKey(result.value.id);
@@ -1022,7 +1022,7 @@ export function SchemaDiagram({
                   onChange={event => {
                     if (!event.target.value) return;
                     const result = setSchemaVersion(editor, event.target.value as SchemaVersion);
-                    if (!result.ok) report(result.error);
+                    if (!result.ok) report((result.code));
                   }}
                 >
                   {supportedVersion === null && <option value="">{schemaCurrentUri ?? 'not specified'}</option>}

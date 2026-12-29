@@ -77,7 +77,7 @@ export function uniqueKey(node: DocNode | undefined, base: string): string {
 /** Применяет результат правки; при ошибке сообщает её. */
 export function applyEdit(result: EditResult<unknown>, onError?: (message: string) => void): boolean {
   if (result.ok) return true;
-  onError?.(result.error);
+  onError?.(result.code);
   return false;
 }
 

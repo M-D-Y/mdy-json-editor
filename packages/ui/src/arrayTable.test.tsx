@@ -120,7 +120,7 @@ it('adds an item, deletes and moves rows through the shared model', () => {
   // однострочный документ перемещение не поддерживает — модель сообщает об этом
   fireEvent.mouseDown(table().querySelectorAll('.jte-array-item')[0].querySelector('.jte-array-cell')!);
   fireEvent.keyDown(tree, { key: 'ArrowDown', altKey: true });
-  expect(errors[errors.length - 1]).toBe('Move is not supported here');
+  expect(errors[errors.length - 1]).toBe('move-unsupported');
 });
 
 it('moves rows with Alt+arrows in a multi-line document', () => {

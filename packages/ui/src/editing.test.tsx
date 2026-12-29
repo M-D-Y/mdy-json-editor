@@ -96,7 +96,7 @@ it('renames a key and reports duplicates', () => {
   fireEvent.keyDown(tree, { key: 'Enter' });
   fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'b' } });
   fireEvent.keyDown(screen.getByLabelText('Key'), { key: 'Enter' });
-  expect(errors).toEqual(['Key "b" already exists']);
+  expect(errors).toEqual(['key-exists']);
   expect(editor.text).toContain('"x": 1');
 });
 
@@ -156,7 +156,7 @@ it('deletes with confirmation for containers, inserts after the active scalar, m
 
   // однострочный документ перемещение не поддерживает — модель сообщает об этом
   fireEvent.keyDown(tree, { key: 'ArrowDown', altKey: true });
-  expect(errors).toEqual(['Move is not supported here']);
+  expect(errors).toEqual(['move-unsupported']);
   expect(editor.text).toBe('{"b": "text", "n": null, "list": [1, 2]}');
 });
 
@@ -209,7 +209,7 @@ it('moves the active row with Alt+arrows in a multi-line document', () => {
   const { editor, tree, container, errors } = mount({ text: '{\n  "a": 1,\n  "b": 2\n}' });
   fireEvent.keyDown(tree, { key: 'ArrowDown', altKey: true });
   fireEvent.keyDown(tree, { key: 'ArrowDown', altKey: true });
-  expect(errors).toEqual(['Already at the bottom']);
+  expect(errors).toEqual(['move-edge']);
   expect(editor.text).toBe('{\n  "b": 2,\n  "a": 1\n}');
   expect(activeKey(container)).toBe('a');
   fireEvent.keyDown(tree, { key: 'ArrowUp', altKey: true });
