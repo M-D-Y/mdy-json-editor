@@ -1483,6 +1483,500 @@
   stroke-width: 1;
 }
 
+/* ─── Design View: Overview, инспектор, настройки, плейсхолдеры ───────────── */
+
+.jte-schema-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--jte-warning-border);
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  font-size: 12px;
+}
+
+.jte-schema-banner[role='alert'] {
+  border-bottom-color: var(--jte-error);
+  background: var(--jte-error-bg);
+  color: var(--jte-error);
+}
+
+.jte-schema-overview {
+  flex: 0 0 210px;
+  min-width: 0;
+  overflow: auto;
+  padding: 8px;
+  border-right: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+  font-size: 12px;
+}
+
+.jte-schema-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.jte-schema-overview-head h4 {
+  margin: 0;
+  font-size: 11px;
+  color: var(--jte-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.jte-schema-overview-modes {
+  display: flex;
+  gap: 2px;
+}
+
+.jte-schema-version {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 10px;
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-input,
+.jte-schema-select,
+.jte-schema-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  border: 1px solid var(--jte-border);
+  border-radius: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+}
+
+.jte-schema-input:disabled,
+.jte-schema-select:disabled,
+.jte-schema-textarea:disabled {
+  opacity: 0.6;
+}
+
+.jte-schema-overview-section {
+  margin-bottom: 10px;
+}
+
+.jte-schema-overview-section h5 {
+  margin: 0 0 4px;
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--jte-muted);
+}
+
+.jte-schema-overview-item {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--jte-fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.jte-schema-overview-item:hover:not(:disabled) {
+  background: var(--jte-hover);
+}
+
+.jte-schema-overview-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.jte-schema-overview-text {
+  cursor: default;
+}
+
+.jte-schema-overview-empty {
+  display: block;
+  padding: 2px 4px;
+  color: var(--jte-muted);
+}
+
+.jte-schema-external {
+  margin: 2px 0 6px;
+}
+
+.jte-schema-external summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--jte-fg);
+}
+
+.jte-schema-external summary > span {
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-external-ref {
+  display: block;
+  margin: 2px 0;
+  color: var(--jte-warning);
+  font-family: var(--jte-mono);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-add-external {
+  margin-top: 4px;
+}
+
+.jte-schema-overview-table-wrap {
+  overflow-x: auto;
+}
+
+.jte-schema-overview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.jte-schema-overview-table th,
+.jte-schema-overview-table td {
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--jte-border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-overview-table th {
+  color: var(--jte-muted);
+  font-weight: 600;
+}
+
+.jte-schema-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  padding: 10px 12px;
+}
+
+.jte-schema-inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.jte-schema-inspector-head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.jte-schema-inspector .jte-tool {
+  font-size: 11px;
+}
+
+.jte-schema-inspector .jte-schema-danger {
+  border-color: var(--jte-error);
+  color: var(--jte-error);
+}
+
+.jte-schema-section {
+  padding-top: 8px;
+  border-top: 1px solid var(--jte-border);
+}
+
+.jte-schema-section h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.jte-schema-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.jte-schema-section-head h4 {
+  margin: 0;
+}
+
+.jte-schema-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jte-schema-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jte-schema-field-label {
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-textarea {
+  min-height: 38px;
+  resize: vertical;
+}
+
+.jte-schema-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.jte-schema-check input {
+  margin: 0;
+}
+
+.jte-schema-add-facet {
+  width: auto;
+  max-width: 110px;
+}
+
+.jte-schema-facets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jte-schema-facet-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jte-schema-composition-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.jte-schema-composition-count {
+  font-family: var(--jte-mono);
+  color: var(--jte-muted);
+}
+
+.jte-schema-composition-actions {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.jte-schema-facets-empty::after {
+  content: 'No additional parameters';
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-inspector-inactive .jte-schema-inactive-note {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  font-size: 11px;
+}
+
+/* Рамки свойств: Required — сплошная, Optional — пунктирная. */
+.jte-schema-node.jte-schema-required > rect {
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+
+.jte-schema-node.jte-schema-optional > rect {
+  stroke-dasharray: 4 3;
+}
+
+/* Неактивная карточка (Specified снят): серая и пунктирная. */
+.jte-schema-node.jte-schema-inactive > rect {
+  fill: var(--jte-head-bg);
+  stroke: var(--jte-muted);
+  stroke-dasharray: 2 2;
+}
+
+.jte-schema-inactive-tag {
+  font-family: var(--jte-mono);
+  font-size: 9px;
+  font-weight: 600;
+  fill: var(--jte-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.jte-schema-description {
+  font-family: var(--jte-mono);
+  font-size: 10.5px;
+  fill: var(--jte-muted);
+}
+
+/* Карточка выбирается целиком, а кнопка сворачивания сохраняет свой вид. */
+.jte-schema-node.jte-schema-selected > rect {
+  stroke: var(--jte-accent);
+  stroke-width: 2;
+}
+
+.jte-schema-node .jte-schema-collapse rect {
+  fill: var(--jte-head-bg);
+  stroke: var(--jte-border);
+  stroke-width: 1;
+  stroke-dasharray: none;
+}
+
+.jte-schema-placeholder {
+  cursor: pointer;
+}
+
+.jte-schema-placeholder rect {
+  fill: transparent;
+  stroke: var(--jte-guide);
+  stroke-dasharray: 4 3;
+}
+
+.jte-schema-placeholder:hover rect,
+.jte-schema-placeholder:focus rect {
+  fill: var(--jte-hover);
+  stroke: var(--jte-accent);
+}
+
+.jte-schema-placeholder-text {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  fill: var(--jte-muted);
+  user-select: none;
+}
+
+.jte-schema-placeholder:hover .jte-schema-placeholder-text,
+.jte-schema-placeholder:focus .jte-schema-placeholder-text {
+  fill: var(--jte-accent);
+}
+
+.jte-schema-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.jte-schema-modal {
+  width: min(640px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+  border: 1px solid var(--jte-border);
+  border-radius: 8px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.jte-schema-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+}
+
+.jte-schema-modal-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.jte-schema-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  font-size: 12px;
+}
+
+.jte-schema-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--jte-border);
+  border-radius: 6px;
+}
+
+.jte-schema-settings-group legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.jte-schema-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jte-schema-settings-row > span:first-child {
+  min-width: 110px;
+}
+
+.jte-schema-settings-value {
+  min-width: 42px;
+  color: var(--jte-muted);
+  font-family: var(--jte-mono);
+  text-align: right;
+}
+
+.jte-schema-settings-group input[type='range'] {
+  flex: 1;
+  min-width: 120px;
+}
+
+.jte-schema-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.jte-schema-profile-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 /* ─── Поиск и фильтры (пакет dark-theme-gaps) ─────────────────────────────── */
 /* Контекстное меню строки: копирование пути и значения. */
 .jte-context-menu {

@@ -59,7 +59,8 @@ it('shows the properties panel for a selected node', () => {
   fireEvent.click(node);
   const panel = screen.getByRole('complementary', { name: 'Node properties' });
   expect(panel.textContent).toContain('name');
-  expect(panel.textContent).toContain('Roles Dictionary');
+  expect((screen.getByLabelText('Enum') as HTMLInputElement).value).toContain('Roles Dictionary');
+  fireEvent.click(screen.getByRole('button', { name: 'Show in text' }));
   expect(shown.length).toBeGreaterThan(0);
 });
 
