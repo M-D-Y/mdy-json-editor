@@ -362,9 +362,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
 
         <DemoPanel title={<>
 Диаграмма JSON-схемы. Обзор возможностей пакета @mdy-json-editor/ui</>} preview={<ShotPreview src={shotPanel6} alt="Диаграмма JSON-схемы" title="Диаграмма JSON-схемы" caption="Design View строит граф схемы с деревом полей, масштабом, настройками и управлением схемами." onOpen={openShot} />}>          <p className="panel-note">
-            <code>&lt;SchemaDiagram editor=&#123;editor&#125; /&gt;</code> — тот же Design View, что и в настольном приложении:
-            редактируйте типы, ограничения и свойства, сохраняйте снимки с помощью Specified, управляйте версиями и внешними схемами,
-            настраивайте отображение через настройки и профили.
+            <code>&lt;SchemaDiagram editor=&#123;editor&#125; /&gt;</code> — Design View для редактирования json-схем, позволяет: редактировать элементы, типы, ограничения и свойства, управляет версиями и внешними схемами, вид можно изменять через настройки и профили.
           </p>
           <SchemaDiagram
             editor={schemaModel}
