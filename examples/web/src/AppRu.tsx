@@ -224,6 +224,9 @@ export default function App() {
         </p>
         <a className="mui-link" href="./mui-ru.html">Пример MUI</a>
         <a className="mui-link" href="./index-en.html">English</a>
+      </header>
+
+      <div className="page-toolbar" role="toolbar" aria-label="Настройки примеров">
         <div className="page-controls">
           <label>
             Пример{' '}
@@ -246,7 +249,7 @@ export default function App() {
             </select>
           </label>
         </div>
-      </header>
+      </div>
 
       <main className="page-main">
         <DemoPanel title={<>

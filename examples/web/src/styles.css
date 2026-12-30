@@ -85,6 +85,20 @@ body {
   font-size: 12px;
 }
 
+.page-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--page-border, #d0d7de);
+  background: var(--page-bg, #f6f8fa);
+}
+
+.page-toolbar .page-controls {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 0;
+}
+
 .page-controls button {
   font: inherit;
   padding: 3px 10px;
@@ -119,7 +133,7 @@ body {
 }
 
 .panel-first-level {
-  width: min(90%, 100%);
+  width: 100%;
   background: #eaf0f7;
   border-color: #b8c4d4;
 }
