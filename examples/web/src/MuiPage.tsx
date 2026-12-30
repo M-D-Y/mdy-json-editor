@@ -62,15 +62,17 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           error={error}
           helperText="YAML or JSON; the summary is read-only, Edit opens the table."
           readOnly={readOnly}
+          defaultDepth={0}
           size="small"
         />
-        <JsonTextField label="OpenAPI schema" value={schema} onChange={setSchema} readOnly={readOnly} dialogTitle="Edit schema" />
+        <JsonTextField label="OpenAPI schema" value={schema} onChange={setSchema} readOnly={readOnly} dialogTitle="Edit schema" defaultDepth={0} />
         <JsonInputDialog
           value={config}
           onChange={setConfig}
           title="Edit config"
           buttonLabel="Open config dialog"
           readOnly={readOnly}
+          defaultDepth={0}
         />
         <Box>
           <Typography variant="subtitle2" gutterBottom>
@@ -82,6 +84,7 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
             onChange={setConfig}
             label="Config"
             readOnly={readOnly}
+            fieldProps={{ defaultDepth: 0 }}
           />
         </Box>
       </Stack>
@@ -91,7 +94,7 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           <Typography variant="h6" gutterBottom>
             Config
           </Typography>
-          <JsonTextField label="Config" value={config} onChange={setConfig} readOnly={readOnly} />
+          <JsonTextField label="Config" value={config} onChange={setConfig} readOnly={readOnly} defaultDepth={0} />
           <Box sx={{ mt: 2 }}>
             <Button onClick={() => setDrawerOpen(false)}>Close</Button>
           </Box>

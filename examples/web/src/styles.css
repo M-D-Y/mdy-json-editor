@@ -188,24 +188,50 @@ body {
   color: var(--page-muted, #656d76);
 }
 
+.panel-summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--page-fg, #1f2328);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  outline: none;
+}
+.panel-summary::-webkit-details-marker { display: none; }
+.panel-summary::before { content: '▸'; display: inline-block; transition: transform .12s ease; }
+.demo-details[open] > .panel-summary::before { transform: rotate(90deg); }
+.panel-summary:focus-visible { outline: 2px solid var(--jte-active-border, #4a8af4); outline-offset: 2px; border-radius: 3px; }
+.demo-details:not([open]) { padding: 9px 11px; }
+.demo-details[open] { padding: 10px 11px 11px; }
+.demo-details[open] > .panel-summary { margin-bottom: 2px; }
+.demo-cell {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--page-border, #d0d7de);
+  border-radius: 6px;
+}
+.demo-cell > .demo-subtitle { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 600; }
+.demo-cell > .demo-subtitle::-webkit-details-marker { display: none; }
+.demo-cell > .demo-subtitle::before { content: '▸'; display: inline-block; transition: transform .12s ease; }
+.demo-cell[open] > .demo-subtitle::before { transform: rotate(90deg); }
+.demo-cell > .demo-subtitle:focus-visible { outline: 2px solid var(--jte-active-border, #4a8af4); outline-offset: 2px; border-radius: 3px; }
+.demo-cell-body { display: flex; flex-direction: column; gap: 6px; margin-top: 7px; }
+.page-main { gap: 10px; padding: 10px 14px; }
+.page-head { padding: 11px 14px; }
+.demo-details .panel-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .panel-wide {
   grid-column: 1 / -1;
 }
 .demo-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 9px;
 }
-.demo-grid > div {
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--page-border, #d0d7de);
-  border-radius: 6px;
-}
-.demo-subtitle {
-  margin: 0 0 4px;
-  font-size: 13px;
-}
+.demo-cell-body .panel-note { font-size: 12px; }
 @media (max-width: 900px) {
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-main { padding: 8px; }
 }

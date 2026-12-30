@@ -61,8 +61,8 @@ npm run dev:web
 
 Откроются две страницы:
 
-- `http://127.0.0.1:5200/` — поле без MUI и полный набор вариантов: основной вход `@mdy-json-editor/web-embed`, opt-in `/yaml`, `/dialog`, `/text`, locale/messages, `@mdy-json-editor/ui/embedded-json-field`, полный `@mdy-json-editor/ui` с диаграммой; каждый вариант подписан на странице;
-- `http://127.0.0.1:5200/mui.html` — пример в MUI-приложении: `JsonTextField`, `JsonInputDialog`, поле в `Drawer`, переключение светлой и тёмной темы.
+- `http://127.0.0.1:5200/` — поле без MUI и полный набор вариантов: основной вход `@mdy-json-editor/web-embed`, opt-in `/yaml`, `/dialog`, `/text`, locale/messages, `@mdy-json-editor/ui/embedded-json-field`, полный `@mdy-json-editor/ui` с диаграммой; каждый вариант подписан на странице, при загрузке секции, примеры и вложенные поля свёрнуты и раскрываются по клику;
+- `http://127.0.0.1:5200/mui.html` — пример в MUI-приложении: `JsonTextField`, `JsonInputDialog`, поле в `Drawer`, переключение светлой и тёмной темы; поля, диалоги и Drawer также стартуют свёрнутыми или закрытыми.
 
 ### Демо без сервера
 
