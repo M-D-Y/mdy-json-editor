@@ -19,18 +19,13 @@ import shotPanel4 from './assets/shot-panel-4.png';
 import shotPanel5 from './assets/shot-panel-5.png';
 import shotPanel6 from './assets/shot-panel-6.png';
 import shotCell2 from './assets/shot-cell-2.png';
-import shotCell4 from './assets/shot-cell-4.png';
 import shotCell6 from './assets/shot-cell-6.png';
 import shotCell7 from './assets/shot-cell-7.png';
-import shotCell8 from './assets/shot-cell-8.png';
-import shotCell9 from './assets/shot-cell-9.png';
-import { EmbeddedJsonField as UiEmbeddedJsonField } from '@mdy-json-editor/ui/embedded-json-field';
 import { CodeEditor } from '@mdy-json-editor/ui/text';
 import { configYaml, petstoreJson, petstoreYaml, testJson, testSchema, usersJson } from './data/documents';
 import { EmbeddedJsonField as WebEmbeddedJsonField, registerLocale, en } from '@mdy-json-editor/web-embed';
 import '@mdy-json-editor/web-embed/yaml';
 import { createYamlEditor, type EditorModel as WebEmbedEditorModel } from '@mdy-json-editor/web-embed/yaml';
-import { JsonFieldDialog as WebEmbedDialog } from '@mdy-json-editor/web-embed/dialog';
 import { CodeEditor as WebEmbedCodeEditor } from '@mdy-json-editor/web-embed/text';
 import '@mdy-json-editor/web-embed/styles.css';
 import '@mdy-json-editor/web-embed/styles/light.css';
@@ -168,7 +163,6 @@ export default function App() {
   const [webEmbedYaml, setWebEmbedYaml] = useState<string>(configYaml);
   const [webEmbedText, setWebEmbedText] = useState<string>(testJson);
   const [webEmbedModel] = useState<WebEmbedEditorModel>(() => createYamlEditor({ text: configYaml, defaultDepth: 0 }));
-  const [webEmbedDialogOpen, setWebEmbedDialogOpen] = useState(false);
   const [diagramSettings, setDiagramSettings] = useState<SchemaDisplaySettings>(() =>
     normalizeDisplaySettings(DEFAULT_SCHEMA_DISPLAY),
   );
@@ -272,7 +266,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
               />
               <RawTextArea text={controlledText} label="Исходный JSON для встроенного триггера" />
             </DemoCell>
-            <DemoCell title={<>2. Диалог в модальном окне (пример 2) — <code>JsonFieldTrigger</code></>} preview={<ShotPreview src={shotPanel2Open} alt="Диалог в модальном окне" title="Диалог в модальном окне" caption="Режим с диалоговым окном: кнопка ⋯ открывает таблицу в модальном окне." onOpen={openShot} />}>
+            <DemoCell title={<>2. Диалог в модальном окне (пример 2) — <code>JsonFieldTrigger</code> и <code>JsonFieldDialog</code></>} preview={<ShotPreview src={shotPanel2Open} alt="Диалог в модальном окне" title="Диалог в модальном окне" caption="Режим с диалоговым окном: кнопка ⋯ открывает таблицу в модальном окне. Отдельный вход @mdy-json-editor/web-embed/dialog даёт компонент JsonFieldDialog; правки сохраняются кнопками «Применить» или «OK»." onOpen={openShot} />}>
               <p className="panel-note">
                 <code>&lt;JsonFieldTrigger mode="dialog" /&gt;</code> — то же поле; кнопка ⋯ открывает редактор в
                 модальном диалоге.
@@ -287,6 +281,9 @@ JSON/YAML редактор. Обзор возможностей пакета @md
                 fieldProps={{ defaultDepth: 0 }}
               />
               <RawTextArea text={controlledText} label="Исходный JSON для диалогового триггера" />
+              <p className="panel-note">
+                Отдельный диалог: <code>JsonFieldDialog</code> из <code>@mdy-json-editor/web-embed/dialog</code> (или <code>JsonInputDialog</code> в MUI). Кнопки «Применить» и «OK» сохраняют правки.
+              </p>
             </DemoCell>
             <DemoCell title={<>3. Встроенный редактор с управляемым полем (пример 3.1) — <code>EmbeddedJsonField</code></>} preview={<ShotPreview src={shotPanel3} alt="Встроенный редактор с управляемым полем (пример 3.1)" title="Встроенный редактор с управляемым полем (пример 3.1)" caption="Режим встроенного редактора: поле с JSON отсутствует, его содержимое отображается непосредственно в редакторе, встроенном в страницу. При этом управляемое поле только получает текст из состояния страницы через value и сообщает об изменениях через onChange. В примере controlledText хранит строку JSON: когда её меняет поле, меняется и состояние, а onChange общий с другими примерами, поэтому их значения синхронизируются." onOpen={openShot} />}>
               <p className="panel-note">
@@ -331,16 +328,11 @@ JSON/YAML редактор. Обзор возможностей пакета @md
               <WebEmbeddedJsonField value={webEmbedYaml} onChange={setWebEmbedYaml} format="yaml" label="Документ YAML (web-embed)" locale="ru" maxHeight={280} defaultDepth={0} />
               <RawTextArea text={webEmbedYaml} format="yaml" label="Исходный JSON для YAML-примера web-embed" />
             </DemoCell>
-            <DemoCell title={<>6. Подключаемое модальное окно — <code>@mdy-json-editor/web-embed/dialog</code></>} preview={<ShotPreview src={shotCell4} alt="Подключаемое модальное окно" title="Подключаемое модальное окно" caption="Вход dialog открывает таблицу в модальном окне." onOpen={openShot} />}>
-              <p className="panel-note"><code>JsonFieldDialog</code> открывает таблицу в модальном окне; правки сохраняются кнопками «Применить» или «OK».</p>
-              <button type="button" onClick={() => setWebEmbedDialogOpen(true)}>Открыть диалог web-embed</button>
-              <WebEmbedDialog open={webEmbedDialogOpen} value={webEmbedText} onChange={setWebEmbedText} onClose={() => setWebEmbedDialogOpen(false)} title="Диалог web-embed" locale="ru" defaultDepth={0} />
-            </DemoCell>
-            <DemoCell title={<>7. Подключаемый текст CodeMirror — <code>@mdy-json-editor/web-embed/text</code></>} preview={<ShotPreview src={shotCell6} alt="Opt-in CodeMirror text" title="Opt-in CodeMirror text" caption="Вход ./text показывает документ как код с подсветкой синтаксиса." onOpen={openShot} />}>
+            <DemoCell title={<>6. Подключаемый текст CodeMirror — <code>@mdy-json-editor/web-embed/text</code></>} preview={<ShotPreview src={shotCell6} alt="Opt-in CodeMirror text" title="Opt-in CodeMirror text" caption="Вход ./text показывает документ как код с подсветкой синтаксиса." onOpen={openShot} />}>
               <p className="panel-note"><code>CodeEditor</code> — отдельный вход; зависимости CodeMirror — необязательные peer-зависимости.</p>
               <WebEmbedCodeEditor editor={webEmbedModel} ariaLabel="Текст web-embed" />
             </DemoCell>
-            <DemoCell title={<>8. Локализация — <code>locale</code> и <code>messages</code></>} preview={<ShotPreview src={shotCell7} alt="Локализация" title="Локализация" caption="locale и messages показывают пользовательские и зарегистрированные словари." onOpen={openShot} />}>
+            <DemoCell title={<>7. Локализация — <code>locale</code> и <code>messages</code></>} preview={<ShotPreview src={shotCell7} alt="Локализация" title="Локализация" caption="locale и messages показывают пользовательские и зарегистрированные словари." onOpen={openShot} />}>
               <p className="panel-note">Выше по умолчанию используется <code>locale="ru"</code>; частичные словари передаются в <code>messages=&#123;&#123; de: ... &#125;&#125;</code>. Отсутствующие ключи берутся из русского словаря.</p>
               <WebEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Свой словарь (de)" locale="de" messages={{ de: { 'field.documentType': 'Dokumenttyp' } }} maxHeight={220} defaultDepth={0} />
               <RawTextArea text={webEmbedText} label="Исходный JSON поля со своим словарём" />
@@ -348,15 +340,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
               <RawTextArea text={webEmbedText} label="Исходный JSON поля с зарегистрированным словарём" />
               <p className="panel-note">Также доступны <code>registerLocale(code, dictionary)</code> из основного входа и внешний <code>I18nProvider</code> из <code>@mdy-json-editor/web-embed/dialog</code>.</p>
             </DemoCell>
-            <DemoCell title={<>9. Лёгкий вход UI — <code>@mdy-json-editor/ui/embedded-json-field</code></>} preview={<ShotPreview src={shotCell8} alt="Лёгкий вход UI" title="Лёгкий вход UI" caption="Вход embedded-json-field поставляет поле без диаграммы и CodeMirror." onOpen={openShot} />}>
-              <p className="panel-note">То же поле из пакета UI без диаграммы и CodeMirror. Стили из <code>@mdy-json-editor/ui/styles.css</code> уже загружены.</p>
-              <UiEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Лёгкий вход UI" locale="ru" maxHeight={220} defaultDepth={0} />
-              <RawTextArea text={webEmbedText} label="Исходный JSON лёгкого входа UI" />
-            </DemoCell>
-            <DemoCell title={<>10. Совместимость — полный вход и subpath <code>@mdy-json-editor/ui</code></>} preview={<ShotPreview src={shotCell9} alt="Совместимость" title="Совместимость" caption="Доступны полный вход @mdy-json-editor/ui и совместимые subpath." onOpen={openShot} />}>
-              <p className="panel-note">Панели выше и ниже используют полный вход <code>@mdy-json-editor/ui</code>: <code>EmbeddedJsonField</code>, <code>JsonFieldDialog</code>, <code>JsonFieldTrigger</code>, <code>SchemaDiagram</code>, <code>@mdy-json-editor/ui/text</code> и <code>@mdy-json-editor/ui/styles.css</code>. <code>@mdy-json-editor/ui/dialog</code> и <code>@mdy-json-editor/ui/dialog/styles.css</code> — совместимые subpath.</p>
-              <p className="panel-note">MUI-адаптеры показаны на <a href="./mui-ru.html">примере MUI</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
-            </DemoCell>
+            <p className="panel-note">Для минимального поля без диаграммы и CodeMirror используйте вход <code>@mdy-json-editor/ui/embedded-json-field</code> с теми же стилями <code>@mdy-json-editor/ui/styles.css</code>. MUI-адаптеры — на <a href="./mui-ru.html">примере MUI</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
           </div>
         </DemoPanel>
 
