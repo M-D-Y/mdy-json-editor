@@ -16,7 +16,7 @@ import {
   type EditorModel,
   type SchemaDisplaySettings,
 } from '@mdy-json-editor/core';
-import { I18nProvider, JsonField, SchemaDiagram, useT, type LocaleCode, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
+import { I18nProvider, EmbeddedJsonField, SchemaDiagram, useT, type LocaleCode, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
 import { createFileProvider, suggestedName } from './fileProvider';
 import { SettingsDialog, type YamlParserChoice } from './SettingsDialog';
 
@@ -449,7 +449,7 @@ function AppBody({ initialText, language, onLanguageChange }: AppProps & { langu
       <main className={`app-main app-main-${view}`}>
         {view !== 'text' && view !== 'diagram' && (
           <section className="panel grid-panel" aria-label={tr('app.tableView')}>
-            <JsonField
+            <EmbeddedJsonField
               editor={editor}
               maxHeight="none"
               label={tr('tree.untitled')}

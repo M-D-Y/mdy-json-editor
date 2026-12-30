@@ -7,7 +7,7 @@
 import { expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
-import { JsonField } from './JsonField.js';
+import { EmbeddedJsonField } from './EmbeddedJsonField.js';
 import { TreeTable } from './TreeTable.js';
 
 const text = '{"a": 1, "b": "text", "c": {"d": true, "e": null}, "list": [1, 2]}';
@@ -184,10 +184,10 @@ it('opens no editor for null, array keys and the root, and respects readOnly', (
   void editor;
 });
 
-it('JsonField enables the toolbar buttons for the active row and shows edit errors', () => {
+it('EmbeddedJsonField enables the toolbar buttons for the active row and shows edit errors', () => {
   const editor = createEditor({ text });
   const seen: string[] = [];
-  const { container } = render(<JsonField editor={editor} onError={m => seen.push(m)} />);
+  const { container } = render(<EmbeddedJsonField editor={editor} onError={m => seen.push(m)} />);
   const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
   expect(button('Add').disabled).toBe(true);
 

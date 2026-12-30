@@ -7,11 +7,11 @@
 import { expect, it } from 'vitest';
 import { fireEvent, render, screen } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
-import { JsonField } from './JsonField.js';
+import { EmbeddedJsonField } from './EmbeddedJsonField.js';
 
 it('reports text changes in the controlled mode', () => {
   const seen: string[] = [];
-  render(<JsonField value={'{"a": 1}'} onChange={text => seen.push(text)} label="Config" />);
+  render(<EmbeddedJsonField value={'{"a": 1}'} onChange={text => seen.push(text)} label="Config" />);
   const field = screen.getByText('Config').closest('.jte-field') as HTMLElement;
   const redo = field.querySelector('.jte-tool:nth-child(4)') as HTMLButtonElement;
   expect(redo.disabled).toBe(true);
@@ -19,29 +19,29 @@ it('reports text changes in the controlled mode', () => {
 });
 
 it('shows errors, helper text and the document type', () => {
-  const { rerender } = render(<JsonField value={'{"a": 1}'} helperText="Paste JSON" />);
+  const { rerender } = render(<EmbeddedJsonField value={'{"a": 1}'} helperText="Paste JSON" />);
   expect(screen.getByText('Paste JSON')).toBeTruthy();
   expect(screen.getByTitle('Document type').textContent).toContain('JSON · JSON / YAML');
-  rerender(<JsonField value={'{"a": 1}'} error="Broken" />);
+  rerender(<EmbeddedJsonField value={'{"a": 1}'} error="Broken" />);
   expect(screen.getByRole('alert').textContent).toBe('Broken');
 });
 
 it('disables editing and explains syntax errors', () => {
-  render(<JsonField value={'{ "a": }'} />);
+  render(<EmbeddedJsonField value={'{ "a": }'} />);
   const banner = screen.getByRole('alert');
   expect(banner.textContent).toContain('syntax errors');
   expect(screen.getAllByText('Error').length).toBeGreaterThan(0);
 });
 
 it('shows the OpenAPI version and YAML format', () => {
-  render(<JsonField value={'openapi: 3.0.0\ninfo: {title: T}\n'} />);
+  render(<EmbeddedJsonField value={'openapi: 3.0.0\ninfo: {title: T}\n'} />);
   expect(screen.getByTitle('Document type').textContent).toBe('YAML · OpenAPI 3.0.0');
 });
 
 it('synchronizes an external value and reacts to model edits', () => {
   const editor = createEditor({ text: '{"a": 1}' });
   const seen: string[] = [];
-  render(<JsonField editor={editor} onChange={text => seen.push(text)} />);
+  render(<EmbeddedJsonField editor={editor} onChange={text => seen.push(text)} />);
   const node = editor.getRows().find(r => r.key === 'a')!;
   editor.setValue(node.id, { kind: 'value', valueType: 'integer', value: 2 });
   expect(seen).toEqual(['{"a": 2}']);

@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
-import { JsonField } from './JsonField.js';
+import { EmbeddedJsonField } from './EmbeddedJsonField.js';
 
 const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
 const darkPreset = readFileSync(join(__dirname, 'styles', 'dark.css'), 'utf8');
@@ -78,9 +78,9 @@ it('lets a theme on the container override the defaults', () => {
 
 it('adds the autoDark class to the field and the dialog', () => {
   const editor = createEditor({ text: '{"a": 1}' });
-  const { container, rerender } = render(<JsonField editor={editor} autoDark />);
+  const { container, rerender } = render(<EmbeddedJsonField editor={editor} autoDark />);
   expect(container.querySelector('.jte-field')?.classList.contains('jte-auto-dark')).toBe(true);
-  rerender(<JsonField editor={editor} />);
+  rerender(<EmbeddedJsonField editor={editor} />);
   expect(container.querySelector('.jte-field')?.classList.contains('jte-auto-dark')).toBe(false);
 });
 

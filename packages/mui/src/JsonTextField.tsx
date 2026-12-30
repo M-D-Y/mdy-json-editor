@@ -14,12 +14,12 @@ import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import InputLabel from '@mui/material/InputLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
-import { AppIcon, JsonField, JsonFieldDialog, useT, type JsonFieldProps } from '@mdy-json-editor/ui';
+import { AppIcon, EmbeddedJsonField, JsonFieldDialog, useT, type EmbeddedJsonFieldProps } from '@mdy-json-editor/ui';
 import { useJteThemeVars } from './themeVars.js';
 
-/** Пропсы поля, которые JsonTextField передаёт в JsonField как есть. */
+/** Пропсы поля, которые JsonTextField передаёт в EmbeddedJsonField как есть. */
 export type JsonTextFieldFieldProps = Omit<
-  JsonFieldProps,
+  EmbeddedJsonFieldProps,
   'editor' | 'value' | 'onChange' | 'onBlur' | 'label' | 'error' | 'helperText' | 'disabled' | 'readOnly' | 'required' | 'id' | 'className'
 >;
 
@@ -42,7 +42,7 @@ export interface JsonTextFieldProps extends JsonTextFieldFieldProps {
   /** Заголовок диалога; по умолчанию — label. */
   dialogTitle?: ReactNode;
   /** Своя модель вместо value (неуправляемый режим). */
-  editor?: JsonFieldProps['editor'];
+  editor?: EmbeddedJsonFieldProps['editor'];
   className?: string;
   id?: string;
 }
@@ -125,7 +125,7 @@ export function JsonTextField({
         <Dialog open={open} onClose={() => setOpen(false)} maxWidth="lg" fullWidth aria-labelledby={`${inputId}-title`}>
           <DialogTitle id={`${inputId}-title`}>{dialogTitle ?? label ?? t('trigger.view')}</DialogTitle>
           <DialogContent dividers style={vars}>
-            <JsonField editor={editor} value={value} readOnly maxHeight="70vh" label={label} {...fieldProps} />
+            <EmbeddedJsonField editor={editor} value={value} readOnly maxHeight="70vh" label={label} {...fieldProps} />
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setOpen(false)}>{t('common.close')}</Button>

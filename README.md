@@ -33,7 +33,7 @@
 | Пакет | Назначение |
 |-------|------------|
 | `packages/core` | `@mdy-json-editor/core` — модель документа, разбор, правки, история, schema walker, валидация; без DOM и Node.js |
-| `packages/ui` | `@mdy-json-editor/ui` — React-поле `JsonField`, `TreeTable`, `JsonFieldDialog`, текстовый вид `./text`; peer: `react` >= 18 |
+| `packages/ui` | `@mdy-json-editor/ui` — React-поле `EmbeddedJsonField`, `TreeTable`, `JsonFieldDialog`, текстовый вид `./text`; peer: `react` >= 18 |
 | `packages/web-embed` | `@mdy-json-editor/web-embed` — лёгкое JSON-поле `EmbeddedJsonField` для сторонних React/Vite-приложений; opt-in YAML, dialog, text и стили |
 | `packages/mui` | `@mdy-json-editor/mui` — адаптер к MUI: `JsonTextField`, `JsonInputDialog`, подстановка темы |
 | `packages/app` | `@mdy-json-editor/app` — приложение на Electron |
@@ -145,20 +145,20 @@ npm run build                   # проверка лицензий и полн�
 ### Встраивание без MUI
 
 ```tsx
-import { JsonField } from '@mdy-json-editor/ui';
+import { EmbeddedJsonField } from '@mdy-json-editor/ui';
 import '@mdy-json-editor/ui/styles.css';
 
-<JsonField value={text} onChange={setText} format="auto" label="Config" />;
+<EmbeddedJsonField value={text} onChange={setText} format="auto" label="Config" />;
 ```
 
 Управляемое поле: текст хранится в состоянии приложения. Неуправляемый режим — модель снаружи, развёрнутость и история живут в ней:
 
 ```tsx
 import { createEditor } from '@mdy-json-editor/core';
-import { JsonField } from '@mdy-json-editor/ui';
+import { EmbeddedJsonField } from '@mdy-json-editor/ui';
 
 const editor = createEditor({ text, format: 'auto', schema });
-<JsonField editor={editor} maxHeight={420} />;
+<EmbeddedJsonField editor={editor} maxHeight={420} />;
 ```
 
 Модальное окно — то же поле на весь экран:
@@ -198,7 +198,7 @@ MUI и Emotion ставит приложение; у пакета они нео�
 Язык интерфейса по умолчанию — русский, независимо от языка системы. Английский включается пропом `locale="en"` у поля, диалога и диаграммы:
 
 ```tsx
-<JsonField value={text} onChange={setText} locale="en" />
+<EmbeddedJsonField value={text} onChange={setText} locale="en" />
 <SchemaDiagram editor={editor} locale="en" />
 ```
 
@@ -206,11 +206,11 @@ MUI и Emotion ставит приложение; у пакета они нео�
 
 ```tsx
 const de = { 'common.apply': 'Anwenden', 'field.documentType': 'Dokumenttyp' };
-<JsonField value={text} locale="de" messages={{ de }} />;
+<EmbeddedJsonField value={text} locale="de" messages={{ de }} />;
 
 import { I18nProvider, registerLocale, getLocaleMessages, en } from '@mdy-json-editor/ui';
 registerLocale('de', { ...en, 'common.apply': 'Anwenden' });
-<I18nProvider locale="de"><JsonField value={text} /></I18nProvider>;
+<I18nProvider locale="de"><EmbeddedJsonField value={text} /></I18nProvider>;
 ```
 
 Переводятся подписи, кнопки, колонки, подсказки, `aria-label`/`title`/`placeholder`, ошибки правок (коды ядра `EditResult.code` переводятся через словарь), диалоги, меню и тулбар. Не переводятся ключи и значения документа, `JSON`/`YAML`, типы JSON Schema и сообщения парсеров. В приложении язык выбирается в «Настройки → Язык» и хранится в `settings.json` (`language`: `ru` или `en`); меню и нативные диалоги Electron читают словари из `locales/<код>.json`. Словари для добавления языка — в `packages/ui/src/locales` (`ru.ts` — эталонный набор ключей, `en.ts` — пример перевода; JSON-копии для main-процесса — в `packages/ui/locales`).

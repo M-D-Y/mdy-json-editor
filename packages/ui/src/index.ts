@@ -4,8 +4,8 @@
 // see the LICENSE file for the full text.
 
 
-export { JsonField } from './JsonFieldRoot.js';
-export type { JsonFieldProps } from './JsonField.js';
+export { EmbeddedJsonField } from './EmbeddedJsonFieldRoot.js';
+export type { EmbeddedJsonFieldProps } from './EmbeddedJsonField.js';
 export { JsonFieldTrigger, type JsonFieldTriggerProps, type JsonFieldTriggerHandle, type FieldTriggerMode } from './JsonFieldTrigger.js';
 export { JsonFieldDialog, type JsonFieldDialogProps, type JsonFieldDialogFieldProps } from './JsonFieldDialog.js';
 export { TreeTable, type TreeTableProps, type TreeTableHandle, type ColumnId } from './TreeTable.js';

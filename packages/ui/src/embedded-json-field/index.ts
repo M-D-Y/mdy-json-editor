@@ -4,8 +4,8 @@
 // see the LICENSE file for the full text.
 
 // Public lite entry for the embedded JSON field without schema diagram or CodeMirror.
-export { JsonField } from '../JsonFieldRoot.js';
-export type { JsonFieldProps } from '../JsonField.js';
+export { EmbeddedJsonField } from '../EmbeddedJsonFieldRoot.js';
+export type { EmbeddedJsonFieldProps } from '../EmbeddedJsonField.js';
 export { TreeTable, type TreeTableProps, type TreeTableHandle, type ColumnId } from '../TreeTable.js';
 export { Messages, type MessagesProps } from '../Messages.js';
 export { useEditor } from '../useEditor.js';

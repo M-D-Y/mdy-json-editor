@@ -9,7 +9,7 @@ import { createRef } from 'react';
 import { act, fireEvent, render, screen } from './test-rtl.js';
 import { EditorView } from '@codemirror/view';
 import { createEditor } from '@mdy-json-editor/core';
-import { JsonField, type TextViewHandle } from './index.js';
+import { EmbeddedJsonField, type TextViewHandle } from './index.js';
 import { CodeEditor, errorMarks, type CodeEditorHandle } from './text/index.js';
 
 it('maps error diagnostics to mark ranges', () => {
@@ -60,7 +60,7 @@ it('switches to the text view and requests reveal when a message is selected', a
   expect(editor.valid).toBe(false);
   const ref = { current: { reveal: vi.fn() } } as unknown as React.RefObject<TextViewHandle | null>;
   render(
-    <JsonField
+    <EmbeddedJsonField
       editor={editor}
       allowTextToggle
       textRenderer={() => <div>text view</div>}

@@ -6,13 +6,13 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createEditor, type EditorModel } from '@mdy-json-editor/core/editor/editor';
-import { JsonField } from './JsonFieldRoot.js';
-import type { JsonFieldProps } from './JsonField.js';
+import { EmbeddedJsonField } from './EmbeddedJsonFieldRoot.js';
+import type { EmbeddedJsonFieldProps } from './EmbeddedJsonField.js';
 import { useEditor } from './useEditor.js';
 import { useT } from './i18n.js';
 
 /** Пропсы поля, которые диалог передаёт вниз как есть. */
-export type JsonFieldDialogFieldProps = Omit<JsonFieldProps, 'editor' | 'value' | 'onChange' | 'onBlur' | 'id' | 'className'>;
+export type JsonFieldDialogFieldProps = Omit<EmbeddedJsonFieldProps, 'editor' | 'value' | 'onChange' | 'onBlur' | 'id' | 'className'>;
 
 export interface JsonFieldDialogProps extends JsonFieldDialogFieldProps {
   open: boolean;
@@ -173,7 +173,7 @@ export function JsonFieldDialog({
           <span className="jte-kind">{dirty ? t('dialog.unsaved') : t('dialog.noChanges')}</span>
         </header>
         <div className="jte-dialog-body">
-          <JsonField
+          <EmbeddedJsonField
             editor={editor}
             {...fieldProps}
             readOnly={readOnly}

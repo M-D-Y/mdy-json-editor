@@ -11,7 +11,7 @@ import {
   normalizeDisplaySettings,
   type SchemaDisplaySettings,
 } from '@mdy-json-editor/core';
-import { I18nProvider, JsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
+import { I18nProvider, EmbeddedJsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
 import shotPanel1Open from './assets/shot-panel-1-open.png';
 import shotPanel2Open from './assets/shot-panel-2-open.png';
 import shotPanel3 from './assets/shot-panel-3.png';
@@ -27,7 +27,7 @@ import shotCell6 from './assets/shot-cell-6.png';
 import shotCell7 from './assets/shot-cell-7.png';
 import shotCell8 from './assets/shot-cell-8.png';
 import shotCell9 from './assets/shot-cell-9.png';
-import { JsonField as EmbeddedJsonField } from '@mdy-json-editor/ui/embedded-json-field';
+import { EmbeddedJsonField as UiEmbeddedJsonField } from '@mdy-json-editor/ui/embedded-json-field';
 import { CodeEditor } from '@mdy-json-editor/ui/text';
 import { configYaml, petstoreJson, petstoreYaml, testJson, testSchema, usersJson } from './data/documents';
 import { EmbeddedJsonField as WebEmbeddedJsonField, registerLocale, en } from '@mdy-json-editor/web-embed';
@@ -225,7 +225,7 @@ export default function App() {
       <header className="page-head">
         <h1>MDY JSON Editor — встраивание в веб</h1>
         <p className="page-note">
-          Поле <code>JsonField</code> из <code>@mdy-json-editor/ui</code> на обычной веб-странице.
+          Поле <code>EmbeddedJsonField</code> из <code>@mdy-json-editor/web-embed</code> на обычной веб-странице.
         </p>
         <a className="mui-link" href="./mui-ru.html">
           Пример MUI <span aria-hidden="true">→</span>
@@ -299,10 +299,10 @@ export default function App() {
         </DemoPanel>
 
         <DemoPanel title={<>
-Управляемое поле</>} preview={<ShotPreview src={shotPanel3} alt="Управляемое поле" title="Управляемое поле" caption="Управляемое JsonField: значение хранится в состоянии страницы; нажмите стрелку корня, чтобы увидеть строки." onOpen={openShot} />}>          <p className="panel-note">
-            <code>&lt;JsonField value=&#123;text&#125; onChange=&#123;setText&#125; /&gt;</code> — {controlledKind} символов в состоянии страницы.
+Управляемое поле</>} preview={<ShotPreview src={shotPanel3} alt="Управляемое поле" title="Управляемое поле" caption="Управляемое EmbeddedJsonField: значение хранится в состоянии страницы; нажмите стрелку корня, чтобы увидеть строки." onOpen={openShot} />}>          <p className="panel-note">
+            <code>&lt;EmbeddedJsonField value=&#123;text&#125; onChange=&#123;setText&#125; /&gt;</code> — {controlledKind} символов в состоянии страницы.
           </p>
-          <JsonField
+          <EmbeddedJsonField
             value={controlledText}
             onChange={setControlledText}
             format="auto"
@@ -315,15 +315,15 @@ export default function App() {
         </DemoPanel>
 
         <DemoPanel title={<>
-Неуправляемое поле (модель)</>} preview={<ShotPreview src={shotPanel4} alt="Неуправляемое поле (модель)" title="Неуправляемое поле (модель)" caption="JsonField на модели хранит раскрытие и историю отмены; второе поле добавляет текстовый просмотр." onOpen={openShot} />}>          <p className="panel-note">
-            <code>createEditor()</code> + <code>&lt;JsonField editor=&#123;editor&#125; /&gt;</code> — раскрытие и история хранятся в модели.
+Неуправляемое поле (модель)</>} preview={<ShotPreview src={shotPanel4} alt="Неуправляемое поле (модель)" title="Неуправляемое поле (модель)" caption="EmbeddedJsonField на модели хранит раскрытие и историю отмены; второе поле добавляет текстовый просмотр." onOpen={openShot} />}>          <p className="panel-note">
+            <code>createEditor()</code> + <code>&lt;EmbeddedJsonField editor=&#123;editor&#125; /&gt;</code> — раскрытие и история хранятся в модели.
           </p>
-          <JsonField editor={model} format="auto" label="Документ" readOnly={readOnly} maxHeight={420} defaultDepth={0} />
+          <EmbeddedJsonField editor={model} format="auto" label="Документ" readOnly={readOnly} maxHeight={420} defaultDepth={0} />
           <RawTextArea text={model.text} label="Исходный JSON поля на модели" />
           <p className="panel-note">
             Текстовый просмотр с подсветкой JSON: <code>allowTextToggle</code> + <code>textRenderer</code>.
           </p>
-          <JsonField
+          <EmbeddedJsonField
             editor={model}
             format="auto"
             label="Документ с текстовым просмотром"
@@ -382,11 +382,11 @@ export default function App() {
             </DemoCell>
             <DemoCell title={<>8. Лёгкий вход UI — <code>@mdy-json-editor/ui/embedded-json-field</code></>} preview={<ShotPreview src={shotCell8} alt="Лёгкий вход UI" title="Лёгкий вход UI" caption="Вход embedded-json-field поставляет поле без диаграммы и CodeMirror." onOpen={openShot} />}>
               <p className="panel-note">То же поле из пакета UI без диаграммы и CodeMirror. Стили из <code>@mdy-json-editor/ui/styles.css</code> уже загружены.</p>
-              <EmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Лёгкий вход UI" locale="ru" maxHeight={220} defaultDepth={0} />
+              <UiEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Лёгкий вход UI" locale="ru" maxHeight={220} defaultDepth={0} />
               <RawTextArea text={webEmbedText} label="Исходный JSON лёгкого входа UI" />
             </DemoCell>
             <DemoCell title={<>9. Совместимость — полный вход и subpath <code>@mdy-json-editor/ui</code></>} preview={<ShotPreview src={shotCell9} alt="Совместимость" title="Совместимость" caption="Доступны полный вход @mdy-json-editor/ui и совместимые subpath." onOpen={openShot} />}>
-              <p className="panel-note">Панели выше и ниже используют полный вход <code>@mdy-json-editor/ui</code>: <code>JsonField</code>, <code>JsonFieldDialog</code>, <code>JsonFieldTrigger</code>, <code>SchemaDiagram</code>, <code>@mdy-json-editor/ui/text</code> и <code>@mdy-json-editor/ui/styles.css</code>. <code>@mdy-json-editor/ui/dialog</code> и <code>@mdy-json-editor/ui/dialog/styles.css</code> — совместимые subpath.</p>
+              <p className="panel-note">Панели выше и ниже используют полный вход <code>@mdy-json-editor/ui</code>: <code>EmbeddedJsonField</code>, <code>JsonFieldDialog</code>, <code>JsonFieldTrigger</code>, <code>SchemaDiagram</code>, <code>@mdy-json-editor/ui/text</code> и <code>@mdy-json-editor/ui/styles.css</code>. <code>@mdy-json-editor/ui/dialog</code> и <code>@mdy-json-editor/ui/dialog/styles.css</code> — совместимые subpath.</p>
               <p className="panel-note">MUI-адаптеры показаны на <a href="./mui-ru.html">примере MUI</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
             </DemoCell>
           </div>

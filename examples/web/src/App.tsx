@@ -11,7 +11,7 @@ import {
   normalizeDisplaySettings,
   type SchemaDisplaySettings,
 } from '@mdy-json-editor/core';
-import { I18nProvider, JsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
+import { I18nProvider, EmbeddedJsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
 import shotPanel1Open from './assets/shot-panel-1-open.png';
 import shotPanel2Open from './assets/shot-panel-2-open.png';
 import shotPanel3 from './assets/shot-panel-3.png';
@@ -27,7 +27,7 @@ import shotCell6 from './assets/shot-cell-6.png';
 import shotCell7 from './assets/shot-cell-7.png';
 import shotCell8 from './assets/shot-cell-8.png';
 import shotCell9 from './assets/shot-cell-9.png';
-import { JsonField as EmbeddedJsonField } from '@mdy-json-editor/ui/embedded-json-field';
+import { EmbeddedJsonField as UiEmbeddedJsonField } from '@mdy-json-editor/ui/embedded-json-field';
 import { CodeEditor } from '@mdy-json-editor/ui/text';
 import { configYaml, petstoreJson, petstoreYaml, testJson, testSchema, usersJson } from './data/documents';
 import { EmbeddedJsonField as WebEmbeddedJsonField, registerLocale, en } from '@mdy-json-editor/web-embed';
@@ -225,7 +225,7 @@ export default function App() {
       <header className="page-head">
         <h1>MDY JSON Editor — web embedding</h1>
         <p className="page-note">
-          <code>JsonField</code> from <code>@mdy-json-editor/ui</code>, embedded in a plain web page.
+          <code>EmbeddedJsonField</code> from <code>@mdy-json-editor/web-embed</code>, embedded in a plain web page.
         </p>
         <a className="mui-link" href="./mui-en.html">
           MUI example <span aria-hidden="true">→</span>
@@ -299,10 +299,10 @@ Field with a button — dialog (example 2)</>} preview={<ShotPreview src={shotPa
         </DemoPanel>
 
         <DemoPanel title={<>
-Controlled</>} preview={<ShotPreview src={shotPanel3} alt="Controlled field" title="Controlled field" caption="A controlled JsonField bound to page state; click its root arrow to see the rows." onOpen={openShot} />}>          <p className="panel-note">
-            <code>&lt;JsonField value=&#123;text&#125; onChange=&#123;setText&#125; /&gt;</code> — {controlledKind} characters in page state.
+Controlled</>} preview={<ShotPreview src={shotPanel3} alt="Controlled field" title="Controlled field" caption="A controlled EmbeddedJsonField bound to page state; click its root arrow to see the rows." onOpen={openShot} />}>          <p className="panel-note">
+            <code>&lt;EmbeddedJsonField value=&#123;text&#125; onChange=&#123;setText&#125; /&gt;</code> — {controlledKind} characters in page state.
           </p>
-          <JsonField
+          <EmbeddedJsonField
             value={controlledText}
             onChange={setControlledText}
             format="auto"
@@ -315,15 +315,15 @@ Controlled</>} preview={<ShotPreview src={shotPanel3} alt="Controlled field" tit
         </DemoPanel>
 
         <DemoPanel title={<>
-Uncontrolled (model)</>} preview={<ShotPreview src={shotPanel4} alt="Uncontrolled (model) field" title="Uncontrolled (model) field" caption="A model-backed JsonField stores expansion and undo history; the second field adds a text view." onOpen={openShot} />}>          <p className="panel-note">
-            <code>createEditor()</code> + <code>&lt;JsonField editor=&#123;editor&#125; /&gt;</code> — expansion and history live in the model.
+Uncontrolled (model)</>} preview={<ShotPreview src={shotPanel4} alt="Uncontrolled (model) field" title="Uncontrolled (model) field" caption="A model-backed EmbeddedJsonField stores expansion and undo history; the second field adds a text view." onOpen={openShot} />}>          <p className="panel-note">
+            <code>createEditor()</code> + <code>&lt;EmbeddedJsonField editor=&#123;editor&#125; /&gt;</code> — expansion and history live in the model.
           </p>
-          <JsonField editor={model} format="auto" label="Document" readOnly={readOnly} maxHeight={420} defaultDepth={0} />
+          <EmbeddedJsonField editor={model} format="auto" label="Document" readOnly={readOnly} maxHeight={420} defaultDepth={0} />
           <RawTextArea text={model.text} label="Raw JSON text for model field" />
           <p className="panel-note">
             Text view with JSON syntax highlighting: <code>allowTextToggle</code> + <code>textRenderer</code>.
           </p>
-          <JsonField
+          <EmbeddedJsonField
             editor={model}
             format="auto"
             label="Document with text view"
@@ -382,11 +382,11 @@ web-embed package — @mdy-json-editor/web-embed</>} preview={<ShotPreview src={
             </DemoCell>
             <DemoCell title={<>8. Lightweight UI subpath — <code>@mdy-json-editor/ui/embedded-json-field</code></>} preview={<ShotPreview src={shotCell8} alt="Lightweight UI subpath" title="Lightweight UI subpath" caption="The embedded-json-field entry ships the field without schema diagram or CodeMirror." onOpen={openShot} />}>
               <p className="panel-note">The same field from the UI package without the schema diagram or CodeMirror. CSS comes from <code>@mdy-json-editor/ui/styles.css</code> (already loaded).</p>
-              <EmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="UI lightweight entry" locale="en" maxHeight={220} defaultDepth={0} />
+              <UiEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="UI lightweight entry" locale="en" maxHeight={220} defaultDepth={0} />
               <RawTextArea text={webEmbedText} label="Raw JSON text for lightweight UI entry" />
             </DemoCell>
             <DemoCell title={<>9. Compatibility — <code>@mdy-json-editor/ui</code> full entry and subpaths</>} preview={<ShotPreview src={shotCell9} alt="Compatibility" title="Compatibility" caption="Full @mdy-json-editor/ui entry and compatibility subpaths remain available." onOpen={openShot} />}>
-              <p className="panel-note">The existing panels above and below use the full <code>@mdy-json-editor/ui</code> entry: <code>JsonField</code>, <code>JsonFieldDialog</code>, <code>JsonFieldTrigger</code>, <code>SchemaDiagram</code>, <code>@mdy-json-editor/ui/text</code> and <code>@mdy-json-editor/ui/styles.css</code>. <code>@mdy-json-editor/ui/dialog</code> and <code>@mdy-json-editor/ui/dialog/styles.css</code> are compatibility subpaths.</p>
+              <p className="panel-note">The existing panels above and below use the full <code>@mdy-json-editor/ui</code> entry: <code>EmbeddedJsonField</code>, <code>JsonFieldDialog</code>, <code>JsonFieldTrigger</code>, <code>SchemaDiagram</code>, <code>@mdy-json-editor/ui/text</code> and <code>@mdy-json-editor/ui/styles.css</code>. <code>@mdy-json-editor/ui/dialog</code> and <code>@mdy-json-editor/ui/dialog/styles.css</code> are compatibility subpaths.</p>
               <p className="panel-note">MUI adapters are demonstrated on the <a href="./mui-en.html">MUI example</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
             </DemoCell>
           </div>
