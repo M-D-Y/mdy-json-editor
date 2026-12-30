@@ -51,6 +51,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  margin-right: 8px;
   margin-top: 8px;
   padding: 4px 10px;
   border: 1px solid #4c8bf5;
@@ -99,17 +100,11 @@ body {
 
 .page-main {
   flex: 1;
-  display: grid;
-  /* Две колонки: в первой строке — поля с кнопкой, во второй — Controlled и Uncontrolled. */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 14px;
   padding: 14px 18px;
-}
-
-@media (max-width: 900px) {
-  .page-main {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .panel {
@@ -124,6 +119,7 @@ body {
 }
 
 .panel-first-level {
+  width: min(90%, 100%);
   background: #eaf0f7;
   border-color: #b8c4d4;
 }
