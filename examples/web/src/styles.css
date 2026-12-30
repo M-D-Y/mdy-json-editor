@@ -234,6 +234,31 @@ body {
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
   .page-main { padding: 8px; }
 }
+/* Raw JSON preview under every demo field: read-only, same footprint as the field, clipped text. */
+.raw-textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--page-border, #d0d7de);
+  border-radius: 6px;
+  background: var(--page-bg, #f6f8fa);
+  color: var(--page-fg, #1f2328);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  resize: none;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  height: 178px;
+  max-height: 420px;
+}
+.raw-textarea:focus-visible { outline: 2px solid var(--jte-active-border, #4a8af4); outline-offset: 1px; }
+.mui-raw-textarea-wrap { margin-top: -8px; }
+.mui-raw-textarea { margin-top: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
 /* Compact card previews: left-aligned heading, then description on the left and thumbnail on the right. */
 .demo-preview-row {
   display: flex;

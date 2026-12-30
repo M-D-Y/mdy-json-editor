@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Drawer from '@mui/material/Drawer';
@@ -16,6 +16,33 @@ import { JsonFieldTrigger } from '@mdy-json-editor/ui';
 import { JsonInputDialog, JsonTextField } from '@mdy-json-editor/mui';
 import { petstoreYaml, testJson, testSchema } from './data/documents';
 import shotMui from './assets/shot-mui.png';
+import { rawDocumentPreview } from './rawText';
+
+/** Read-only raw JSON preview under a MUI JSON TextField. */
+function MuiRawTextArea({ text, label }: { text: string; label: string }) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const area = ref.current;
+    const field = area?.parentElement?.previousElementSibling;
+    if (!area || !(field instanceof HTMLElement)) return;
+    const matchField = () => {
+      area.style.height = `${field.getBoundingClientRect().height}px`;
+    };
+    matchField();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(matchField) : null;
+    if (observer) observer.observe(field);
+    window.addEventListener('resize', matchField);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', matchField);
+    };
+  }, []);
+  return (
+    <Box className="mui-raw-textarea-wrap">
+      <textarea ref={ref} className="raw-textarea mui-raw-textarea" aria-label={label} title={label} readOnly value={rawDocumentPreview(text)} spellCheck={false} rows={4} />
+    </Box>
+  );
+}
 
 interface MuiPageProps {
   mode: 'light' | 'dark';
@@ -73,7 +100,9 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           defaultDepth={0}
           size="small"
         />
+        <MuiRawTextArea text={config} label="Raw JSON text for MUI Config field" />
         <JsonTextField label="OpenAPI schema" value={schema} onChange={setSchema} readOnly={readOnly} dialogTitle="Edit schema" defaultDepth={0} />
+        <MuiRawTextArea text={schema} label="Raw JSON text for MUI OpenAPI schema field" />
         <JsonInputDialog
           value={config}
           onChange={setConfig}
@@ -94,6 +123,7 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
             readOnly={readOnly}
             fieldProps={{ defaultDepth: 0 }}
           />
+          <MuiRawTextArea text={config} label="Raw JSON text for MUI inline trigger" />
         </Box>
       </Stack>
 
@@ -103,6 +133,7 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
             Config
           </Typography>
           <JsonTextField label="Config" value={config} onChange={setConfig} readOnly={readOnly} defaultDepth={0} />
+          <MuiRawTextArea text={config} label="Raw JSON text for MUI drawer Config field" />
           <Box sx={{ mt: 2 }}>
             <Button onClick={() => setDrawerOpen(false)}>Close</Button>
           </Box>
