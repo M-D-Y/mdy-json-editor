@@ -96,7 +96,7 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
       next ? { beforeId: next.id } : {},
     );
     if (!result.ok) {
-      report(result.error);
+      report((result.code));
       return;
     }
     setActive({ rowId: result.value.id, column: isMap ? 'key' : 'value' });
@@ -123,7 +123,7 @@ export function NestedTree({ editor, root, readOnly, confirm, onError }: NestedT
     if (!canEditNode(editor, node)) return report('This node is read-only');
     const result = editor.move(node.id, direction);
     if (result.ok) setActive({ rowId: result.value.id, column: active.column });
-    else report(result.error);
+    else report((result.code));
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {

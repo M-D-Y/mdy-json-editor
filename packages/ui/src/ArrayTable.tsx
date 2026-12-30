@@ -127,7 +127,7 @@ export function ArrayTable({
       group = `array-field:${item.id}:${field}:${Date.now()}`;
       const result = editor.insertChild(item.id, { key: field, value: { kind: 'value', valueType: 'null', value: null } }, {}, { group });
       if (!result.ok) {
-        onError(result.error);
+        onError((result.code));
         return;
       }
       const created = editor.getNode(result.value.id);
@@ -297,7 +297,7 @@ export function ArrayTable({
     if (fields.length === 0) {
       const result = editor.insertChild(owner.id, { value: { kind: 'value', valueType: 'null', value: null } });
       if (!result.ok) {
-        onError(result.error);
+        onError((result.code));
         return;
       }
       onActivate(result.value.id, VALUE_COLUMN);
@@ -311,12 +311,12 @@ export function ArrayTable({
     const group = `array-add:${Date.now()}`;
     const result = editor.insertChild(owner.id, { value: { kind: 'object' } }, {}, { group });
     if (!result.ok) {
-      onError(result.error);
+      onError((result.code));
       return;
     }
     const field = editor.insertChild(result.value.id, { key, value: { kind: 'value', valueType: 'null', value: null } }, {}, { group });
     if (field.ok) onActivate(result.value.id, key);
-    else onError(field.error);
+    else onError((field.code));
   }
 }
 

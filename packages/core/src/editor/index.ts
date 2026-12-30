@@ -5,6 +5,7 @@
 
 
 export * from './editor.js';
+export * from './editError.js';
 export * from './history.js';
 export * from './schema.js';
 export * from './schemaKeywords.js';

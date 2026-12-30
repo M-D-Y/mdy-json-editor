@@ -8,6 +8,7 @@
 
 import type { DocumentKind, DocNode, ScalarValue } from '../document/index.js';
 import { scalarTypeOf } from '../document/node.js';
+import type { EditErrorCode } from './editError.js';
 
 /** Сведения о свойстве схемы: ключевые слова его подсхемы. */
 export interface SchemaPropertyInfo {
@@ -236,13 +237,13 @@ function tokenValue(token: string): ScalarValue {
 export function parseDefaultInput(
   text: string,
   type: 'string' | 'integer' | 'number' | 'boolean' | 'null',
-): { ok: true; value: ScalarValue } | { ok: false; error: string } {
+): { ok: true; value: ScalarValue } | { ok: false; code: EditErrorCode } {
   if (type === 'boolean') return { ok: true, value: text.trim() === 'true' };
   if (type === 'null') return { ok: true, value: null };
   if (type === 'integer' || type === 'number') {
     const n = Number(text.trim());
-    if (text.trim() === '' || !Number.isFinite(n)) return { ok: false, error: 'A number is required' };
-    if (type === 'integer' && !Number.isInteger(n)) return { ok: false, error: 'Expected an integer' };
+    if (text.trim() === '' || !Number.isFinite(n)) return { ok: false, code: 'not-number' };
+    if (type === 'integer' && !Number.isInteger(n)) return { ok: false, code: 'expected-integer' };
     return { ok: true, value: n };
   }
   return { ok: true, value: text };

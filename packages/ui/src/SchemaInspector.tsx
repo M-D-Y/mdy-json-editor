@@ -215,11 +215,11 @@ function CheckField({
   );
 }
 
-function parseJsonInput(text: string): { ok: true; value: unknown } | { ok: false; error: string } {
+function parseJsonInput(text: string): { ok: true; value: unknown } | { ok: false; code: 'invalid-json' } {
   try {
     return { ok: true, value: JSON.parse(text) };
   } catch {
-    return { ok: false, error: 'Invalid JSON value' };
+    return { ok: false, code: 'invalid-json' };
   }
 }
 
@@ -254,7 +254,7 @@ export function SchemaInspector({
   const hasNestedData = node.children.some(child => child.kind === 'object' || child.kind === 'array');
   const report = (result: EditResult<unknown>): boolean => {
     if (result.ok) return true;
-    onError?.(result.error);
+    onError?.((result.code));
     return false;
   };
 
@@ -270,9 +270,9 @@ export function SchemaInspector({
     const trimmed = text.trim();
     if (trimmed === '') return commitKeyword(keyword, undefined);
     const parsed = Number(trimmed);
-    if (trimmed === '' || !Number.isFinite(parsed)) return report({ ok: false, error: `${keyword} must be a number` });
+    if (trimmed === '' || !Number.isFinite(parsed)) return report({ ok: false, code: 'keyword-not-number', params: { key: keyword } });
     if (integer && (!Number.isInteger(parsed) || parsed < 0)) {
-      return report({ ok: false, error: `${keyword} must be a non-negative integer` });
+      return report({ ok: false, code: 'keyword-not-integer', params: { key: keyword } });
     }
     return commitKeyword(keyword, parsed);
   };
@@ -417,7 +417,7 @@ export function SchemaInspector({
                   if (text.trim() === '') return commitKeyword('examples', undefined);
                   const parsed = parseJsonInput(text);
                   if (!parsed.ok) return report(parsed);
-                  if (!Array.isArray(parsed.value)) return report({ ok: false, error: 'Examples must be an array' });
+                  if (!Array.isArray(parsed.value)) return report({ ok: false, code: 'keyword-bad-enum' });
                   return commitKeyword('examples', parsed.value);
                 }}
               />

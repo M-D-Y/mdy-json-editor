@@ -864,7 +864,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       next ? { beforeId: next.id } : {},
     );
     if (!result.ok) {
-      report(result.error);
+      report((result.code));
       return;
     }
     // Новое поле сразу получает имя: для него открывается редактор ключа.
@@ -889,7 +889,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     if (!canEditNode(editor, node)) return report(editBlockReason(node));
     const result = editor.move(node.id, direction);
     if (result.ok) setActive({ rowId: result.value.id, column: active?.column ?? 'value' });
-    else report(result.error);
+    else report((result.code));
   };
 
   useImperativeHandle(ref, () => ({ add, remove, moveUp: () => shift('up'), moveDown: () => shift('down') }));
@@ -1228,7 +1228,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                 onMouseDown={event => event.stopPropagation()}
                 onChange={event => {
                   const result = editor.setRequired(node.id, event.target.checked);
-                  if (!result.ok) report(result.error);
+                  if (!result.ok) report((result.code));
                 }}
               />
             ) : null}

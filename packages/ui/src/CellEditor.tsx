@@ -94,7 +94,7 @@ export function CellEditor({
       if (text === node.key) return true;
       const result = editor.setKey(node.id, text);
       if (!result.ok) {
-        onError(result.error);
+        onError((result.code));
         return false;
       }
       onRenamed(result.value.id);
@@ -113,7 +113,7 @@ export function CellEditor({
       const value = text.trim() === '' ? null : schemaColumn === 'default' ? text : text.trim();
       const result = editor.setPropertyField(node.id, schemaColumn, value);
       if (!result.ok) {
-        onError(result.error);
+        onError((result.code));
         return false;
       }
       return true;

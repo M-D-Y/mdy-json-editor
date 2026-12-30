@@ -10,6 +10,7 @@
 
 import type { EditorModel, EditResult, HistoryOptions } from './editor.js';
 import type { ScalarValue } from '../document/index.js';
+import type { EditErrorCode } from './editError.js';
 import { isRequired } from './schema.js';
 import {
   SCHEMA_TYPE_OPTIONS,
@@ -19,7 +20,7 @@ import {
   type SchemaVersion,
 } from './schemaKeywords.js';
 
-const fail = <T>(error: string): EditResult<T> => ({ ok: false, error });
+const fail = <T>(code: EditErrorCode, params?: Record<string, string | number>): EditResult<T> => ({ ok: false, code, params });
 
 let groupSequence = 0;
 function newGroup(prefix: string, id: string): string {
@@ -59,42 +60,42 @@ export function setSchemaKeyword(
   value: unknown,
   options: HistoryOptions = {},
 ): EditResult<{ id: string }> {
-  if (!SCHEMA_EDITABLE_KEYWORDS.includes(key)) return fail(`Unsupported schema keyword "${key}"`);
+  if (!SCHEMA_EDITABLE_KEYWORDS.includes(key)) return fail('keyword-unsupported', { key });
   if (value === undefined) return editor.setKeyword(nodeId, key, null, options);
 
   if (STRING_KEYWORDS.has(key)) {
-    if (typeof value !== 'string') return fail(`${key} must be a string`);
+    if (typeof value !== 'string') return fail('keyword-not-string', { key });
     if (key === 'type') {
-      if (!SCALAR_TYPES.has(value)) return fail('Unknown schema type');
+      if (!SCALAR_TYPES.has(value)) return fail('unknown-schema-type');
       return editor.setKeyword(nodeId, key, JSON.stringify(value), options);
     }
     if (value.trim() === '') return editor.setKeyword(nodeId, key, null, options);
     return editor.setKeyword(nodeId, key, JSON.stringify(value), options);
   }
   if (NUMBER_KEYWORDS.has(key)) {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return fail(`${key} must be a number`);
-    if (key === 'multipleOf' && value <= 0) return fail('multipleOf must be greater than zero');
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fail('keyword-not-number', { key });
+    if (key === 'multipleOf' && value <= 0) return fail('multiple-of-positive');
     return editor.setKeyword(nodeId, key, JSON.stringify(value), options);
   }
   if (NON_NEGATIVE_INTEGER_KEYWORDS.has(key)) {
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return fail(`${key} must be a non-negative integer`);
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return fail('keyword-not-integer', { key });
     return editor.setKeyword(nodeId, key, JSON.stringify(value), options);
   }
   if (key === 'uniqueItems') {
-    if (typeof value !== 'boolean') return fail('uniqueItems must be a boolean');
+    if (typeof value !== 'boolean') return fail('keyword-not-boolean');
     return value ? editor.setKeyword(nodeId, key, 'true', options) : editor.setKeyword(nodeId, key, null, options);
   }
   if (key === 'default') {
-    if (!isScalar(value)) return fail('Default must be a scalar value');
+    if (!isScalar(value)) return fail('keyword-not-scalar');
     return editor.setKeyword(nodeId, key, JSON.stringify(value), options);
   }
   if (key === 'enum') {
-    if (!Array.isArray(value) || !value.every(isScalar)) return fail('Enum must be a list of scalar values');
+    if (!Array.isArray(value) || !value.every(isScalar)) return fail('keyword-bad-enum');
     if (value.length === 0) return editor.setKeyword(nodeId, key, null, options);
     return editor.setKeyword(nodeId, key, JSON.stringify(value), options);
   }
   if (key === 'examples') {
-    if (!Array.isArray(value)) return fail('Examples must be an array');
+    if (!Array.isArray(value)) return fail('keyword-bad-enum');
     return editor.setKeyword(nodeId, key, JSON.stringify(value), options);
   }
   // const
@@ -104,7 +105,7 @@ export function setSchemaKeyword(
   } catch {
     serialized = undefined;
   }
-  if (serialized === undefined) return fail('Const must be a JSON value');
+  if (serialized === undefined) return fail('keyword-not-scalar');
   return editor.setKeyword(nodeId, key, serialized, options);
 }
 
@@ -115,7 +116,7 @@ export function setSchemaType(
   type: SchemaTypeChoice,
   options: HistoryOptions = {},
 ): EditResult<{ id: string }> {
-  if (!SCHEMA_TYPE_OPTIONS.some(option => option.value === type)) return fail('Unknown schema type');
+  if (!SCHEMA_TYPE_OPTIONS.some(option => option.value === type)) return fail('unknown-schema-type');
   if (type === 'any') return editor.setKeyword(nodeId, 'type', null, options);
   return editor.setKeyword(nodeId, 'type', JSON.stringify(type), options);
 }
@@ -127,7 +128,7 @@ export function setSchemaVersion(
   options: HistoryOptions = {},
 ): EditResult<{ id: string }> {
   const root = editor.getRows()[0];
-  if (!root) return fail('Document is empty');
+  if (!root) return fail('document-empty');
   return editor.setKeyword(root.id, '$schema', JSON.stringify(schemaVersionUri(version)), options);
 }
 
@@ -140,7 +141,7 @@ export function setSchemaAdditional(
   options: HistoryOptions = {},
 ): EditResult<{ id: string }> {
   const node = editor.getNode(nodeId);
-  if (!node) return fail('Node not found');
+  if (!node) return fail('node-not-found');
   if (mode === 'allowed') return editor.setKeyword(nodeId, keyword, null, options);
   if (mode === 'forbidden') return editor.setKeyword(nodeId, keyword, 'false', options);
   const child = node.children.find(item => item.key === keyword);
@@ -158,8 +159,8 @@ export function addSchemaProperty(
   options: HistoryOptions & { name?: string } = {},
 ): EditResult<{ id: string; name: string; parentId: string }> {
   const parent = editor.getNode(parentId);
-  if (!parent) return fail('Node not found');
-  if (parent.kind !== 'object') return fail('Parent schema must be an object');
+  if (!parent) return fail('node-not-found');
+  if (parent.kind !== 'object') return fail('parent-not-object');
   const group = options.group ?? newGroup('schema-add-property', parentId);
   const history: HistoryOptions = { ...options, group };
   const props = parent.children.find(child => child.key === 'properties');
@@ -168,8 +169,8 @@ export function addSchemaProperty(
   );
   let name = options.name;
   if (name !== undefined) {
-    if (name.trim() === '') return fail('Key must not be empty');
-    if (existingNames.has(name)) return fail(`Key "${name}" already exists`);
+    if (name.trim() === '') return fail('key-empty');
+    if (existingNames.has(name)) return fail('key-exists', { key: name });
   } else {
     let index = 1;
     do {
@@ -184,7 +185,7 @@ export function addSchemaProperty(
   const created = editor.setKeyword(parentId, 'properties', JSON.stringify({ [name]: { type: 'string' } }), history);
   if (!created.ok) return created;
   const property = editor.getNode(created.value.id)?.children.find(child => child.key === name);
-  if (!property) return fail('The property could not be added');
+  if (!property) return fail('property-add-failed');
   return { ok: true, value: { id: property.id, name, parentId } };
 }
 
@@ -195,11 +196,11 @@ export function addSchemaItems(
   options: HistoryOptions = {},
 ): EditResult<{ id: string; parentId: string }> {
   const node = editor.getNode(arrayId);
-  if (!node) return fail('Node not found');
-  if (node.kind !== 'object') return fail('Array schema must be an object');
+  if (!node) return fail('node-not-found');
+  if (node.kind !== 'object') return fail('array-schema-not-object');
   const items = node.children.find(child => child.key === 'items');
   if (items) {
-    if (items.kind !== 'object') return fail('Items is already defined');
+    if (items.kind !== 'object') return fail('items-already-defined');
     return { ok: true, value: { id: items.id, parentId: arrayId } };
   }
   const created = editor.setKeyword(arrayId, 'items', JSON.stringify({ type: 'string' }), options);
@@ -209,9 +210,9 @@ export function addSchemaItems(
 /** Удаляет свойство из `properties` и его имя из `required[]` (одна группа истории). */
 export function removeSchemaProperty(editor: EditorModel, propId: string, options: HistoryOptions = {}): EditResult {
   const prop = editor.getNode(propId);
-  if (!prop) return fail('Node not found');
+  if (!prop) return fail('node-not-found');
   const props = prop.parent;
-  if (!props || props.key !== 'properties' || props.parent === null) return fail('Not a schema property');
+  if (!props || props.key !== 'properties' || props.parent === null) return fail('not-schema-property');
   const group = options.group ?? newGroup('schema-remove-property', propId);
   const history: HistoryOptions = { ...options, group };
   if (isRequired(prop)) {
@@ -231,10 +232,10 @@ export function removeSchemaProperty(editor: EditorModel, propId: string, option
 /** Удаляет запись определения (`definitions`/`$defs`/`resourceDefinitions`). */
 export function removeSchemaDefinition(editor: EditorModel, defId: string, options: HistoryOptions = {}): EditResult {
   const def = editor.getNode(defId);
-  if (!def) return fail('Node not found');
+  if (!def) return fail('node-not-found');
   const map = def.parent;
   if (!map || !map.key || !['definitions', '$defs', 'resourceDefinitions'].includes(map.key)) {
-    return fail('Not a schema definition');
+    return fail('not-schema-definition');
   }
   const group = options.group ?? newGroup('schema-remove-definition', defId);
   const history: HistoryOptions = { ...options, group };
@@ -259,9 +260,9 @@ export function renameSchemaKey(
   options: HistoryOptions = {},
 ): EditResult<{ id: string }> {
   const node = editor.getNode(nodeId);
-  if (!node) return fail('Node not found');
-  if (node.key === null) return fail('This node has no key');
-  if (newKey.trim() === '') return fail('Key must not be empty');
+  if (!node) return fail('node-not-found');
+  if (node.key === null) return fail('no-such-key');
+  if (newKey.trim() === '') return fail('key-empty');
   if (newKey === node.key) return { ok: true, value: { id: nodeId } };
   const isProperty = node.parent?.key === 'properties' && Boolean(node.parent?.parent);
   const required = isProperty && isRequired(node);
@@ -288,7 +289,7 @@ export function addSchemaBranch(
   options: HistoryOptions = {},
 ): EditResult<{ id: string }> {
   const node = editor.getNode(nodeId);
-  if (!node) return fail('Node not found');
+  if (!node) return fail('node-not-found');
   const group = options.group ?? newGroup('schema-add-branch', nodeId);
   const history: HistoryOptions = { ...options, group };
   const list = node.children.find(child => child.key === keyword);
@@ -298,7 +299,7 @@ export function addSchemaBranch(
   const created = editor.setKeyword(nodeId, keyword, '[{}]', history);
   if (!created.ok) return created;
   const branch = editor.getNode(created.value.id)?.children[0];
-  return branch ? { ok: true, value: { id: branch.id } } : fail('The branch could not be added');
+  return branch ? { ok: true, value: { id: branch.id } } : fail('branch-add-failed');
 }
 
 /** Удаляет ветвь композиции по индексу; пустой массив ключевого слова удаляется. */
@@ -310,11 +311,11 @@ export function removeSchemaBranch(
   options: HistoryOptions = {},
 ): EditResult {
   const node = editor.getNode(nodeId);
-  if (!node) return fail('Node not found');
+  if (!node) return fail('node-not-found');
   const list = node.children.find(child => child.key === keyword);
-  if (!list || list.kind !== 'array') return fail('No such composition');
+  if (!list || list.kind !== 'array') return fail('no-such-composition');
   const branch = list.children[index];
-  if (!branch) return fail('No such branch');
+  if (!branch) return fail('no-such-branch');
   const group = options.group ?? newGroup('schema-remove-branch', nodeId);
   const history: HistoryOptions = { ...options, group };
   const removed = editor.remove(branch.id, history);
