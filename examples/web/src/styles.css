@@ -284,6 +284,112 @@ body {
 .mui-raw-textarea-wrap { margin-top: -8px; }
 .mui-raw-textarea { margin-top: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
+/* MUI demo page: themed, readable layout shared by the Russian and English examples. */
+.mui-page {
+  min-height: 100vh;
+  background: var(--mui-page-bg, #f6f8fa);
+}
+.mui-page .mui-shell {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 40px) clamp(16px, 3vw, 32px) 48px;
+}
+.mui-page .mui-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.mui-page .mui-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mui-page .mui-header a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border: 1px solid var(--mui-link-border, #b9c3d6);
+  border-radius: 8px;
+  color: var(--mui-link-color, #334dbb);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.mui-page .mui-header a:hover { background: var(--mui-link-hover, #e8edfb); }
+.mui-page .mui-title { font-size: clamp(24px, 3vw, 31px); font-weight: 700; line-height: 1.2; }
+.mui-page .mui-intro { max-width: 780px; font-size: 14px; line-height: 1.55; }
+.mui-page .mui-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 760px;
+  margin: 12px 0 18px;
+  padding: 10px;
+  border: 1px solid var(--mui-card-border, #cbd5e1);
+  border-radius: 12px;
+  background: var(--mui-card-bg, #ffffff);
+}
+.mui-page .mui-preview .shot-preview { width: clamp(110px, 22vw, 190px); }
+.mui-page .mui-preview .shot-preview img { aspect-ratio: 16 / 10; }
+.mui-page .mui-preview .shot-caption {
+  margin: 2px 0 0;
+  color: var(--mui-muted, #5b6472);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mui-page .mui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 18px 0 22px;
+  padding: 10px 12px;
+  border: 1px solid var(--mui-card-border, #cbd5e1);
+  border-radius: 12px;
+  background: var(--mui-card-bg, #ffffff);
+}
+.mui-page .mui-toolbar .MuiStack-root { margin: 0; }
+.mui-page .mui-fields { min-width: 0; }
+.mui-page .mui-field-block { min-width: 0; }
+.mui-page .mui-field-block .MuiFormControl-root { width: 100%; }
+.mui-page .MuiFormControl-root .MuiInputLabel-root { max-width: calc(100% - 16px); font-size: 0.75rem; line-height: 1.2; }
+.mui-page .MuiFormControl-root .MuiInputLabel-root.MuiInputLabel-shrink { transform: translate(10px, -0.65em) scale(1); transform-origin: top left; }
+.mui-page .MuiFormControl-root .MuiOutlinedInput-root { min-height: 3.6em; }
+.mui-page .mui-field-label { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.mui-page .mui-raw-textarea-wrap { margin-top: -8px; }
+.mui-page .mui-raw-textarea { min-height: 64px; }
+.mui-page .mui-drawer-content { box-sizing: border-box; max-width: 100%; padding: 20px; }
+.mui-page .mui-drawer-content .MuiTypography-h6 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+
+.mui-page[data-mui-theme='light'] {
+  --mui-page-bg: #f6f8fa;
+  --mui-card-bg: #ffffff;
+  --mui-card-border: #cbd5e1;
+  --mui-muted: #5b6472;
+  --mui-link-border: #b9c3d6;
+  --mui-link-color: #334dbb;
+  --mui-link-hover: #e8edfb;
+}
+.mui-page[data-mui-theme='dark'] {
+  --mui-page-bg: #101827;
+  --mui-card-bg: #162235;
+  --mui-card-border: #40516a;
+  --mui-muted: #b6c3d8;
+  --mui-link-border: #52678a;
+  --mui-link-color: #b8c8ff;
+  --mui-link-hover: #1d2d47;
+}
+.mui-page[data-mui-theme='dark'] .mui-raw-textarea {
+  background: #0d1522;
+  color: #e6edf3;
+  border-color: #40516a;
+  color-scheme: dark;
+}
+
 /* Compact card previews: left-aligned heading, then description on the left and thumbnail on the right. */
 .demo-preview-row {
   display: flex;

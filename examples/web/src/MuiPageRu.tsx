@@ -61,23 +61,30 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
 
   return (
     <I18nProvider locale="ru">
-    <Box sx={{ p: 3, maxWidth: 900 }}>
-      <a href="./index.html" style={{ fontSize: 13 }}>Web-примеры</a> · <a href="./mui-en.html" style={{ fontSize: 13 }}>English</a>
-      <Typography variant="h5" gutterBottom>
+    <Box className="mui-page" data-mui-theme={mode} data-jte-theme={mode}>
+      <Box className="mui-shell">
+      <Box className="mui-header">
+        <nav aria-label="Навигация">
+          <a href="./index.html">← Web-примеры</a>
+          <a href="./mui-en.html">English</a>
+        </nav>
+      </Box>
+      <Typography variant="h4" component="h1" className="mui-title" gutterBottom>
         MDY JSON Editor — адаптер MUI
       </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom>
+      <Typography variant="body1" color="text.secondary" className="mui-intro">
         <code>JsonTextField</code> из <code>@mdy-json-editor/mui</code>: выглядит как тематическое TextField и открывает
         таблицу в диалоге. Поле следует теме приложения.
       </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom>
+      <Box className="mui-preview">
         <button type="button" className="shot-preview" title="Открыть скриншот" onClick={() => setShotOpen(true)} aria-label="Открыть скриншот примера MUI">
           <img src={shotMui} alt="Адаптер MUI: поля Config и OpenAPI, встроенный триггер и диалог Config" loading="lazy" />
         </button>
-        <span className="shot-caption" style={{ display: 'block', marginTop: 6 }}>Поля адаптера MUI, встроенный триггер и диалог Config.</span>
-      </Typography>
+        <span className="shot-caption">В примере показаны поля адаптера MUI, встроенный триггер и диалог конфигурации. Нажмите на миниатюру, чтобы открыть её крупнее.</span>
+      </Box>
 
-      <Stack direction="row" spacing={2} sx={{ my: 2, alignItems: 'center' }}>
+      <Box className="mui-toolbar">
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Button variant="outlined" onClick={onToggleMode}>
           Тема: {mode === 'light' ? 'светлая' : 'тёмная'}
         </Button>
@@ -89,8 +96,9 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           Открыть в панели
         </Button>
       </Stack>
+      </Box>
 
-      <Stack spacing={3}>
+      <Stack spacing={3} className="mui-fields">
         <JsonTextField
           label="Конфигурация"
           value={config}
@@ -113,9 +121,9 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           readOnly={readOnly}
           defaultDepth={0}
         />
-        <Box>
-          <Typography variant="subtitle2" gutterBottom>
-            Поле с кнопкой — встроенный редактор (пример 1)
+        <Box className="mui-field-block">
+          <Typography variant="subtitle1" component="h2" className="mui-field-label">
+            Встроенный редактор
           </Typography>
           <JsonFieldTrigger
             mode="inline"
@@ -128,11 +136,12 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           <MuiRawTextArea text={config} label="Исходный JSON встроенного триггера (MUI)" />
         </Box>
       </Stack>
+      </Box>
 
       <Drawer anchor="right" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-        <Box sx={{ width: 'min(720px, 96vw)', p: 2 }}>
+        <Box className="mui-drawer-content" sx={{ width: 'min(720px, 96vw)' }}>
           <Typography variant="h6" gutterBottom>
-            Config
+            Конфигурация
           </Typography>
           <JsonTextField label="Конфигурация" value={config} onChange={setConfig} readOnly={readOnly} defaultDepth={0} />
           <MuiRawTextArea text={config} label="Исходный JSON поля Config в панели (MUI)" />
@@ -147,15 +156,15 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
             <div className="shot-dialog-head">
               <div>
                 <div className="shot-dialog-title">Адаптер MUI</div>
-                <div className="shot-dialog-note">Тематические поля в стиле TextField, встроенный триггер и диалог Config.</div>
+                <div className="shot-dialog-note">Тематические поля в стиле TextField, встроенный триггер и диалог конфигурации.</div>
               </div>
               <button type="button" className="shot-close" onClick={() => setShotOpen(false)} aria-label="Закрыть скриншот">×</button>
             </div>
-            <div className="shot-dialog-body"><img src={shotMui} alt="Адаптер MUI: поля Config и OpenAPI, встроенный триггер и диалог Config" style={{ width: 'auto' }} /></div>
+            <div className="shot-dialog-body"><img src={shotMui} alt="Адаптер MUI: поля Config и OpenAPI, встроенный триггер и диалог Config" /></div>
           </div>
         </div>
       )}
-    </Box>
+      </Box>
     </I18nProvider>
   );
 }
