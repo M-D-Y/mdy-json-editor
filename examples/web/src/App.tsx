@@ -230,7 +230,7 @@ export default function App() {
         <a className="mui-link" href="./mui-en.html">
           MUI example <span aria-hidden="true">→</span>
         </a>
-        <a className="mui-link" href="./index-ru.html">Русская версия</a>
+        <a className="mui-link" href="./index.html">Русская версия</a>
         <div className="page-controls">
           <label>
             Sample{' '}

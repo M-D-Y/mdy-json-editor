@@ -62,7 +62,7 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
   return (
     <I18nProvider locale="ru">
     <Box sx={{ p: 3, maxWidth: 900 }}>
-      <a href="./index-ru.html" style={{ fontSize: 13 }}>Web-примеры</a> · <a href="./mui-en.html" style={{ fontSize: 13 }}>English</a>
+      <a href="./index.html" style={{ fontSize: 13 }}>Web-примеры</a> · <a href="./mui-en.html" style={{ fontSize: 13 }}>English</a>
       <Typography variant="h5" gutterBottom>
         MDY JSON Editor — адаптер MUI
       </Typography>
