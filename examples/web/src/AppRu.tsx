@@ -253,8 +253,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
           <div className="demo-grid">
             <DemoCell title={<>1. Встраиваемый редактор — <code>JsonFieldTrigger</code></>} preview={<ShotPreview src={shotPanel1Open} alt="Встраиваемый редактор" title="Встраиваемый редактор" caption="Режим встраивания редактора в страницу: JSON-строка остаётся в поле, а таблица редактирования раскрывается прямо под ним." onOpen={openShot} />}>
               <p className="panel-note">
-                <code>&lt;JsonFieldTrigger mode="inline" /&gt;</code> — поле показывает сводку документа; кнопка ⋯
-                открывает редактор прямо под ним.
+                <code>&lt;JsonFieldTrigger mode="inline" /&gt;</code> создаёт однострочное поле с кнопкой ⋯. В поле показываются формат JSON-объекта и число строк (например, «JSON · строк: 1342»), а кнопка ⋯ раскрывает таблицу редактора прямо под полем.
               </p>
               <JsonFieldTrigger
                 mode="inline"
@@ -268,8 +267,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
             </DemoCell>
             <DemoCell title={<>2. Диалог в модальном окне — <code>JsonFieldTrigger</code> и <code>JsonFieldDialog</code></>} preview={<ShotPreview src={shotPanel2Open} alt="Диалог в модальном окне" title="Диалог в модальном окне" caption="Режим с диалоговым окном: кнопка ⋯ открывает таблицу в модальном окне. Отдельный вход @mdy-json-editor/web-embed/dialog даёт компонент JsonFieldDialog; правки сохраняются кнопками «Применить» или «OK»." onOpen={openShot} />}>
               <p className="panel-note">
-                <code>&lt;JsonFieldTrigger mode="dialog" /&gt;</code> — то же поле; кнопка ⋯ открывает редактор в
-                модальном диалоге.
+                <code>&lt;JsonFieldTrigger mode="dialog" /&gt;</code> создаёт такое же однострочное поле с кнопкой ⋯, но кнопка открывает таблицу редактора с JSON-объектом в модальном окне.
               </p>
               <JsonFieldTrigger
                 mode="dialog"
@@ -284,7 +282,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
             </DemoCell>
             <DemoCell title={<>3. Встроенный редактор с управляемым полем — <code>EmbeddedJsonField</code></>} preview={<ShotPreview src={shotPanel3} alt="Встроенный редактор с управляемым полем" title="Встроенный редактор с управляемым полем" caption="Режим встроенного редактора: поле с JSON отсутствует, его содержимое отображается непосредственно в редакторе, встроенном в страницу. При этом управляемое поле только получает текст из состояния страницы через value и сообщает об изменениях через onChange. В примере controlledText хранит строку JSON: когда её меняет поле, меняется и состояние, а onChange общий с другими примерами, поэтому их значения синхронизируются." onOpen={openShot} />}>
               <p className="panel-note">
-                <code>&lt;EmbeddedJsonField value=&#123;text&#125; onChange=&#123;setText&#125; /&gt;</code> — {controlledKind} символов в состоянии страницы.
+                <code>&lt;EmbeddedJsonField value=&#123;text&#125; onChange=&#123;setText&#125; /&gt;</code> показывает JSON-объект прямо на странице, без промежуточного однострочного поля. Текст JSON-объекта хранится в состоянии страницы: оно передаётся в поле через <code>value</code>, а изменения через <code>onChange</code> возвращаются в состояние. Сейчас в состоянии страницы {controlledKind} символов.
               </p>
               <EmbeddedJsonField
                 value={controlledText}
@@ -299,7 +297,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
             </DemoCell>
             <DemoCell title={<>4. Встроенный редактор с неуправляемым полем — <code>EmbeddedJsonField</code></>} preview={<ShotPreview src={shotPanel4} alt="Встроенный редактор с неуправляемым полем" title="Встроенный редактор с неуправляемым полем" caption="Режим встроенного редактора: поле с JSON отсутствует, его содержимое отображается непосредственно в редакторе, встроенном в страницу. Неуправляемое поле в этом примере работает через модель model: ей владеет страница, но поле само читает из неё документ, применяет правки и перерисовывается по её событиям — у него нет ни value, ни onChange. Выбор образца также записывает новый текст прямо в модель." onOpen={openShot} />}>
               <p className="panel-note">
-                <code>createEditor()</code> + <code>&lt;EmbeddedJsonField editor=&#123;editor&#125; /&gt;</code> — раскрытие и история хранятся в модели.
+                <code>createEditor()</code> создаёт модель <code>editor</code>, а <code>&lt;EmbeddedJsonField editor=&#123;editor&#125; /&gt;</code> встраивает редактор JSON-объекта в страницу. Текст JSON-объекта хранится в модели: поле читает из неё документ и возвращает туда правки; раскрытие веток и история отмены тоже хранятся в модели.
               </p>
               <EmbeddedJsonField editor={model} format="auto" label="Документ" readOnly={readOnly} maxHeight={420} defaultDepth={0} />
               <RawTextArea text={model.text} label="Исходный JSON поля на модели" />
@@ -321,12 +319,12 @@ JSON/YAML редактор. Обзор возможностей пакета @md
           </div>
           <div className="demo-grid">
             <DemoCell title={<>5. Подключаемый синтаксис YAML — <code>@mdy-json-editor/web-embed/yaml</code></>} preview={<ShotPreview src={shotCell2} alt="Подключаемый синтаксис YAML" title="Подключаемый синтаксис YAML" caption="Для работы с YAML подключите @mdy-json-editor/web-embed/yaml до EmbeddedJsonField и укажите format=&quot;yaml&quot; — по умолчанию редактор работает с JSON." onOpen={openShot} />}>
-              <p className="panel-note"><code>import '@mdy-json-editor/web-embed/yaml'</code> registers YAML before the first field render. <code>format="yaml"</code> pins the syntax.</p>
+              <p className="panel-note">Чтобы поле понимало YAML, подключите вход <code>@mdy-json-editor/web-embed/yaml</code> до первого показа поля: <code>import '@mdy-json-editor/web-embed/yaml'</code>. Затем укажите <code>format="yaml"</code>, чтобы поле работало с YAML, а не с JSON.</p>
               <WebEmbeddedJsonField value={webEmbedYaml} onChange={setWebEmbedYaml} format="yaml" label="Документ YAML (web-embed)" locale="ru" maxHeight={280} defaultDepth={0} />
               <RawTextArea text={webEmbedYaml} format="yaml" label="Исходный JSON для YAML-примера web-embed" />
             </DemoCell>
             <DemoCell title={<>6. Подсветка синтаксиса посредством CodeMirror — <code>@mdy-json-editor/web-embed/text</code></>} preview={<ShotPreview src={shotCell6} alt="Подсветка синтаксиса посредством CodeMirror" title="Подсветка синтаксиса посредством CodeMirror" caption="CodeEditor из @mdy-json-editor/web-embed/text показывает документ как исходный код с подсветкой синтаксиса." onOpen={openShot} />}>
-              <p className="panel-note"><code>CodeEditor</code> — отдельный вход; зависимости CodeMirror — необязательные peer-зависимости.</p>
+              <p className="panel-note"><code>CodeEditor</code> из <code>@mdy-json-editor/web-embed/text</code> показывает JSON-объект как исходный код с подсветкой синтаксиса. CodeMirror подключается только для этого редактора: его зависимости не входят в основной пакет и устанавливаются отдельно.</p>
               <WebEmbedCodeEditor editor={webEmbedModel} ariaLabel="Текст web-embed" />
             </DemoCell>
             <DemoCell title={<>7. Локализация</>} preview={<ShotPreview src={shotCell7} alt="Локализация" title="Локализация" caption="Для всего дерева компонентов можно задать язык интерфейса через I18nProvider из пакета @mdy-json-editor/web-embed/dialog. Атрибут locale устанавливает язык интерфейса. В messages можно передать текст отдельных подписей, например перевести одно поле на немецкий; недостающие подписи возьмутся из русского словаря." onOpen={openShot} />}>
