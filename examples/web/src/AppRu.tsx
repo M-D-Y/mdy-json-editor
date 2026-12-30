@@ -98,25 +98,25 @@ function ShotPreview({ src, alt, title, caption, onOpen }: { src: ShotImage; alt
   );
 }
 
-/** Compact accessible disclosure: summary toggles an explicit region; preview stays visible when closed. */
+/** Compact accessible disclosure: summary toggles an explicit region; preview is shown only when closed. */
 function DemoPanel({ title, note, wide = false, id, preview, children }: { title: ReactNode; note?: ReactNode; wide?: boolean; id?: string; preview?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <section className={`panel panel-first-level demo-details${wide ? ' panel-wide' : ''}`} id={id}>
       <button type="button" className="panel-summary" aria-expanded={open} onClick={() => setOpen(value => !value)}>{title}</button>
-      {preview}
+      {!open && preview}
       {open && <div className="panel-body">{children}</div>}
     </section>
   );
 }
 
-/** Compact accessible example tile: the screenshot stays visible while the interactive demo is collapsed. */
+/** Compact accessible example tile: the screenshot is visible only while the interactive demo is collapsed. */
 function DemoCell({ title, preview, children }: { title: ReactNode; preview: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <section className="demo-cell">
       <button type="button" className="demo-subtitle" aria-expanded={open} onClick={() => setOpen(value => !value)}>{title}</button>
-      {preview}
+      {!open && preview}
       {open && <div className="demo-cell-body">{children}</div>}
     </section>
   );
