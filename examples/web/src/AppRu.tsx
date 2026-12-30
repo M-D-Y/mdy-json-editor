@@ -281,9 +281,6 @@ JSON/YAML редактор. Обзор возможностей пакета @md
                 fieldProps={{ defaultDepth: 0 }}
               />
               <RawTextArea text={controlledText} label="Исходный JSON для диалогового триггера" />
-              <p className="panel-note">
-                Отдельный диалог: <code>JsonFieldDialog</code> из <code>@mdy-json-editor/web-embed/dialog</code> (или <code>JsonInputDialog</code> в MUI). Кнопки «Применить» и «OK» сохраняют правки.
-              </p>
             </DemoCell>
             <DemoCell title={<>3. Встроенный редактор с управляемым полем — <code>EmbeddedJsonField</code></>} preview={<ShotPreview src={shotPanel3} alt="Встроенный редактор с управляемым полем" title="Встроенный редактор с управляемым полем" caption="Режим встроенного редактора: поле с JSON отсутствует, его содержимое отображается непосредственно в редакторе, встроенном в страницу. При этом управляемое поле только получает текст из состояния страницы через value и сообщает об изменениях через onChange. В примере controlledText хранит строку JSON: когда её меняет поле, меняется и состояние, а onChange общий с другими примерами, поэтому их значения синхронизируются." onOpen={openShot} />}>
               <p className="panel-note">
@@ -338,7 +335,6 @@ JSON/YAML редактор. Обзор возможностей пакета @md
               <RawTextArea text={webEmbedText} label="Исходный JSON поля со своим словарём" />
               <WebEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Зарегистрированный словарь (fr)" locale="fr" maxHeight={220} defaultDepth={0} />
               <RawTextArea text={webEmbedText} label="Исходный JSON поля с зарегистрированным словарём" />
-              <p className="panel-note">Также доступны <code>registerLocale(code, dictionary)</code> из основного входа и внешний <code>I18nProvider</code> из <code>@mdy-json-editor/web-embed/dialog</code>.</p>
             </DemoCell>
           </div>
         </DemoPanel>
