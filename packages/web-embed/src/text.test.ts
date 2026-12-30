@@ -7,5 +7,5 @@ import { expect, it } from 'vitest';
 import * as text from './text.js';
 it('exports CodeEditor from the optional text entry', () => {
   expect(text.CodeEditor).toBeTruthy();
-  expect(text.CodeEditor).toBeDefined();
+  expect(text.errorMarks).toBeTypeOf('function');
 });

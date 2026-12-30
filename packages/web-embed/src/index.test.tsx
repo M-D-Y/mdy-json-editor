@@ -3,8 +3,8 @@
 // Licensed under the Apache License, Version 2.0 (the "License");
 // see the LICENSE file for the full text.
 
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { EmbeddedJsonField } from './index.js';
 
 describe('web-embed lightweight entry', () => {
@@ -15,6 +15,17 @@ describe('web-embed lightweight entry', () => {
     expect(screen.getByTitle('Document type').textContent).toContain('JSON');
     rerender(<EmbeddedJsonField value={'{"a": 2}'} label="Config" locale="en" />);
     expect(screen.getByRole('treegrid').textContent).toContain('2');
+  });
+  it('edits through the public entry and reports onChange', () => {
+    const change = vi.fn();
+    const { container } = render(<EmbeddedJsonField value={'{"a": 1}'} onChange={change} locale="en" />);
+    const row = Array.from(container.querySelectorAll('.jte-row')).find(r => r.querySelector('.jte-key-text')?.textContent === 'a') as HTMLElement;
+    fireEvent.mouseDown(row.querySelector('[data-column="value"]') as HTMLElement);
+    fireEvent.keyDown(container.querySelector('[role="treegrid"]') as HTMLElement, { key: 'Enter' });
+    const input = screen.getByLabelText('Value');
+    fireEvent.change(input, { target: { value: '4' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(change.mock.calls[0][0]).toBe('{"a": 4}');
   });
   it('applies a custom locale without changing component code', () => {
     const messages = { de: { 'field.documentType': 'Dokumenttyp' } };

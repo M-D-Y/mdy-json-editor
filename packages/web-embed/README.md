@@ -24,9 +24,9 @@ export function JsonConfigField() {
 | Entry | Назначение |
 |---|---|
 | `@mdy-json-editor/web-embed` | `EmbeddedJsonField` и `registerLocale`; JSON по умолчанию |
-| `@mdy-json-editor/web-embed/dialog` | `JsonFieldDialog`, `JsonFieldTrigger` и `I18nProvider`; требует основного подключения стилей |
+| `@mdy-json-editor/web-embed/dialog` | `JsonFieldDialog`, `JsonFieldTrigger` и `I18nProvider`; стили диалога уже входят в `@mdy-json-editor/web-embed/styles.css` |
 | `@mdy-json-editor/web-embed/yaml` | Opt-in: импорт регистрирует YAML-бэкенд и экспортирует `createYamlEditor` |
-| `@mdy-json-editor/web-embed/text` | Opt-in CodeMirror `CodeEditor`; установите `@codemirror/*`, `@lezer/highlight` и `codemirror` (необязательные peer-зависимости) |
+| `@mdy-json-editor/web-embed/text` | Opt-in CodeMirror `CodeEditor`; установите `@codemirror/lang-json`, `@codemirror/lang-yaml`, `@codemirror/autocomplete`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/state`, `@codemirror/view` и `@lezer/highlight` (необязательные peer-зависимости) |
 | `@mdy-json-editor/web-embed/styles.css` | Стили поля, диалога и кнопки-триггера; темы — отдельные файлы `styles/light.css` и `styles/dark.css` |
 
 Для YAML импортируйте opt-in до первого рендера поля:

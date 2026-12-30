@@ -26,14 +26,15 @@
     "./styles.css": "./src/styles.css",
     "./styles/light.css": "./dist/styles/light.css",
     "./styles/dark.css": "./dist/styles/dark.css",
-    "./dialog/styles.css": "./dist/dialog/styles.css"
+    "./dialog/styles.css": "./src/dialog/styles.css"
   },
   "files": [
     "dist",
-    "src/styles.css",
-    "src/styles",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "src/styles",
+    "src/styles.css",
+    "src/dialog/styles.css"
   ],
   "scripts": {
     "build": "tsc",
