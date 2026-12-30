@@ -225,7 +225,7 @@ export default function App() {
       <header className="page-head">
         <h1>MDY JSON Editor — web embedding</h1>
         <p className="page-note">
-          The same <code>JsonField</code> from <code>@mdy-json-editor/ui</code>, embedded in a plain web page: no Electron, no MUI.
+          <code>JsonField</code> from <code>@mdy-json-editor/ui</code>, embedded in a plain web page.
         </p>
         <a className="mui-link" href="./mui-en.html">
           MUI example <span aria-hidden="true">→</span>

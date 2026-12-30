@@ -225,7 +225,7 @@ export default function App() {
       <header className="page-head">
         <h1>MDY JSON Editor — встраивание в веб</h1>
         <p className="page-note">
-          То же поле <code>JsonField</code> из <code>@mdy-json-editor/ui</code> на обычной веб-странице: без Electron и MUI.
+          Поле <code>JsonField</code> из <code>@mdy-json-editor/ui</code> на обычной веб-странице.
         </p>
         <a className="mui-link" href="./mui-ru.html">
           Пример MUI <span aria-hidden="true">→</span>
