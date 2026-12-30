@@ -12,7 +12,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
-import { JsonFieldTrigger } from '@mdy-json-editor/ui';
+import { I18nProvider, JsonFieldTrigger } from '@mdy-json-editor/ui';
 import { JsonInputDialog, JsonTextField } from '@mdy-json-editor/mui';
 import { petstoreYaml, testJson, testSchema } from './data/documents';
 import shotMui from './assets/shot-mui.png';
@@ -60,10 +60,12 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
   const [shotOpen, setShotOpen] = useState(false);
 
   return (
+    <I18nProvider locale="en">
     <Box sx={{ p: 3, maxWidth: 900 }}>
       <Typography variant="h5" gutterBottom>
         MDY JSON Editor — MUI adapter
       </Typography>
+      <a href="./index-en.html" style={{ fontSize: 13 }}>Web examples (English)</a> · <a href="./mui.html" style={{ fontSize: 13 }}>Русская версия</a>
       <Typography variant="body2" color="text.secondary" gutterBottom>
         <code>JsonTextField</code> from <code>@mdy-json-editor/mui</code>: looks like a theme TextField and opens the
         table editor in a dialog. The field follows the application theme.
@@ -154,5 +156,6 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
         </div>
       )}
     </Box>
+    </I18nProvider>
   );
 }

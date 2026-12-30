@@ -9,14 +9,19 @@ import react from '@vitejs/plugin-react';
 import { inlineHtmlPlugin } from './vite-plugin-inline.mjs';
 
 /**
- * В корне examples/web лежат собранные самодостаточные index.html и mui.html.
- * Dev-сервер отдаёт вместо них исходные шаблоны из templates/.
+ * В корне examples/web лежат собранные самодостаточные русские и английские
+ * страницы index.html/mui.html и index-en.html/mui-en.html. Dev-сервер отдаёт
+ * вместо них исходные шаблоны из templates/.
  */
 function devTemplates(): Plugin {
   const map: Record<string, string> = {
     '/': '/templates/index.html',
-    '/index.html': '/templates/index.html',
-    '/mui.html': '/templates/mui.html',
+    '/index.html': '/templates/index-ru.html',
+    '/mui.html': '/templates/mui-ru.html',
+    '/index-ru.html': '/templates/index-ru.html',
+    '/mui-ru.html': '/templates/mui-ru.html',
+    '/index-en.html': '/templates/index.html',
+    '/mui-en.html': '/templates/mui.html',
   };
   return {
     name: 'dev-templates',

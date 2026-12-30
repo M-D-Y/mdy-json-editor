@@ -11,7 +11,7 @@ import {
   normalizeDisplaySettings,
   type SchemaDisplaySettings,
 } from '@mdy-json-editor/core';
-import { JsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
+import { I18nProvider, JsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
 import shotPanel1Open from './assets/shot-panel-1-open.png';
 import shotPanel2Open from './assets/shot-panel-2-open.png';
 import shotPanel3 from './assets/shot-panel-3.png';
@@ -220,15 +220,17 @@ export default function App() {
   const openShot = (nextShot: { src: ShotImage; alt: string; title?: string }) => setShot(nextShot);
 
   return (
+    <I18nProvider locale="en">
     <div className="page" data-jte-theme={theme}>
       <header className="page-head">
         <h1>MDY JSON Editor — web embedding</h1>
         <p className="page-note">
           The same <code>JsonField</code> from <code>@mdy-json-editor/ui</code>, embedded in a plain web page: no Electron, no MUI.
         </p>
-        <a className="mui-link" href="./mui.html">
+        <a className="mui-link" href="./mui-en.html">
           MUI example <span aria-hidden="true">→</span>
         </a>
+        <a className="mui-link" href="./index-ru.html">Русская версия</a>
         <div className="page-controls">
           <label>
             Sample{' '}
@@ -385,7 +387,7 @@ web-embed package — @mdy-json-editor/web-embed</>} preview={<ShotPreview src={
             </DemoCell>
             <DemoCell title={<>9. Compatibility — <code>@mdy-json-editor/ui</code> full entry and subpaths</>} preview={<ShotPreview src={shotCell9} alt="Compatibility" title="Compatibility" caption="Full @mdy-json-editor/ui entry and compatibility subpaths remain available." onOpen={openShot} />}>
               <p className="panel-note">The existing panels above and below use the full <code>@mdy-json-editor/ui</code> entry: <code>JsonField</code>, <code>JsonFieldDialog</code>, <code>JsonFieldTrigger</code>, <code>SchemaDiagram</code>, <code>@mdy-json-editor/ui/text</code> and <code>@mdy-json-editor/ui/styles.css</code>. <code>@mdy-json-editor/ui/dialog</code> and <code>@mdy-json-editor/ui/dialog/styles.css</code> are compatibility subpaths.</p>
-              <p className="panel-note">MUI adapters are demonstrated on the <a href="./mui.html">MUI example</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
+              <p className="panel-note">MUI adapters are demonstrated on the <a href="./mui-en.html">MUI example</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
             </DemoCell>
           </div>
         </DemoPanel>
@@ -444,5 +446,6 @@ Schema diagram</>} preview={<ShotPreview src={shotPanel6} alt="Schema diagram" t
       />
       <ShotDialog shot={shot} onClose={() => setShot(null)} />
     </div>
+    </I18nProvider>
   );
 }

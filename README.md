@@ -61,8 +61,8 @@ npm run dev:web
 
 Откроются две страницы:
 
-- `http://127.0.0.1:5200/` — поле без MUI и полный набор вариантов: основной вход `@mdy-json-editor/web-embed`, opt-in `/yaml`, `/dialog`, `/text`, locale/messages, `@mdy-json-editor/ui/embedded-json-field`, полный `@mdy-json-editor/ui` с диаграммой; каждый вариант подписан на странице, при загрузке секции, примеры и вложенные поля свёрнуты и раскрываются по клику, у каждой плашки — описание и миниатюра реального примера (клик по миниатюре открывает скриншот крупно); под каждым демо-полем JSON-редактора — readonly textarea высотой с поле с обрезанным JSON;
-- `http://127.0.0.1:5200/mui.html` — пример в MUI-приложении: `JsonTextField`, `JsonInputDialog`, поле в `Drawer`, переключение светлой и тёмной темы; поля, диалоги и Drawer также стартуют свёрнутыми или закрытыми.
+- `http://127.0.0.1:5200/` — русская страница без MUI; `http://127.0.0.1:5200/index-en.html` — её английская версия с тем же набором вариантов: основной вход `@mdy-json-editor/web-embed`, opt-in `/yaml`, `/dialog`, `/text`, locale/messages, `@mdy-json-editor/ui/embedded-json-field`, полный `@mdy-json-editor/ui` с диаграммой; каждый вариант подписан на странице, при загрузке секции, примеры и вложенные поля свёрнуты и раскрываются по клику, у каждой плашки — описание и миниатюра реального примера (клик по миниатюре открывает скриншот крупно); под каждым демо-полем JSON-редактора — readonly textarea высотой с поле с обрезанным JSON;
+- `http://127.0.0.1:5200/mui.html` — русский пример в MUI-приложении; `http://127.0.0.1:5200/mui-en.html` — английский пример: `JsonTextField`, `JsonInputDialog`, поле в `Drawer`, переключение светлой и тёмной темы; поля, диалоги и Drawer также стартуют свёрнутыми или закрытыми.
 
 ### Демо без сервера
 
@@ -78,8 +78,8 @@ npm run build:core && npm run build:ui && npm run build:web
 
 Затем откройте в браузере:
 
-- `examples/web/index.html` — поле без MUI (темы, диалог);
-- `examples/web/mui.html` — пример в MUI-приложении.
+- `examples/web/index.html` и `examples/web/index-en.html` — поле без MUI: русская и английская версии (темы, диалог);
+- `examples/web/mui.html` и `examples/web/mui-en.html` — MUI-примеры на русском и английском.
 
 Подробнее: браузеры (Chrome, Edge) блокируют ES-модули и `import()` на `file://` из-за CORS
 (origin `null`), поэтому сборка делает по одной странице с одним чанком (`inlineDynamicImports`)
