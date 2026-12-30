@@ -216,8 +216,8 @@ export default function App() {
         <p className="page-note">
           Примеры вариантов встраивания компонентов <code>EmbeddedJsonField</code>, <code>JsonFieldTrigger</code>, <code>JsonFieldDialog</code>, <code>SchemaDiagram</code>, <code>CodeEditor</code> и <code>I18nProvider</code> из пакетов <code>@mdy-json-editor/web-embed</code>, <code>@mdy-json-editor/ui</code> и <code>@mdy-json-editor/core</code> в обычную веб-страницу.
         </p>
-        <a className="mui-link" href="./mui.html">Пример MUI</a>
-        <a className="mui-link" href="./index-en.html">English</a>
+        <a className="mui-link" href="./mui-ru.html">Пример MUI</a>
+        <a className="mui-link" href="./index.html">English</a>
       </header>
 
       <div className="page-toolbar" role="toolbar" aria-label="Настройки примеров">

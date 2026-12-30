@@ -1,4 +1,4 @@
-﻿// Copyright 2026 Muratov Dmitry
+// Copyright 2026 Muratov Dmitry
 // SPDX-License-Identifier: Apache-2.0
 // Licensed under the Apache License, Version 2.0 (the "License");
 // see the LICENSE file for the full text.
@@ -10,18 +10,16 @@ import { inlineHtmlPlugin } from './vite-plugin-inline.mjs';
 
 /**
  * В корне examples/web лежат собранные самодостаточные русские и английские
- * страницы index.html/mui.html и index-en.html/mui-en.html. Dev-сервер отдаёт
- * вместо них исходные шаблоны из templates/.
+ * страницы index-ru.html/mui-ru.html и index.html/mui.html (английские).
+ * Dev-сервер отдаёт исходные шаблоны из templates/.
  */
 function devTemplates(): Plugin {
   const map: Record<string, string> = {
-    '/': '/templates/index.html',
-    '/index.html': '/templates/index-ru.html',
-    '/mui.html': '/templates/mui-ru.html',
+    '/': '/templates/index-ru.html',
+    '/index.html': '/templates/index.html',
+    '/mui.html': '/templates/mui.html',
     '/index-ru.html': '/templates/index-ru.html',
     '/mui-ru.html': '/templates/mui-ru.html',
-    '/index-en.html': '/templates/index.html',
-    '/mui-en.html': '/templates/mui.html',
   };
   return {
     name: 'dev-templates',

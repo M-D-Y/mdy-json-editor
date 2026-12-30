@@ -7,7 +7,7 @@
 // (inlineDynamicImports), с инлайном JS и CSS в HTML — чтобы файлы открывались
 // с диска (file://) без сервера: Chrome блокирует ES-модули на file:// по CORS.
 // Исходные шаблоны — в templates/; готовые самодостаточные русские и английские страницы пишутся
-// в examples/web/index.html + mui.html и index-en.html + mui-en.html.
+// в examples/web/index-ru.html + mui-ru.html и index.html + mui.html (английские).
 import { build } from 'vite';
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -15,10 +15,10 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname);
 const tmp = resolve(root, '../../.tmp/web-build');
 const PAGES = [
-  { template: 'templates/index-ru.html', output: 'index.html' },
-  { template: 'templates/mui-ru.html', output: 'mui.html' },
-  { template: 'templates/index.html', output: 'index-en.html' },
-  { template: 'templates/mui.html', output: 'mui-en.html' },
+  { template: 'templates/index-ru.html', output: 'index-ru.html' },
+  { template: 'templates/mui-ru.html', output: 'mui-ru.html' },
+  { template: 'templates/index.html', output: 'index.html' },
+  { template: 'templates/mui.html', output: 'mui.html' },
 ];
 
 /** Находит собранный HTML в выходной папке Vite (путь зависит от входа). */
@@ -57,4 +57,4 @@ for (const page of PAGES) {
   writeFileSync(resolve(root, page.output), readFileSync(built, 'utf8'), 'utf8');
 }
 rmSync(tmp, { recursive: true, force: true });
-console.log('\nDone: examples/web/index.html, mui.html (ru) and index-en.html, mui-en.html (en) are self-contained.');
+console.log('\nDone: examples/web/index-ru.html, mui-ru.html (ru) and index.html, mui.html (en) are self-contained.');

@@ -112,6 +112,20 @@ body {
   background: #f3f4f6;
 }
 
+.page-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--page-border, #d0d7de);
+  background: var(--page-bg, #f6f8fa);
+}
+
+.page-toolbar .page-controls {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 0;
+}
+
 .page-main {
   flex: 1;
   display: flex;

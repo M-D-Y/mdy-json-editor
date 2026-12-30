@@ -65,8 +65,8 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
       <Box className="mui-shell">
       <Box className="mui-header">
         <nav aria-label="Навигация">
-          <a href="./index.html">← Web-примеры</a>
-          <a href="./mui-en.html">English</a>
+          <a href="./index-ru.html">← Web-примеры</a>
+          <a href="./mui.html">English</a>
         </nav>
       </Box>
       <Typography variant="h4" component="h1" className="mui-title" gutterBottom>

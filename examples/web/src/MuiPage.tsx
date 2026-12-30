@@ -61,38 +61,45 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
 
   return (
     <I18nProvider locale="en">
-    <Box sx={{ p: 3, maxWidth: 900 }}>
-      <Typography variant="h5" gutterBottom>
+    <Box className="mui-page" data-mui-theme={mode} data-jte-theme={mode}>
+      <Box className="mui-shell">
+      <Box className="mui-header">
+        <nav aria-label="Navigation">
+          <a href="./index.html">← Web examples</a>
+          <a href="./mui-ru.html">Русская версия</a>
+        </nav>
+      </Box>
+      <Typography variant="h4" component="h1" className="mui-title" gutterBottom>
         MDY JSON Editor — MUI adapter
       </Typography>
-      <a href="./index-en.html" style={{ fontSize: 13 }}>Web examples (English)</a> · <a href="./mui.html" style={{ fontSize: 13 }}>Русская версия</a>
-      <Typography variant="body2" color="text.secondary" gutterBottom>
-        <code>JsonTextField</code> from <code>@mdy-json-editor/mui</code>: looks like a theme TextField and opens the
-        table editor in a dialog. The field follows the application theme.
+      <Typography variant="body1" color="text.secondary" className="mui-intro">
+        <code>JsonTextField</code> from <code>@mdy-json-editor/mui</code> looks like a theme TextField and opens the table editor in a dialog. The field follows the application theme.
       </Typography>
-      <Typography variant="body2" color="text.secondary" gutterBottom>
+      <Box className="mui-preview">
         <button type="button" className="shot-preview" title="Open screenshot preview" onClick={() => setShotOpen(true)} aria-label="Open MUI example screenshot">
           <img src={shotMui} alt="MUI adapter: config and OpenAPI fields, inline trigger and config dialog" loading="lazy" />
         </button>
-        <span className="shot-caption" style={{ display: 'block', marginTop: 6 }}>MUI adapter fields, inline trigger and config dialog.</span>
-      </Typography>
+        <span className="shot-caption">The example shows MUI adapter fields, an inline trigger and a configuration dialog. Click the thumbnail to enlarge it.</span>
+      </Box>
 
-      <Stack direction="row" spacing={2} sx={{ my: 2, alignItems: 'center' }}>
-        <Button variant="outlined" onClick={onToggleMode}>
-          Theme: {mode}
-        </Button>
-        <FormControlLabel
-          control={<Switch checked={readOnly} onChange={event => setReadOnly(event.target.checked)} />}
-          label="Read only"
-        />
-        <Button variant="outlined" onClick={() => setDrawerOpen(true)}>
-          Edit in drawer
-        </Button>
-      </Stack>
+      <Box className="mui-toolbar">
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <Button variant="outlined" onClick={onToggleMode}>
+            Theme: {mode}
+          </Button>
+          <FormControlLabel
+            control={<Switch checked={readOnly} onChange={event => setReadOnly(event.target.checked)} />}
+            label="Read only"
+          />
+          <Button variant="outlined" onClick={() => setDrawerOpen(true)}>
+            Edit in drawer
+          </Button>
+        </Stack>
+      </Box>
 
-      <Stack spacing={3}>
+      <Stack spacing={3} className="mui-fields">
         <JsonTextField
-          label="Config"
+          label="Configuration"
           value={config}
           onChange={setConfig}
           onBlur={() => setError(config.trim() === '' ? 'The document is empty' : undefined)}
@@ -102,40 +109,41 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           defaultDepth={0}
           size="small"
         />
-        <MuiRawTextArea text={config} label="Raw JSON text for MUI Config field" />
+        <MuiRawTextArea text={config} label="Raw JSON text for MUI Configuration field" />
         <JsonTextField label="OpenAPI schema" value={schema} onChange={setSchema} readOnly={readOnly} dialogTitle="Edit schema" defaultDepth={0} />
         <MuiRawTextArea text={schema} label="Raw JSON text for MUI OpenAPI schema field" />
         <JsonInputDialog
           value={config}
           onChange={setConfig}
-          title="Edit config"
-          buttonLabel="Open config dialog"
+          title="Edit configuration"
+          buttonLabel="Open configuration dialog"
           readOnly={readOnly}
           defaultDepth={0}
         />
-        <Box>
-          <Typography variant="subtitle2" gutterBottom>
-            Field with a button — inline (example 1)
+        <Box className="mui-field-block">
+          <Typography variant="subtitle1" component="h2" className="mui-field-label">
+            Inline editor
           </Typography>
           <JsonFieldTrigger
             mode="inline"
             value={config}
             onChange={setConfig}
-            label="Config"
+            label="Configuration"
             readOnly={readOnly}
-            fieldProps={{ defaultDepth: 0 }}
+            fieldProps={{ defaultDepth: 0, locale: 'en' }}
           />
           <MuiRawTextArea text={config} label="Raw JSON text for MUI inline trigger" />
         </Box>
       </Stack>
+      </Box>
 
       <Drawer anchor="right" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-        <Box sx={{ width: 'min(720px, 96vw)', p: 2 }}>
+        <Box className="mui-drawer-content" sx={{ width: 'min(720px, 96vw)' }}>
           <Typography variant="h6" gutterBottom>
-            Config
+            Configuration
           </Typography>
-          <JsonTextField label="Config" value={config} onChange={setConfig} readOnly={readOnly} defaultDepth={0} />
-          <MuiRawTextArea text={config} label="Raw JSON text for MUI drawer Config field" />
+          <JsonTextField label="Configuration" value={config} onChange={setConfig} readOnly={readOnly} defaultDepth={0} />
+          <MuiRawTextArea text={config} label="Raw JSON text for MUI drawer Configuration field" />
           <Box sx={{ mt: 2 }}>
             <Button onClick={() => setDrawerOpen(false)}>Close</Button>
           </Box>
@@ -147,15 +155,15 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
             <div className="shot-dialog-head">
               <div>
                 <div className="shot-dialog-title">MUI adapter</div>
-                <div className="shot-dialog-note">Theme-aware TextField-style fields, inline trigger and config dialog.</div>
+                <div className="shot-dialog-note">Theme-aware TextField-style fields, inline trigger and configuration dialog.</div>
               </div>
               <button type="button" className="shot-close" onClick={() => setShotOpen(false)} aria-label="Close screenshot preview">×</button>
             </div>
-            <div className="shot-dialog-body"><img src={shotMui} alt="MUI adapter: config and OpenAPI fields, inline trigger and config dialog" style={{ width: 'auto' }} /></div>
+            <div className="shot-dialog-body"><img src={shotMui} alt="MUI adapter: config and OpenAPI fields, inline trigger and config dialog" /></div>
           </div>
         </div>
       )}
-    </Box>
+      </Box>
     </I18nProvider>
   );
 }

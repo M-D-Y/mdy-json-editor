@@ -223,14 +223,17 @@ export default function App() {
     <I18nProvider locale="en">
     <div className="page" data-jte-theme={theme}>
       <header className="page-head">
-        <h1>MDY JSON Editor — web embedding</h1>
+        <h1>MDY JSON Editor — examples for WEB applications</h1>
         <p className="page-note">
-          <code>EmbeddedJsonField</code> from <code>@mdy-json-editor/web-embed</code>, embedded in a plain web page.
+          Examples of embedding <code>EmbeddedJsonField</code>, <code>JsonFieldTrigger</code>, <code>JsonFieldDialog</code>, <code>SchemaDiagram</code>, <code>CodeEditor</code> and <code>I18nProvider</code> from <code>@mdy-json-editor/web-embed</code>, <code>@mdy-json-editor/ui</code> and <code>@mdy-json-editor/core</code> in a plain web page.
         </p>
-        <a className="mui-link" href="./mui-en.html">
-          MUI example <span aria-hidden="true">→</span>
+        <a className="mui-link" href="./mui.html">
+          MUI example
         </a>
-        <a className="mui-link" href="./index.html">Русская версия</a>
+        <a className="mui-link" href="./index-ru.html">Русская версия</a>
+      </header>
+
+      <div className="page-toolbar" role="toolbar" aria-label="Demo settings">
         <div className="page-controls">
           <label>
             Sample{' '}
@@ -262,7 +265,7 @@ export default function App() {
             Open in dialog
           </button>
         </div>
-      </header>
+      </div>
 
       <main className="page-main">
         <DemoPanel title={<>
@@ -387,7 +390,7 @@ web-embed package — @mdy-json-editor/web-embed</>} preview={<ShotPreview src={
             </DemoCell>
             <DemoCell title={<>9. Compatibility — <code>@mdy-json-editor/ui</code> full entry and subpaths</>} preview={<ShotPreview src={shotCell9} alt="Compatibility" title="Compatibility" caption="Full @mdy-json-editor/ui entry and compatibility subpaths remain available." onOpen={openShot} />}>
               <p className="panel-note">The existing panels above and below use the full <code>@mdy-json-editor/ui</code> entry: <code>EmbeddedJsonField</code>, <code>JsonFieldDialog</code>, <code>JsonFieldTrigger</code>, <code>SchemaDiagram</code>, <code>@mdy-json-editor/ui/text</code> and <code>@mdy-json-editor/ui/styles.css</code>. <code>@mdy-json-editor/ui/dialog</code> and <code>@mdy-json-editor/ui/dialog/styles.css</code> are compatibility subpaths.</p>
-              <p className="panel-note">MUI adapters are demonstrated on the <a href="./mui-en.html">MUI example</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
+              <p className="panel-note">MUI adapters are demonstrated on the <a href="./mui.html">MUI example</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
             </DemoCell>
           </div>
         </DemoPanel>
