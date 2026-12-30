@@ -251,7 +251,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
             <code>@mdy-json-editor/web-embed</code> дополняет поле из <code>ui</code> YAML, диалогом, текстовым редактором и локализацией. Здесь собраны все примеры пакета: встроенный редактор и диалог, управляемое поле и модель, затем дополнительные возможности.
           </p>
           <div className="demo-grid">
-            <DemoCell title={<>1. Встраиваемый редактор (пример 1) — <code>JsonFieldTrigger</code></>} preview={<ShotPreview src={shotPanel1Open} alt="Встраиваемый редактор" title="Встраиваемый редактор" caption="Режим встраивания редактора в страницу: JSON-строка остаётся в поле, а таблица редактирования раскрывается прямо под ним." onOpen={openShot} />}>
+            <DemoCell title={<>1. Встраиваемый редактор — <code>JsonFieldTrigger</code></>} preview={<ShotPreview src={shotPanel1Open} alt="Встраиваемый редактор" title="Встраиваемый редактор" caption="Режим встраивания редактора в страницу: JSON-строка остаётся в поле, а таблица редактирования раскрывается прямо под ним." onOpen={openShot} />}>
               <p className="panel-note">
                 <code>&lt;JsonFieldTrigger mode="inline" /&gt;</code> — поле показывает сводку документа; кнопка ⋯
                 открывает редактор прямо под ним.
@@ -266,7 +266,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
               />
               <RawTextArea text={controlledText} label="Исходный JSON для встроенного триггера" />
             </DemoCell>
-            <DemoCell title={<>2. Диалог в модальном окне (пример 2) — <code>JsonFieldTrigger</code> и <code>JsonFieldDialog</code></>} preview={<ShotPreview src={shotPanel2Open} alt="Диалог в модальном окне" title="Диалог в модальном окне" caption="Режим с диалоговым окном: кнопка ⋯ открывает таблицу в модальном окне. Отдельный вход @mdy-json-editor/web-embed/dialog даёт компонент JsonFieldDialog; правки сохраняются кнопками «Применить» или «OK»." onOpen={openShot} />}>
+            <DemoCell title={<>2. Диалог в модальном окне — <code>JsonFieldTrigger</code> и <code>JsonFieldDialog</code></>} preview={<ShotPreview src={shotPanel2Open} alt="Диалог в модальном окне" title="Диалог в модальном окне" caption="Режим с диалоговым окном: кнопка ⋯ открывает таблицу в модальном окне. Отдельный вход @mdy-json-editor/web-embed/dialog даёт компонент JsonFieldDialog; правки сохраняются кнопками «Применить» или «OK»." onOpen={openShot} />}>
               <p className="panel-note">
                 <code>&lt;JsonFieldTrigger mode="dialog" /&gt;</code> — то же поле; кнопка ⋯ открывает редактор в
                 модальном диалоге.
@@ -285,7 +285,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
                 Отдельный диалог: <code>JsonFieldDialog</code> из <code>@mdy-json-editor/web-embed/dialog</code> (или <code>JsonInputDialog</code> в MUI). Кнопки «Применить» и «OK» сохраняют правки.
               </p>
             </DemoCell>
-            <DemoCell title={<>3. Встроенный редактор с управляемым полем (пример 3.1) — <code>EmbeddedJsonField</code></>} preview={<ShotPreview src={shotPanel3} alt="Встроенный редактор с управляемым полем (пример 3.1)" title="Встроенный редактор с управляемым полем (пример 3.1)" caption="Режим встроенного редактора: поле с JSON отсутствует, его содержимое отображается непосредственно в редакторе, встроенном в страницу. При этом управляемое поле только получает текст из состояния страницы через value и сообщает об изменениях через onChange. В примере controlledText хранит строку JSON: когда её меняет поле, меняется и состояние, а onChange общий с другими примерами, поэтому их значения синхронизируются." onOpen={openShot} />}>
+            <DemoCell title={<>3. Встроенный редактор с управляемым полем — <code>EmbeddedJsonField</code></>} preview={<ShotPreview src={shotPanel3} alt="Встроенный редактор с управляемым полем" title="Встроенный редактор с управляемым полем" caption="Режим встроенного редактора: поле с JSON отсутствует, его содержимое отображается непосредственно в редакторе, встроенном в страницу. При этом управляемое поле только получает текст из состояния страницы через value и сообщает об изменениях через onChange. В примере controlledText хранит строку JSON: когда её меняет поле, меняется и состояние, а onChange общий с другими примерами, поэтому их значения синхронизируются." onOpen={openShot} />}>
               <p className="panel-note">
                 <code>&lt;EmbeddedJsonField value=&#123;text&#125; onChange=&#123;setText&#125; /&gt;</code> — {controlledKind} символов в состоянии страницы.
               </p>
@@ -300,7 +300,7 @@ JSON/YAML редактор. Обзор возможностей пакета @md
               />
               <RawTextArea text={controlledText} label="Исходный JSON управляемого поля" />
             </DemoCell>
-            <DemoCell title={<>4. Встроенный редактор с неуправляемым полем (пример 3.2) — <code>EmbeddedJsonField</code></>} preview={<ShotPreview src={shotPanel4} alt="Встроенный редактор с неуправляемым полем (пример 3.2)" title="Встроенный редактор с неуправляемым полем (пример 3.2)" caption="Режим встроенного редактора: поле с JSON отсутствует, его содержимое отображается непосредственно в редакторе, встроенном в страницу. Неуправляемое поле в этом примере работает через модель model: ей владеет страница, но поле само читает из неё документ, применяет правки и перерисовывается по её событиям — у него нет ни value, ни onChange. Выбор образца также записывает новый текст прямо в модель." onOpen={openShot} />}>
+            <DemoCell title={<>4. Встроенный редактор с неуправляемым полем — <code>EmbeddedJsonField</code></>} preview={<ShotPreview src={shotPanel4} alt="Встроенный редактор с неуправляемым полем" title="Встроенный редактор с неуправляемым полем" caption="Режим встроенного редактора: поле с JSON отсутствует, его содержимое отображается непосредственно в редакторе, встроенном в страницу. Неуправляемое поле в этом примере работает через модель model: ей владеет страница, но поле само читает из неё документ, применяет правки и перерисовывается по её событиям — у него нет ни value, ни onChange. Выбор образца также записывает новый текст прямо в модель." onOpen={openShot} />}>
               <p className="panel-note">
                 <code>createEditor()</code> + <code>&lt;EmbeddedJsonField editor=&#123;editor&#125; /&gt;</code> — раскрытие и история хранятся в модели.
               </p>
