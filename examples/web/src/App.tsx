@@ -91,12 +91,12 @@ function ShotDialog({ shot, onClose }: { shot: { src: ShotImage; alt: string; ti
 /** Screenshot thumbnail + short description, visible even while its disclosure is collapsed. */
 function ShotPreview({ src, alt, title, caption, onOpen }: { src: ShotImage; alt: string; title?: string; caption?: string; onOpen: (shot: { src: ShotImage; alt: string; title?: string }) => void }) {
   return (
-    <>
+    <div className="demo-preview-row">
       {caption && <p className="shot-caption">{caption}</p>}
       <button type="button" className="shot-preview" title="Open screenshot preview" onClick={() => onOpen({ src, alt, title })} aria-label={`Open screenshot: ${title ?? alt}`}>
         <img src={src} alt={alt} loading="lazy" />
       </button>
-    </>
+    </div>
   );
 }
 

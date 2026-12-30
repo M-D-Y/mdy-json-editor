@@ -234,18 +234,27 @@ body {
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
   .page-main { padding: 8px; }
 }
-/* Screenshot cards: miniatures stay visible even when a disclosure is closed. */
+/* Compact card previews: left-aligned heading, then description on the left and thumbnail on the right. */
+.demo-preview-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 5px;
+}
 .shot-caption {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   color: var(--page-muted, #656d76);
   font-size: 12px;
   line-height: 1.4;
+  text-align: left;
 }
 .shot-preview {
+  flex: 0 0 auto;
   display: block;
-  width: 100%;
-  max-width: 315px;
-  margin: 6px auto 0;
+  width: clamp(120px, 32%, 200px);
+  margin: 0;
   padding: 0;
   border: 1px solid var(--page-border, #d0d7de);
   border-radius: 7px;
@@ -258,10 +267,10 @@ body {
 .shot-preview:hover { border-color: var(--jte-active-border, #4a8af4); box-shadow: 0 3px 12px rgba(15, 23, 42, .14); transform: translateY(-1px); }
 .shot-preview:focus-visible { outline: 2px solid var(--jte-active-border, #4a8af4); outline-offset: 2px; }
 .shot-preview img { display: block; width: 100%; height: auto; }
-.demo-cell > .shot-caption { margin-top: 4px; }
-.demo-cell > .shot-preview { margin-top: 5px; }
-.demo-details > .shot-caption { margin-top: 3px; }
-.demo-details > .shot-preview { margin-top: 6px; }
+@media (max-width: 420px) {
+  .demo-preview-row { gap: 7px; }
+  .shot-preview { width: 34%; }
+}
 .shot-backdrop {
   position: fixed;
   inset: 0;
