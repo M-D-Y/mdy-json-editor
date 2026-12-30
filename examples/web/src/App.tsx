@@ -12,8 +12,18 @@ import {
   type SchemaDisplaySettings,
 } from '@mdy-json-editor/core';
 import { JsonField, JsonFieldDialog, JsonFieldTrigger, SchemaDiagram } from '@mdy-json-editor/ui';
+import { JsonField as EmbeddedJsonField } from '@mdy-json-editor/ui/embedded-json-field';
 import { CodeEditor } from '@mdy-json-editor/ui/text';
 import { configYaml, petstoreJson, petstoreYaml, testJson, testSchema, usersJson } from './data/documents';
+import { EmbeddedJsonField as WebEmbeddedJsonField, registerLocale, en } from '@mdy-json-editor/web-embed';
+import '@mdy-json-editor/web-embed/yaml';
+import { createYamlEditor, type EditorModel as WebEmbedEditorModel } from '@mdy-json-editor/web-embed/yaml';
+import { JsonFieldDialog as WebEmbedDialog, JsonFieldTrigger as WebEmbedTrigger } from '@mdy-json-editor/web-embed/dialog';
+import { CodeEditor as WebEmbedCodeEditor } from '@mdy-json-editor/web-embed/text';
+import '@mdy-json-editor/web-embed/styles.css';
+import '@mdy-json-editor/web-embed/styles/light.css';
+import '@mdy-json-editor/web-embed/styles/dark.css';
+import '@mdy-json-editor/ui/dialog/styles.css';
 
 const SAMPLES = [
   { id: 'test-json', label: 'test-JSON.json (test-data)', text: testJson },
@@ -27,6 +37,9 @@ const SAMPLES = [
 /** Тема поля: светлая по умолчанию, тёмная или своя (data-jte-theme="brand"). */
 type ThemeName = 'light' | 'dark' | 'brand';
 
+// Registering a dictionary is a public, code-free way to add another interface language.
+registerLocale('fr', { ...en, 'field.documentType': 'Type de document' });
+
 export default function App() {
   const [sampleId, setSampleId] = useState<(typeof SAMPLES)[number]['id']>('test-json');
   const sample = SAMPLES.find(s => s.id === sampleId) ?? SAMPLES[0];
@@ -37,6 +50,10 @@ export default function App() {
   const [model] = useState(() => createEditor({ text: sample.text }));
   // Схема для диаграммы — эталонная test-SCHEMA.json из test-data.
   const [schemaModel] = useState(() => createEditor({ text: testSchema }));
+  const [webEmbedText, setWebEmbedText] = useState<string>(testJson);
+  const [webEmbedYaml, setWebEmbedYaml] = useState<string>(configYaml);
+  const [webEmbedModel] = useState<WebEmbedEditorModel>(() => createYamlEditor({ text: configYaml }));
+  const [webEmbedDialogOpen, setWebEmbedDialogOpen] = useState(false);
   const [diagramSettings, setDiagramSettings] = useState<SchemaDisplaySettings>(() =>
     normalizeDisplaySettings(DEFAULT_SCHEMA_DISPLAY),
   );
@@ -190,6 +207,64 @@ export default function App() {
             allowTextToggle
             textRenderer={editor => <CodeEditor editor={editor} readOnly={readOnly} />}
           />
+        </section>
+
+        <section className="panel panel-wide" id="web-embed-demo">
+          <h2 className="panel-title">web-embed package — @mdy-json-editor/web-embed</h2>
+          <p className="panel-note">
+            Every documented connection mode of the lightweight package. <code>EmbeddedJsonField</code> is JSON-only on the main entry; YAML is enabled below with the <code>./yaml</code> import; styles are loaded from <code>@mdy-json-editor/web-embed/styles.css</code> and its light/dark presets.
+          </p>
+          <div className="demo-grid">
+            <div>
+              <h3 className="demo-subtitle">1. Controlled JSON — main entry (recommended)</h3>
+              <p className="panel-note"><code>import &#123; EmbeddedJsonField &#125; from '@mdy-json-editor/web-embed'</code>. The host page owns the string.</p>
+              <WebEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Web-embed JSON document" locale="en" maxHeight={280} />
+            </div>
+            <div>
+              <h3 className="demo-subtitle">2. Opt-in YAML — <code>@mdy-json-editor/web-embed/yaml</code></h3>
+              <p className="panel-note"><code>import '@mdy-json-editor/web-embed/yaml'</code> registers YAML before the first field render. <code>format="yaml"</code> pins the syntax.</p>
+              <WebEmbeddedJsonField value={webEmbedYaml} onChange={setWebEmbedYaml} format="yaml" label="Web-embed YAML document" locale="en" maxHeight={280} />
+            </div>
+            <div>
+              <h3 className="demo-subtitle">3. Model-backed mode — <code>createYamlEditor()</code></h3>
+              <p className="panel-note"><code>const model = createYamlEditor(...)</code>; <code>&lt;EmbeddedJsonField editor=&#123;model&#125; /&gt;</code>. Expansion and undo history live in the model.</p>
+              <WebEmbeddedJsonField editor={webEmbedModel} format="auto" label="Model-backed document" locale="en" maxHeight={260} />
+            </div>
+            <div>
+              <h3 className="demo-subtitle">4. Opt-in modal — <code>@mdy-json-editor/web-embed/dialog</code></h3>
+              <p className="panel-note"><code>JsonFieldDialog</code> opens the table editor in a modal; edits are committed by Apply or OK.</p>
+              <button type="button" onClick={() => setWebEmbedDialogOpen(true)}>Open web-embed dialog</button>
+              <WebEmbedDialog open={webEmbedDialogOpen} value={webEmbedText} onChange={setWebEmbedText} onClose={() => setWebEmbedDialogOpen(false)} title="Web-embed dialog" locale="en" />
+            </div>
+            <div>
+              <h3 className="demo-subtitle">5. Opt-in trigger — inline and dialog modes</h3>
+              <p className="panel-note"><code>JsonFieldTrigger mode="inline"</code> opens below the summary; <code>mode="dialog"</code> opens a modal.</p>
+              <WebEmbedTrigger value={webEmbedText} onChange={setWebEmbedText} mode="inline" label="Inline trigger" fieldProps={{ locale: 'en' }} />
+              <WebEmbedTrigger value={webEmbedText} onChange={setWebEmbedText} mode="dialog" label="Dialog trigger" fieldProps={{ locale: 'en' }} />
+            </div>
+            <div>
+              <h3 className="demo-subtitle">6. Opt-in CodeMirror text — <code>@mdy-json-editor/web-embed/text</code></h3>
+              <p className="panel-note"><code>CodeEditor</code> is a separate entry; its CodeMirror dependencies are optional peer dependencies.</p>
+              <WebEmbedCodeEditor editor={webEmbedModel} ariaLabel="Web-embed text view" />
+            </div>
+            <div>
+              <h3 className="demo-subtitle">7. Localization — <code>locale</code> and <code>messages</code></h3>
+              <p className="panel-note"><code>locale="en"</code> is used above; partial custom dictionaries use <code>messages=&#123;&#123; de: ... &#125;&#125;</code>. Missing keys fall back to Russian.</p>
+              <WebEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Custom locale" locale="de" messages={{ de: { 'field.documentType': 'Dokumenttyp' } }} maxHeight={220} />
+              <WebEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Registered locale" locale="fr" maxHeight={220} />
+              <p className="panel-note">Also available: <code>registerLocale(code, dictionary)</code> from the main entry and an outer <code>I18nProvider</code> from <code>@mdy-json-editor/web-embed/dialog</code>.</p>
+            </div>
+            <div>
+              <h3 className="demo-subtitle">8. Lightweight UI subpath — <code>@mdy-json-editor/ui/embedded-json-field</code></h3>
+              <p className="panel-note">The same field from the UI package without the schema diagram or CodeMirror. CSS comes from <code>@mdy-json-editor/ui/styles.css</code> (already loaded).</p>
+              <EmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="UI lightweight entry" locale="en" maxHeight={220} />
+            </div>
+            <div>
+              <h3 className="demo-subtitle">9. Compatibility — <code>@mdy-json-editor/ui</code> full entry and subpaths</h3>
+              <p className="panel-note">The existing panels above and below use the full <code>@mdy-json-editor/ui</code> entry: <code>JsonField</code>, <code>JsonFieldDialog</code>, <code>JsonFieldTrigger</code>, <code>SchemaDiagram</code>, <code>@mdy-json-editor/ui/text</code> and <code>@mdy-json-editor/ui/styles.css</code>. <code>@mdy-json-editor/ui/dialog</code> and <code>@mdy-json-editor/ui/dialog/styles.css</code> are compatibility subpaths.</p>
+              <p className="panel-note">MUI adapters are demonstrated on the <a href="./mui.html">MUI example</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
+            </div>
+          </div>
         </section>
 
         <section className="panel">

@@ -5,7 +5,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { EmbeddedJsonField } from './index.js';
+import { EmbeddedJsonField, en, registerLocale } from './index.js';
 
 describe('web-embed lightweight entry', () => {
   it('renders and synchronizes a controlled JSON value', () => {
@@ -26,6 +26,11 @@ describe('web-embed lightweight entry', () => {
     fireEvent.change(input, { target: { value: '4' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(change.mock.calls[0][0]).toBe('{"a": 4}');
+  });
+  it('exports dictionaries and registers new locales from the main entry', () => {
+    registerLocale('qa', { ...en, 'field.documentType': 'QA document type' });
+    render(<EmbeddedJsonField value={'{"a": 1}'} locale="qa" />);
+    expect(screen.getByTitle('QA document type')).toBeTruthy();
   });
   it('applies a custom locale without changing component code', () => {
     const messages = { de: { 'field.documentType': 'Dokumenttyp' } };

@@ -23,7 +23,7 @@ export function JsonConfigField() {
 
 | Entry | Назначение |
 |---|---|
-| `@mdy-json-editor/web-embed` | `EmbeddedJsonField` и `registerLocale`; JSON по умолчанию |
+| `@mdy-json-editor/web-embed` | `EmbeddedJsonField`, `registerLocale`, `ru` и `en`; JSON по умолчанию |
 | `@mdy-json-editor/web-embed/dialog` | `JsonFieldDialog`, `JsonFieldTrigger` и `I18nProvider`; стили диалога уже входят в `@mdy-json-editor/web-embed/styles.css` |
 | `@mdy-json-editor/web-embed/yaml` | Opt-in: импорт регистрирует YAML-бэкенд и экспортирует `createYamlEditor` |
 | `@mdy-json-editor/web-embed/text` | Opt-in CodeMirror `CodeEditor`; установите `@codemirror/lang-json`, `@codemirror/lang-yaml`, `@codemirror/autocomplete`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/state`, `@codemirror/view` и `@lezer/highlight` (необязательные peer-зависимости) |
@@ -42,7 +42,7 @@ import { EmbeddedJsonField } from '@mdy-json-editor/web-embed';
 
 ## Вес
 
-Бюджет основного входа — до 180 КБ raw / 60 КБ gzip для React-поля + ядра + JSON + локалей без MUI, CodeMirror, YAML и диаграммы. В текущем реальном замере пустого Vite React-приложения с `react`/`react-dom` основной JS-чанк занимает около **409 КБ raw / 126 КБ gzip**, включая React; CSS — около **39 КБ / 7,1 КБ gzip**. Валидация AJV загружается отдельными ленивыми чанками; YAML, CodeMirror, MUI и диаграмма в основном графе отсутствуют. Бюджет 180/60 КБ не достигается в полной конфигурации с React и виртуализацией; дальнейшее разбиение или корректировка цели требуют отдельного решения владельца. Пакеты проверены сборкой внешнего Vite-потребителя и тестами.
+Бюджет основного входа — до 180 КБ raw / 60 КБ gzip для React-поля + ядра + JSON + локалей без MUI, CodeMirror, YAML и диаграммы. В текущем реальном замере пустого Vite React-приложения с `react`/`react-dom` основной JS-чанк занимает около **409 КБ raw / 126 КБ gzip**, включая React; CSS — около **39 КБ / 7,1 КБ gzip**. Валидация AJV загружается отдельными ленивыми чанками; YAML, CodeMirror, MUI и диаграмма в основном графе отсутствуют. Бюджет 180/60 КБ не достигается в полной конфигурации с React и виртуализацией; дальнейшее разбиение или корректировка цели требуют отдельного решения владельца. Пакеты проверены сборкой внешнего Vite-потребителя и тестами. Полный демо-пример со всеми вариантами подключения — `examples/web/index.html` (страница запускается через `npm run dev:web`).
 
 ## Связанные пакеты
 
