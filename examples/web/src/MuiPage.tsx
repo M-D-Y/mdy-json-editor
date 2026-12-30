@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import { JsonFieldTrigger } from '@mdy-json-editor/ui';
 import { JsonInputDialog, JsonTextField } from '@mdy-json-editor/mui';
 import { petstoreYaml, testJson, testSchema } from './data/documents';
+import shotMui from './assets/shot-mui.png';
 
 interface MuiPageProps {
   mode: 'light' | 'dark';
@@ -29,6 +30,7 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
   const [readOnly, setReadOnly] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
 
   return (
     <Box sx={{ p: 3, maxWidth: 900 }}>
@@ -38,6 +40,12 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
       <Typography variant="body2" color="text.secondary" gutterBottom>
         <code>JsonTextField</code> from <code>@mdy-json-editor/mui</code>: looks like a theme TextField and opens the
         table editor in a dialog. The field follows the application theme.
+      </Typography>
+      <Typography variant="body2" color="text.secondary" gutterBottom>
+        <button type="button" className="shot-preview" title="Open screenshot preview" onClick={() => setShotOpen(true)} aria-label="Open MUI example screenshot">
+          <img src={shotMui} alt="MUI adapter: config and OpenAPI fields, inline trigger and config dialog" loading="lazy" />
+        </button>
+        <span className="shot-caption" style={{ display: 'block', marginTop: 6 }}>MUI adapter fields, inline trigger and config dialog.</span>
       </Typography>
 
       <Stack direction="row" spacing={2} sx={{ my: 2, alignItems: 'center' }}>
@@ -100,6 +108,20 @@ export default function MuiPage({ mode, onToggleMode }: MuiPageProps) {
           </Box>
         </Box>
       </Drawer>
+      {shotOpen && (
+        <div className="shot-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && setShotOpen(false)}>
+          <div className="shot-dialog" role="dialog" aria-modal="true" aria-label="MUI example screenshot" style={{ maxWidth: 'min(1020px, 96vw)' }}>
+            <div className="shot-dialog-head">
+              <div>
+                <div className="shot-dialog-title">MUI adapter</div>
+                <div className="shot-dialog-note">Theme-aware TextField-style fields, inline trigger and config dialog.</div>
+              </div>
+              <button type="button" className="shot-close" onClick={() => setShotOpen(false)} aria-label="Close screenshot preview">×</button>
+            </div>
+            <div className="shot-dialog-body"><img src={shotMui} alt="MUI adapter: config and OpenAPI fields, inline trigger and config dialog" style={{ width: 'auto' }} /></div>
+          </div>
+        </div>
+      )}
     </Box>
   );
 }
