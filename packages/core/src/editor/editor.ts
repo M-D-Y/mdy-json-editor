@@ -4,17 +4,10 @@
 // see the LICENSE file for the full text.
 
 
-import {
-  detectDocumentKind,
-  detectFormat,
-  insertChildEdits,
-  removeNodeEdit,
-  replaceKeyEdit,
-  replaceValueEdit,
-  swapNodesEdit,
-  scalarTypeOf,
-  type EditContext,
-} from '../document/index.js';
+import { detectDocumentKind, detectFormat } from '../document/detect.js';
+import { insertChildEdits, removeNodeEdit, replaceKeyEdit, replaceValueEdit, swapNodesEdit, type EditContext } from '../document/edits.js';
+import { scalarTypeOf } from '../document/node.js';
+import type { DocBackend } from '../document/backend.js';
 import type {
   Diagnostic,
   DocFormat,
@@ -27,11 +20,9 @@ import type {
 } from '../document/index.js';
 import { JsonBackend } from '../document/jsonBackend.js';
 import { editError, type EditError, type EditErrorCode } from './editError.js';
-import { YamlBackend } from '../document/yamlBackend.js';
 import { LineIndex } from '../document/lineIndex.js';
 import { applyTextEdit, applyTextEdits, type TextEdit } from '../document/textEdit.js';
 import { History } from './history.js';
-import { parse as parseYaml } from 'yaml';
 import {
   isRequired,
   isSchemaKind,
@@ -59,13 +50,14 @@ export type YamlParser = 'yaml' | 'ast';
 export interface EditorOptions {
   text?: string;
   yamlParser?: YamlParser;
-  /** Синтаксис документа; 'auto' — JSON, если текст начинается с { или [. */
+  /** Синтаксис документа; 'auto' — JSON или YAML по тексту, если YAML зарегистрирован. */
   format?: DocFormat | 'auto';
+
   /** По умолчанию развёрнуты уровни меньше этой глубины. */
   defaultDepth?: number;
   /** Максимальное число шагов истории. */
   historyLimit?: number;
-  /** Внешняя схема для данных: строка JSON/YAML или объект схемы (§7.7). */
+  /** Внешняя схема для данных: строка JSON или (при регистрации YAML) YAML, либо объект схемы. */
   schema?: string | object;
 }
 
@@ -132,7 +124,7 @@ function matchesValue(node: DocNode, expected: EditValue): boolean {
  * Не зависит от DOM и Node.js.
  */
 export class EditorModel {
-  private _backend: JsonBackend | YamlBackend;
+  private _backend: DocBackend;
   private _text: string;
   private _doc: ParsedDoc;
   private _lines: LineIndex;
@@ -164,7 +156,7 @@ export class EditorModel {
   constructor(options: EditorOptions = {}) {
     this._text = options.text ?? '';
     this._savedText = this._text;
-    const format = !options.format || options.format === 'auto' ? detectFormat(this._text) : options.format;
+    const format = !options.format || options.format === 'auto' ? Object.keys(YAML_BACKENDS).length > 0 ? detectFormat(this._text) : 'json' : options.format;
     this._backend = createBackend(format);
     this._doc = this._backend.parse(this._text);
     this._lines = new LineIndex(this._text);
@@ -923,24 +915,28 @@ export class EditorModel {
 }
 
 /** Разбирает текст схемы (JSON или YAML); при ошибке возвращает undefined. */
+/** Разбирает JSON-схему; при ошибке возвращает undefined. */
 function parseSchemaText(text: string): object | undefined {
   const trimmed = text.trim();
   if (trimmed === '') return undefined;
   try {
     if (/^[[{]/.test(trimmed)) return JSON.parse(trimmed) as object;
-  } catch {
-    // Не JSON — пробуем YAML ниже.
-  }
-  try {
-    const parsed = parseYaml(trimmed);
-    return parsed && typeof parsed === 'object' ? (parsed as object) : undefined;
-  } catch {
-    return undefined;
-  }
+  } catch { /* не JSON */ }
+  const yaml = Object.values(YAML_BACKENDS)[0];
+  if (!yaml?.parseSchema) return undefined;
+  try { const parsed = yaml.parseSchema(trimmed); return parsed && typeof parsed === 'object' ? parsed : undefined; } catch { return undefined; }
 }
 
-function createBackend(format: DocFormat): JsonBackend | YamlBackend {
-  return format === 'json' ? new JsonBackend() : new YamlBackend();
+/** Зарегистрированный YAML-бэкенд (опциональный вход core/yaml). */
+export interface YamlBackendRegistration { create(): DocBackend; parseSchema?(text: string): unknown; }
+const YAML_BACKENDS: Record<string, YamlBackendRegistration> = {};
+/** Регистрирует YAML-бэкенд для createEditor; вызывается при импорте @mdy-json-editor/core/yaml. */
+export function registerYamlBackend(registration: YamlBackendRegistration): void { YAML_BACKENDS.yaml = registration; }
+function createBackend(format: DocFormat): DocBackend {
+  if (format === 'json') return new JsonBackend();
+  const yaml = YAML_BACKENDS.yaml;
+  if (!yaml) throw new Error('YAML is not enabled; import @mdy-json-editor/core/yaml');
+  return yaml.create();
 }
 
 export function createEditor(options: EditorOptions = {}): EditorModel {

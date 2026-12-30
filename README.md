@@ -34,6 +34,7 @@
 |-------|------------|
 | `packages/core` | `@mdy-json-editor/core` — модель документа, разбор, правки, история, schema walker, валидация; без DOM и Node.js |
 | `packages/ui` | `@mdy-json-editor/ui` — React-поле `JsonField`, `TreeTable`, `JsonFieldDialog`, текстовый вид `./text`; peer: `react` >= 18 |
+| `packages/web-embed` | `@mdy-json-editor/web-embed` — лёгкое JSON-поле `EmbeddedJsonField` для сторонних React/Vite-приложений; opt-in YAML, dialog, text и стили |
 | `packages/mui` | `@mdy-json-editor/mui` — адаптер к MUI: `JsonTextField`, `JsonInputDialog`, подстановка темы |
 | `packages/app` | `@mdy-json-editor/app` — приложение на Electron |
 | `examples/web` | `@mdy-json-editor/web` — примеры встраивания в веб-страницу |
@@ -125,7 +126,7 @@ npm test        # тесты: ядро, интерфейс, MUI-адаптер, 
 - `build:core` — `tsc` (ESM и `.d.ts`);
 - `build:ui` — ESM-бандлы `dist/index.js` и `dist/text/index.js` (CodeMirror — только во втором) и проверка, что в основной бандл не попали CodeMirror или модули Node/Electron;
 - `build:mui` — бандл адаптера; MUI, Emotion и пакеты репозитория остаются внешними;
-- `build:web` — сборка примера; `build:app` — сборка приложения.
+- `build:web-embed` — сборка фасада `web-embed`; `build:web` — сборка примера; `build:app` — сборка приложения.
 
 `build` начинается с `npm run licenses:check`: он проверяет, что `THIRD_PARTY_LICENSES` актуален, заголовки лицензий стоят во всех исходниках и у зависимостей нет запрещённых лицензий.
 
@@ -169,6 +170,18 @@ import { JsonFieldDialog } from '@mdy-json-editor/ui';
 ```
 
 Пропсы поля: `value`, `onChange`, `onBlur`, `format`, `yamlParser`, `schema`, `label`, `error`, `helperText`, `disabled`, `readOnly`, `required`, `maxHeight`, `defaultDepth`, `allowTextToggle`, `autoDark`, `locale`, `messages`.
+
+### Встраивание в стороннее веб-приложение
+
+Пакет `@mdy-json-editor/web-embed` (публикация в npm не выполняется) даёт минимальное управляющееся React-поле:
+
+```tsx
+import { EmbeddedJsonField } from '@mdy-json-editor/web-embed';
+import '@mdy-json-editor/web-embed/styles.css';
+<EmbeddedJsonField value={text} onChange={setText} label="Config" locale="en" />
+```
+
+Основной вход — только JSON, без MUI, CodeMirror и диаграмм. Opt-in: `@mdy-json-editor/web-embed/yaml` (YAML-бэкенд), `@mdy-json-editor/web-embed/dialog` (диалог и триггер), `@mdy-json-editor/web-embed/text` (CodeMirror, peer-зависимости). У `@mdy-json-editor/ui` для этого добавлен `@mdy-json-editor/ui/embedded-json-field`. Подробности и замеры — в [README пакета](packages/web-embed/README.md).
 
 ### Встраивание в MUI-приложение
 

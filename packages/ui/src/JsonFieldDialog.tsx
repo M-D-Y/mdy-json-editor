@@ -5,8 +5,9 @@
 
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { createEditor, type EditorModel } from '@mdy-json-editor/core';
-import { JsonField, type JsonFieldProps } from './JsonField.js';
+import { createEditor, type EditorModel } from '@mdy-json-editor/core/editor/editor';
+import { JsonField } from './JsonFieldRoot.js';
+import type { JsonFieldProps } from './JsonField.js';
 import { useEditor } from './useEditor.js';
 import { useT } from './i18n.js';
 

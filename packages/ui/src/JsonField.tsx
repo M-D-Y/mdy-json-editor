@@ -5,7 +5,9 @@
 
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createEditor, errorsToDiagnostics, type Diagnostic, type DocFormat, type EditorModel, type YamlParser } from '@mdy-json-editor/core';
+import { createEditor, type EditorModel, type YamlParser } from '@mdy-json-editor/core/editor/editor';
+import { errorsToDiagnostics } from '@mdy-json-editor/core/editor/validation';
+import type { Diagnostic, DocFormat } from '@mdy-json-editor/core/document/types';
 import { Messages } from './Messages.js';
 import { TreeTable, type ColumnId, type TreeTableHandle } from './TreeTable.js';
 import { useEditor } from './useEditor.js';
@@ -365,5 +367,6 @@ function JsonFieldBody({
     </div>
   );
 }
+
 
 export { JsonFieldRoot as JsonField } from './JsonFieldRoot.js';

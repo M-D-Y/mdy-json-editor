@@ -5,7 +5,8 @@
 
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import type { DocNode, EditorModel } from '@mdy-json-editor/core';
+import type { DocNode } from '@mdy-json-editor/core/document/types';
+import type { EditorModel } from '@mdy-json-editor/core/editor/editor';
 
 /** Подписывает компонент на модель: перерисовка при любом изменении документа, развёрнутости или истории. */
 export function useEditor(editor: EditorModel): { rows: DocNode[]; version: number } {

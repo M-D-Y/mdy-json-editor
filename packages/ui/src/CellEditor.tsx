@@ -5,8 +5,10 @@
 
 
 import { useEffect, useRef, useState } from 'react';
-import { scalarToken } from '@mdy-json-editor/core';
-import type { DocNode, EditorModel, ScalarType, SchemaPropertyInfo, ValueType } from '@mdy-json-editor/core';
+import { scalarToken } from '@mdy-json-editor/core/editor/schema';
+import type { DocNode, ScalarType, ValueType } from '@mdy-json-editor/core/document/types';
+import type { EditorModel } from '@mdy-json-editor/core/editor/editor';
+import type { SchemaPropertyInfo } from '@mdy-json-editor/core/editor/schema';
 import { applyEdit, parseScalar, valueForType } from './editing.js';
 import { useT } from './i18n.js';
 import { VALUE_TYPES } from './format.js';

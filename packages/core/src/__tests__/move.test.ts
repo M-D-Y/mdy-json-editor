@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { createEditor, type EditorModel } from '../editor/index.js';
+import '../yaml.js';
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 

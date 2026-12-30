@@ -10,6 +10,7 @@ import { useMemo, type ReactNode } from 'react';
 import { I18nProvider, en, ru, type Messages as LocaleMessages } from './i18n.js';
 import { JsonFieldInner, type JsonFieldProps } from './JsonField.js';
 
+/** Публичное поле: локальные locale/messages создают провайдер для этого компонента. */
 export function JsonFieldRoot(props: JsonFieldProps): ReactNode {
   if (props.locale === undefined && props.messages === undefined) return <JsonFieldInner {...props} />;
   const locale = props.locale ?? 'ru';
@@ -21,3 +22,5 @@ export function JsonFieldRoot(props: JsonFieldProps): ReactNode {
     </I18nProvider>
   );
 }
+
+export { JsonFieldRoot as JsonField };

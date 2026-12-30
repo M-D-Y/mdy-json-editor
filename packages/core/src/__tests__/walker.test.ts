@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { createEditor, type EditorModel } from '../editor/index.js';
+import '../yaml.js';
 import { formatPath } from '../document/index.js';
 import { isSchemaProperty, propertyInfoOf, resolveRef, schemaNodes, schemaRoots, schemaTypeLabel } from '../editor/schema.js';
 

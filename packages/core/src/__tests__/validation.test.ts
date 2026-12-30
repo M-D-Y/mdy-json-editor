@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { createEditor } from '../editor/index.js';
+import '../yaml.js';
 import {
   draftOf,
   errorsToDiagnostics,
