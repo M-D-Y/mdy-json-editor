@@ -324,21 +324,21 @@ JSON/YAML редактор. Обзор возможностей пакета @md
           </div>
           <div className="demo-grid">
             <DemoCell title={<>5. Подключаемый синтаксис YAML — <code>@mdy-json-editor/web-embed/yaml</code></>} preview={<ShotPreview src={shotCell2} alt="Подключаемый синтаксис YAML" title="Подключаемый синтаксис YAML" caption="Для работы с YAML подключите @mdy-json-editor/web-embed/yaml до EmbeddedJsonField и укажите format=&quot;yaml&quot; — по умолчанию редактор работает с JSON." onOpen={openShot} />}>
-              <p className="panel-note">Для работы с YAML нужно подключить пакет <code>@mdy-json-editor/web-embed/yaml</code> до <code>EmbeddedJsonField</code> и указать <code>format="yaml"</code> (по умолчанию редактор работает с JSON).</p>
+              <p className="panel-note"><code>import '@mdy-json-editor/web-embed/yaml'</code> registers YAML before the first field render. <code>format="yaml"</code> pins the syntax.</p>
               <WebEmbeddedJsonField value={webEmbedYaml} onChange={setWebEmbedYaml} format="yaml" label="Документ YAML (web-embed)" locale="ru" maxHeight={280} defaultDepth={0} />
               <RawTextArea text={webEmbedYaml} format="yaml" label="Исходный JSON для YAML-примера web-embed" />
             </DemoCell>
             <DemoCell title={<>6. Подсветка синтаксиса посредством CodeMirror — <code>@mdy-json-editor/web-embed/text</code></>} preview={<ShotPreview src={shotCell6} alt="Подсветка синтаксиса посредством CodeMirror" title="Подсветка синтаксиса посредством CodeMirror" caption="CodeEditor из @mdy-json-editor/web-embed/text показывает документ как исходный код с подсветкой синтаксиса." onOpen={openShot} />}>
-              <p className="panel-note"><code>CodeEditor</code> из пакета <code>@mdy-json-editor/web-embed/text</code> показывает документ как исходный код с подсветкой синтаксиса. CodeMirror подключается только для этого редактора: его зависимости не входят в основной пакет и устанавливаются отдельно.</p>
+              <p className="panel-note"><code>CodeEditor</code> — отдельный вход; зависимости CodeMirror — необязательные peer-зависимости.</p>
               <WebEmbedCodeEditor editor={webEmbedModel} ariaLabel="Текст web-embed" />
             </DemoCell>
             <DemoCell title={<>7. Локализация</>} preview={<ShotPreview src={shotCell7} alt="Локализация" title="Локализация" caption="Для всего дерева компонентов можно задать язык интерфейса через I18nProvider из пакета @mdy-json-editor/web-embed/dialog. Атрибут locale устанавливает язык интерфейса. В messages можно передать текст отдельных подписей, например перевести одно поле на немецкий; недостающие подписи возьмутся из русского словаря." onOpen={openShot} />}>
-              <p className="panel-note">Для всего дерева компонентов можно задать язык интерфейса через <code>I18nProvider</code> из пакета <code>@mdy-json-editor/web-embed/dialog</code>. Атрибут <code>locale</code> устанавливает язык интерфейса. В <code>messages</code> можно передать текст отдельных подписей, например перевести одно поле на немецкий; недостающие подписи возьмутся из русского словаря.</p>
+              <p className="panel-note">Выше по умолчанию используется <code>locale="ru"</code>; частичные словари передаются в <code>messages=&#123;&#123; de: ... &#125;&#125;</code>. Отсутствующие ключи берутся из русского словаря.</p>
               <WebEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Свой словарь (de)" locale="de" messages={{ de: { 'field.documentType': 'Dokumenttyp' } }} maxHeight={220} defaultDepth={0} />
               <RawTextArea text={webEmbedText} label="Исходный JSON поля со своим словарём" />
               <WebEmbeddedJsonField value={webEmbedText} onChange={setWebEmbedText} label="Зарегистрированный словарь (fr)" locale="fr" maxHeight={220} defaultDepth={0} />
               <RawTextArea text={webEmbedText} label="Исходный JSON поля с зарегистрированным словарём" />
-              <p className="panel-note">Французский словарь выше зарегистрирован через <code>registerLocale(code, dictionary)</code> из основного входа.</p>
+              <p className="panel-note">Также доступны <code>registerLocale(code, dictionary)</code> из основного входа и внешний <code>I18nProvider</code> из <code>@mdy-json-editor/web-embed/dialog</code>.</p>
             </DemoCell>
           </div>
         </DemoPanel>
