@@ -340,7 +340,6 @@ JSON/YAML редактор. Обзор возможностей пакета @md
               <RawTextArea text={webEmbedText} label="Исходный JSON поля с зарегистрированным словарём" />
               <p className="panel-note">Также доступны <code>registerLocale(code, dictionary)</code> из основного входа и внешний <code>I18nProvider</code> из <code>@mdy-json-editor/web-embed/dialog</code>.</p>
             </DemoCell>
-            <p className="panel-note">Для минимального поля без диаграммы и CodeMirror используйте вход <code>@mdy-json-editor/ui/embedded-json-field</code> с теми же стилями <code>@mdy-json-editor/ui/styles.css</code>. MUI-адаптеры — на <a href="./mui-ru.html">примере MUI</a> (<code>JsonTextField</code>, <code>JsonInputDialog</code>).</p>
           </div>
         </DemoPanel>
 
