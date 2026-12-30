@@ -220,7 +220,7 @@ export default function App() {
       <header className="page-head">
         <h1>MDY JSON Editor — примеры использования в WEB-приложениях</h1>
         <p className="page-note">
-          Примеры вариантов встраивания компонента <code>EmbeddedJsonField</code> из пакета <code>@mdy-json-editor/web-embed</code> в обычную веб-страницу.
+          Примеры вариантов встраивания компонентов <code>EmbeddedJsonField</code>, <code>JsonFieldTrigger</code>, <code>JsonFieldDialog</code>, <code>SchemaDiagram</code>, <code>CodeEditor</code> и <code>I18nProvider</code> из пакетов <code>@mdy-json-editor/web-embed</code>, <code>@mdy-json-editor/ui</code> и <code>@mdy-json-editor/core</code> в обычную веб-страницу.
         </p>
         <a className="mui-link" href="./mui-ru.html">Пример MUI</a>
         <a className="mui-link" href="./index-en.html">English</a>
