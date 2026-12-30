@@ -9,7 +9,7 @@
 :root {
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   color: #1f2328;
   background: #f6f8fa;
 }
@@ -36,14 +36,14 @@ body {
 
 .page-head h1 {
   margin: 0 0 4px;
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .page-note,
 .panel-note {
   margin: 0;
   color: #656d76;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 /* Плашка-ссылка на соседний пример (MUI). */
@@ -57,7 +57,7 @@ body {
   border-radius: 6px;
   background: #e8f0fe;
   color: #0550ae;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -81,7 +81,7 @@ body {
   align-items: center;
   gap: 16px;
   margin-top: 10px;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .page-controls button {
@@ -123,9 +123,14 @@ body {
   border-radius: 8px;
 }
 
+.panel-first-level {
+  background: #eaf0f7;
+  border-color: #b8c4d4;
+}
+
 .panel-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 /* Страница следует теме поля: фон и текст берутся из тех же переменных. */
@@ -135,6 +140,8 @@ body {
   --page-panel: #161b22;
   --page-border: #3d444d;
   --page-muted: #9198a1;
+  --page-panel-contrast: #1b2430;
+  --page-panel-contrast-border: #4d5d73;
 }
 
 .page[data-jte-theme='brand'] {
@@ -182,6 +189,10 @@ body {
   background: var(--page-panel, #ffffff);
   border-color: var(--page-border, #d0d7de);
 }
+.page .panel-first-level {
+  background: var(--page-panel-contrast, #eaf0f7);
+  border-color: var(--page-panel-contrast-border, #b8c4d4);
+}
 
 .page .page-note,
 .page .panel-note {
@@ -194,10 +205,14 @@ body {
   align-items: center;
   gap: 8px;
   color: var(--page-fg, #1f2328);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
   outline: none;
+}
+.panel-first-level > .panel-summary {
+  font-size: 15px;
+  line-height: 1.35;
 }
 .panel-summary::before { content: '▸'; display: inline-block; transition: transform .12s ease; }
 .demo-details > .panel-summary[aria-expanded="true"]::before { transform: rotate(90deg); }
@@ -213,7 +228,7 @@ body {
   border: 1px solid var(--page-border, #d0d7de);
   border-radius: 6px;
 }
-.demo-cell > .demo-subtitle { cursor: pointer; display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 12px; font-weight: 600; color: inherit; text-align: left; width: 100%; }
+.demo-cell > .demo-subtitle { cursor: pointer; display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 11px; font-weight: 600; color: inherit; text-align: left; width: 100%; }
 .demo-cell > .demo-subtitle::before { content: '▸'; display: inline-block; transition: transform .12s ease; }
 .demo-cell > .demo-subtitle[aria-expanded="true"]::before { transform: rotate(90deg); }
 .demo-cell > .demo-subtitle:focus-visible { outline: 2px solid var(--jte-active-border, #4a8af4); outline-offset: 2px; border-radius: 3px; }
@@ -229,7 +244,7 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px;
 }
-.demo-cell-body .panel-note { font-size: 12px; }
+.demo-cell-body .panel-note { font-size: 11px; }
 @media (max-width: 900px) {
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
   .page-main { padding: 8px; }
@@ -246,7 +261,7 @@ body {
   background: var(--page-bg, #f6f8fa);
   color: var(--page-fg, #1f2328);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.45;
   resize: none;
   overflow: auto;
@@ -271,7 +286,7 @@ body {
   min-width: 0;
   margin: 0;
   color: var(--page-muted, #656d76);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.4;
   text-align: left;
 }
@@ -326,8 +341,8 @@ body {
   padding: 11px 14px;
   border-bottom: 1px solid var(--page-border, #d0d7de);
 }
-.shot-dialog-title { font-size: 14px; font-weight: 700; }
-.shot-dialog-note { margin-top: 3px; font-size: 12px; color: var(--page-muted, #656d76); }
+.shot-dialog-title { font-size: 13px; font-weight: 700; }
+.shot-dialog-note { margin-top: 3px; font-size: 11px; color: var(--page-muted, #656d76); }
 .shot-close {
   flex: 0 0 auto;
   border: 1px solid var(--page-border, #d0d7de);
@@ -336,7 +351,7 @@ body {
   color: inherit;
   width: 28px;
   height: 28px;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1;
   cursor: pointer;
 }
