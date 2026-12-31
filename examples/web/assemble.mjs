@@ -17,10 +17,10 @@ export const PAGES = [
   { template: 'templates/mui-ru.html', output: 'mui-ru.html', entry: 'src/mui-main-ru.tsx' },
   { template: 'templates/index.html', output: 'index.html', entry: 'src/main.tsx' },
   { template: 'templates/mui.html', output: 'mui.html', entry: 'src/mui-main.tsx' },
-] as const;
+];
 
 /** Бандлит одну страницу: JS одним чанком, CSS — рядом (динамические импорты инлайнятся). */
-export function bundlePage(root: string, page: { entry: string; output: string }, outDir: string) {
+export function bundlePage(root, page, outDir) {
   return build({
     entryPoints: [resolve(root, page.entry)],
     outfile: join(outDir, 'page.js'),
@@ -46,7 +46,7 @@ export function bundlePage(root: string, page: { entry: string; output: string }
 }
 
 /** Встраивает собранные JS/CSS и favicon в шаблон страницы. */
-export function assemblePage(root: string, templateFile: string, outDir: string): string {
+export function assemblePage(root, templateFile, outDir) {
   const favicon = `<link rel="icon" type="image/x-icon" href="data:image/x-icon;base64,${readFileSync(
     join(root, 'favicon.ico'),
   ).toString('base64')}" />`;
@@ -64,11 +64,11 @@ export function assemblePage(root: string, templateFile: string, outDir: string)
 }
 
 /** Убирает CRLF и хвостовые пробелы — как в закоммиченных страницах. */
-export function normalizeHtml(text: string): string {
+export function normalizeHtml(text) {
   return text.replace(/\r\n/g, '\n').replace(/[ \t]+$/gm, '');
 }
 
-export async function buildAllPages(root: string): Promise<void> {
+export async function buildAllPages(root) {
   const outDir = join(root, '.tmp-build');
   for (const page of PAGES) {
     console.log(`\n=== ${page.template} → examples/web/${page.output} ===`);

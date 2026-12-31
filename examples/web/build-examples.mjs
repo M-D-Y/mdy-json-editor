@@ -7,7 +7,7 @@
 import { rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildAllPages } from './assemble.mts';
+import { buildAllPages } from './assemble.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)));
 await buildAllPages(root);

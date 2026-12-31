@@ -105,5 +105,8 @@
   },
   "sideEffects": [
     "*.css"
-  ]
+  ],
+  "engines": {
+    "node": ">=23.0.0"
+  }
 }

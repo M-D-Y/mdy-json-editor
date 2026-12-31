@@ -38,5 +38,8 @@
     "license-checker": "^25.0.1",
     "ts-jest": "29.4.16",
     "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=23.0.0"
   }
 }

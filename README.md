@@ -19,7 +19,7 @@ This is an npm workspaces monorepo. Package sources are in `packages/`; examples
 
 ## Requirements and installation
 
-- Node.js 20+ and npm.
+- Node.js 23+ and npm (the version is enforced by the `engines` field in the manifests).
 
 ```bash
 npm install

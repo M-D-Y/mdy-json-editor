@@ -11,7 +11,7 @@ import http from 'node:http';
 import { createReadStream, existsSync, statSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGES, bundlePage, assemblePage, normalizeHtml } from '../assemble.mts';
+import { PAGES, bundlePage, assemblePage, normalizeHtml } from '../assemble.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, '.tmp-build');
