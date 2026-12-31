@@ -10,13 +10,13 @@ import '@mdy-json-editor/ui/styles.css';
 import '@mdy-json-editor/ui/styles/light.css';
 import '@mdy-json-editor/ui/styles/dark.css';
 import './styles.css';
-import AppRu from './AppRu';
+import App from './App';
 
 const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <AppRu />
+      <App lang="ru" />
     </StrictMode>,
   );
 }

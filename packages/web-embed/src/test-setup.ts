@@ -12,6 +12,6 @@ for (const prop of ['clientHeight', 'offsetHeight', 'scrollHeight'] as const) Ob
 for (const prop of ['clientWidth', 'offsetWidth', 'scrollWidth'] as const) Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 800 });
 class MemoryStorage { private data = new Map<string, string>(); get length() { return this.data.size; } key(i: number) { return [...this.data.keys()][i] ?? null; } getItem(k: string) { return this.data.get(k) ?? null; } setItem(k: string, v: string) { this.data.set(k, String(v)); } removeItem(k: string) { this.data.delete(k); } clear() { this.data.clear(); } }
 try { if (!window.localStorage) Object.defineProperty(window, 'localStorage', { configurable: true, value: new MemoryStorage() }); } catch { Object.defineProperty(window, 'localStorage', { configurable: true, value: new MemoryStorage() }); }
-import { afterEach } from 'vitest';
+import { afterEach } from '@jest/globals';
 import { cleanup } from '@testing-library/react';
 afterEach(() => { cleanup(); try { window.localStorage.clear(); } catch {} });

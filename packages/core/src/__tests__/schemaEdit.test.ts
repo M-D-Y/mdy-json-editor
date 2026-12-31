@@ -6,7 +6,7 @@
 
 // Тесты операций редактирования JSON Schema для Design View.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from '@jest/globals';
 import type { DocNode } from '../document/index.js';
 import {
   addSchemaBranch,

@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License");
 // see the LICENSE file for the full text.
 
-import { expect, it } from 'vitest';
+import { expect, it } from '@jest/globals';
 import { createYamlEditor } from './yaml.js';
 import { render, screen } from '@testing-library/react';
 import { EmbeddedJsonField } from './index.js';

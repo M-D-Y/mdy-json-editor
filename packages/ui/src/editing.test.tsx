@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from '@jest/globals';
 import { act, fireEvent, render, screen } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { EmbeddedJsonField } from './EmbeddedJsonField.js';
@@ -101,7 +101,7 @@ it('renames a key and reports duplicates', () => {
 });
 
 it('changes the scalar type and asks before discarding children', () => {
-  const confirm = vi.fn(() => true);
+  const confirm = jest.fn(() => true);
   const { editor, tree, toColumn, step, container } = mount({ confirm });
   // a: 1 (integer) → string
   toColumn('type');
@@ -130,7 +130,7 @@ it('changes the scalar type and asks before discarding children', () => {
 });
 
 it('deletes with confirmation for containers, inserts after the active scalar, moves with Alt+arrows', () => {
-  const confirm = vi.fn(() => true);
+  const confirm = jest.fn(() => true);
   const { editor, tree, container, errors } = mount({ confirm });
   // a: 1 — скаляр, удаляется без вопроса
   fireEvent.keyDown(tree, { key: 'Delete' });

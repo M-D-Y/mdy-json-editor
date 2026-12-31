@@ -7,7 +7,7 @@
 // Тесты Design View: редактирование на диаграмме и в инспекторе, Overview,
 // настройки отображения, Specified, внешние схемы и общая история.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { createEditor, type EditorModel } from '@mdy-json-editor/core';
 import { SchemaDiagram, type SchemaDiagramProps } from './SchemaDiagram.js';
@@ -418,7 +418,7 @@ describe('Design View Specified', () => {
   it('does not offer Specified for the root but updates text through a shared history', () => {
     const { editor, container } = mount(
       JSON.stringify({ $schema: DRAFT7, type: 'object', properties: { value: { type: 'string' } } }),
-      { onShowText: vi.fn() },
+      { onShowText: jest.fn() },
     );
     fireEvent.click(container.querySelector('.jte-schema-group-label')!);
     expect(screen.queryByLabelText('Specified')).toBeNull();
@@ -500,8 +500,8 @@ describe('Design View Overview', () => {
         Address: { type: 'object', properties: { city: { type: 'string' } } },
       },
     });
-    const onAddExternalSchema = vi.fn().mockResolvedValue({ name: 'common.json', path: 'C:/schemas/common.json', text: externalText });
-    const onRefreshExternalSchema = vi.fn().mockResolvedValue({
+    const onAddExternalSchema = jest.fn().mockResolvedValue({ name: 'common.json', path: 'C:/schemas/common.json', text: externalText });
+    const onRefreshExternalSchema = jest.fn().mockResolvedValue({
       name: 'common.json',
       text: JSON.stringify({ definitions: { Address: { type: 'object', properties: { town: { type: 'string' } } } } }),
     });
@@ -569,7 +569,7 @@ describe('Design View settings', () => {
   });
 
   it('toggles details and placeholders from the toolbar and applies display settings', () => {
-    const onSettingsChange = vi.fn();
+    const onSettingsChange = jest.fn();
     const { container } = mount(SCHEMA, { onSettingsChange });
     const toolbar = screen.getByRole('toolbar', { name: 'Diagram' });
     const detailsButton = within(toolbar).getByRole('button', { name: 'Details' });
@@ -624,8 +624,8 @@ describe('Design View settings', () => {
   });
 
   it('saves and loads a display profile and reports invalid profiles', async () => {
-    const onSaveProfile = vi.fn().mockResolvedValue(true);
-    const onLoadProfile = vi
+    const onSaveProfile = jest.fn().mockResolvedValue(true);
+    const onLoadProfile = jest
       .fn()
       .mockResolvedValueOnce({
         name: 'profile.json',
@@ -638,7 +638,7 @@ describe('Design View settings', () => {
         }),
       })
       .mockResolvedValueOnce({ name: 'bad.json', text: '{"version": 99}' });
-    mount(SCHEMA, { onSettingsChange: vi.fn(), onSaveProfile, onLoadProfile });
+    mount(SCHEMA, { onSettingsChange: jest.fn(), onSaveProfile, onLoadProfile });
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     const dialog = screen.getByRole('dialog', { name: 'JSON Schema display configuration' });
     fireEvent.change(within(dialog).getByLabelText('Minimum block width'), { target: { value: '190' } });
@@ -649,10 +649,10 @@ describe('Design View settings', () => {
     expect(JSON.parse(text)).toMatchObject({ version: 1, widths: { min: 190, max: 300 } });
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Load' }));
-    await waitFor(() =>
-      expect((within(dialog).getByLabelText('Minimum block width') as HTMLInputElement).value).toBe('190'),
-    );
-    expect((within(dialog).getByLabelText('Maximum block width') as HTMLInputElement).value).toBe('340');
+    await waitFor(() => {
+      expect((within(dialog).getByLabelText('Minimum block width') as HTMLInputElement).value).toBe('190');
+      expect((within(dialog).getByLabelText('Maximum block width') as HTMLInputElement).value).toBe('340');
+    });
     expect((within(dialog).getByLabelText('Details') as HTMLInputElement).checked).toBe(false);
     expect((within(dialog).getByLabelText('Placeholders') as HTMLInputElement).checked).toBe(false);
     expect((within(dialog).getByLabelText('Descriptions, limit width') as HTMLInputElement).checked).toBe(true);

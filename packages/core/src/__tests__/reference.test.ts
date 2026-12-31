@@ -7,16 +7,17 @@
 // Эталонный прогон на реальном документе (test-data/test-JSON.json).
 // Запускается последним: npm test → ... → test:reference.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from '@jest/globals';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
 import { createEditor } from '../editor/index.js';
 import { buildSchemaGraph } from '../editor/schemaGraph.js';
 import { layoutSchemaGraph, overlaps } from '../editor/schemaLayout.js';
 
 // От packages/core/src/__tests__ до корня репозитория — четыре уровня вверх.
-const REFERENCE = fileURLToPath(new URL('../../../../test-data/test-JSON.json', import.meta.url));
-const SCHEMA = fileURLToPath(new URL('../../../../test-data/test-SCHEMA.json', import.meta.url));
+const REFERENCE = resolve(process.cwd(), 'test-data/test-JSON.json');
+const SCHEMA = resolve(process.cwd(), 'test-data/test-SCHEMA.json');
 
 /** Эталонный документ: массив из 10 справочников магазина. */
 const text = readFileSync(REFERENCE, 'utf8');

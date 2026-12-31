@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it } from 'vitest';
+import { expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { EmbeddedJsonField } from './EmbeddedJsonField.js';

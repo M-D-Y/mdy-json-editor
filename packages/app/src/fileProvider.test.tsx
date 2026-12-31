@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from '@jest/globals';
 import { fireEvent, render, screen } from './test-rtl.js';
 import { createFileProvider, suggestedName, type ElectronApi } from './fileProvider';
 import { SettingsDialog } from './SettingsDialog';
@@ -13,18 +13,18 @@ const doc = { path: 'C:\\docs\\a.yaml', name: 'a.yaml', text: 'a: 1\n', format: 
 
 function fakeApi(overrides: Partial<ElectronApi> = {}): ElectronApi {
   return {
-    openFile: vi.fn(async () => doc),
-    readFile: vi.fn(async () => doc),
-    readSample: vi.fn(async () => doc),
-    saveFile: vi.fn(async (path: string) => ({ path, name: 'a.yaml' })),
-    saveFileAs: vi.fn(async () => ({ path: 'C:\\docs\\b.yaml', name: 'b.yaml' })),
-    saveDiagramSvg: vi.fn(async () => ({ path: 'C:\\docs\\a-diagram.svg', name: 'a-diagram.svg' })),
-    reportSaveResult: vi.fn(),
-    setDirty: vi.fn(),
-    readSettings: vi.fn(async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const })),
-    writeSettings: vi.fn(async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const })),
-    onMenuCommand: vi.fn(() => () => undefined),
-    pathForFile: vi.fn(() => 'C:\\docs\\a.yaml'),
+    openFile: jest.fn(async () => doc),
+    readFile: jest.fn(async () => doc),
+    readSample: jest.fn(async () => doc),
+    saveFile: jest.fn(async (path: string) => ({ path, name: 'a.yaml' })),
+    saveFileAs: jest.fn(async () => ({ path: 'C:\\docs\\b.yaml', name: 'b.yaml' })),
+    saveDiagramSvg: jest.fn(async () => ({ path: 'C:\\docs\\a-diagram.svg', name: 'a-diagram.svg' })),
+    reportSaveResult: jest.fn(),
+    setDirty: jest.fn(),
+    readSettings: jest.fn(async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const })),
+    writeSettings: jest.fn(async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const })),
+    onMenuCommand: jest.fn(() => () => undefined),
+    pathForFile: jest.fn(() => 'C:\\docs\\a.yaml'),
     ...overrides,
   };
 }
@@ -55,9 +55,9 @@ it('falls back to a stub without file operations in the browser', async () => {
 });
 
 it('subscribes to menu commands and unsubscribes', () => {
-  const unsubscribe = vi.fn();
-  const listener = vi.fn();
-  const api = fakeApi({ onMenuCommand: vi.fn(() => unsubscribe) });
+  const unsubscribe = jest.fn();
+  const listener = jest.fn();
+  const api = fakeApi({ onMenuCommand: jest.fn(() => unsubscribe) });
   const provider = createFileProvider(api);
   const off = provider.onMenuCommand(listener);
   expect(api.onMenuCommand).toHaveBeenCalledWith(listener);
@@ -72,8 +72,8 @@ it('suggests a file name by format', () => {
 });
 
 it('settings dialog disables the fast parser and saves the choice', () => {
-  const onSave = vi.fn();
-  const onClose = vi.fn();
+  const onSave = jest.fn();
+  const onClose = jest.fn();
   render(<SettingsDialog open value="yaml" theme="light" language="en" onSave={onSave} onClose={onClose} />);
   const dialog = screen.getByRole('dialog', { name: 'Application settings' });
   // Сначала группа темы, затем парсер.

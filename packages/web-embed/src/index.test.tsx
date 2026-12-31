@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License");
 // see the LICENSE file for the full text.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from '@jest/globals';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { EmbeddedJsonField, en, registerLocale } from './index.js';
 
@@ -17,7 +17,7 @@ describe('web-embed lightweight entry', () => {
     expect(screen.getByRole('treegrid').textContent).toContain('2');
   });
   it('edits through the public entry and reports onChange', () => {
-    const change = vi.fn();
+    const change = jest.fn();
     const { container } = render(<EmbeddedJsonField value={'{"a": 1}'} onChange={change} locale="en" />);
     const row = Array.from(container.querySelectorAll('.jte-row')).find(r => r.querySelector('.jte-key-text')?.textContent === 'a') as HTMLElement;
     fireEvent.mouseDown(row.querySelector('[data-column="value"]') as HTMLElement);

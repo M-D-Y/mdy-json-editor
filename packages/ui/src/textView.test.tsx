@@ -4,7 +4,9 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from '@jest/globals';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createRef } from 'react';
 import { act, fireEvent, render, screen } from './test-rtl.js';
 import { EditorView } from '@codemirror/view';
@@ -58,7 +60,7 @@ it('reveals a text range through the imperative handle', () => {
 it('switches to the text view and requests reveal when a message is selected', async () => {
   const editor = createEditor({ text: '{"a": }' });
   expect(editor.valid).toBe(false);
-  const ref = { current: { reveal: vi.fn() } } as unknown as React.RefObject<TextViewHandle | null>;
+  const ref = { current: { reveal: jest.fn() } } as unknown as React.RefObject<TextViewHandle | null>;
   render(
     <EmbeddedJsonField
       editor={editor}
@@ -78,7 +80,7 @@ it('switches to the text view and requests reveal when a message is selected', a
 
 it('colors the JSON syntax from theme variables in every theme', async () => {
   // Подсветка берёт цвета из переменных темы, а не из зашитых констант.
-  const source = await import('node:fs').then(fs => fs.readFileSync('src/text/CodeEditor.tsx', 'utf8'));
+  const source = readFileSync(resolve(process.cwd(), 'packages/ui/src/text/CodeEditor.tsx'), 'utf8');
   expect(source).toContain('var(--jte-syntax-key)');
   expect(source).toContain('var(--jte-syntax-string)');
   expect(source).toContain('var(--jte-syntax-number)');
@@ -90,8 +92,7 @@ it('colors the JSON syntax from theme variables in every theme', async () => {
 });
 
 it('defines syntax colors for light, dark and preset themes', async () => {
-  const fs = await import('node:fs');
-  const read = (path: string) => fs.readFileSync(path, 'utf8');
+  const read = (path: string) => readFileSync(resolve(process.cwd(), 'packages/ui', path), 'utf8');
   const tokens = ['key', 'string', 'number', 'literal', 'comment', 'punctuation'];
   const base = read('src/styles.css');
   const light = read('src/styles/light.css');
@@ -107,8 +108,7 @@ it('defines syntax colors for light, dark and preset themes', async () => {
 
 it('keeps dark theme lines readable (contrast >= 3:1)', async () => {
   // Линии и направляющие в тёмной теме должны быть различимы на фоне.
-  const fs = await import('node:fs');
-  const read = (path: string) => fs.readFileSync(path, 'utf8');
+  const read = (path: string) => readFileSync(resolve(process.cwd(), 'packages/ui', path), 'utf8');
   const luminance = (hex: string) => {
     const h = hex.replace('#', '');
     const channel = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

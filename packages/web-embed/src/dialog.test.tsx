@@ -3,14 +3,14 @@
 // Licensed under the Apache License, Version 2.0 (the "License");
 // see the LICENSE file for the full text.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from '@jest/globals';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { JsonFieldDialog, JsonFieldTrigger } from './dialog.js';
 
 describe('web-embed opt-in dialog entry', () => {
   it('renders a modal dialog and applies the edited JSON', () => {
-    const onChange = vi.fn();
-    const onClose = vi.fn();
+    const onChange = jest.fn();
+    const onClose = jest.fn();
     const { container } = render(<JsonFieldDialog open value={'{"a": 1}'} onChange={onChange} onClose={onClose} title="Edit" locale="en" />);
     expect(screen.getByRole('dialog', { name: 'Edit' })).toBeTruthy();
     const row = Array.from(container.querySelectorAll('.jte-row')).find(r => r.querySelector('.jte-key-text')?.textContent === 'a') as HTMLElement;
@@ -24,7 +24,7 @@ describe('web-embed opt-in dialog entry', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
   it('edits inline through JsonFieldTrigger', () => {
-    const onChange = vi.fn();
+    const onChange = jest.fn();
     render(<JsonFieldTrigger value={'{"a": 1}'} onChange={onChange} mode="inline" locale="en" />);
     fireEvent.click(screen.getByRole('button'));
     expect(screen.getByRole('treegrid')).toBeTruthy();

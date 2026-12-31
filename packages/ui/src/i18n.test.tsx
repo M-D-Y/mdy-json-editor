@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it } from 'vitest';
+import { expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { EmbeddedJsonField } from './EmbeddedJsonField.js';
 import { formatEditError, getLocaleMessages, I18nProvider, registerLocale } from './i18n.js';

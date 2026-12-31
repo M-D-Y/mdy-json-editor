@@ -3,14 +3,13 @@
 // Licensed under the Apache License, Version 2.0 (the "License");
 // see the LICENSE file for the full text.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from '@jest/globals';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 describe('published CSS entry points', () => {
   it('keeps all web-embed styles and theme presets present', () => {
-    const root = dirname(fileURLToPath(import.meta.url)) + '/..';
+    const root = resolve(process.cwd(), 'packages/web-embed');
     for (const file of ['styles.css', 'styles/light.css', 'styles/dark.css']) {
       expect(existsSync(resolve(root, file))).toBe(true);
     }

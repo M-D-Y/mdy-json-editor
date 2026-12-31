@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it } from 'vitest';
+import { expect, it } from '@jest/globals';
 import { fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { useForm, Controller } from 'react-hook-form';
 import { ThemeProvider, createTheme } from '@mui/material/styles';

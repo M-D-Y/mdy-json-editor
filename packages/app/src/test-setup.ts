@@ -23,6 +23,6 @@ for (const prop of ['clientWidth', 'offsetWidth', 'scrollWidth'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 800 });
 }
 
-import { afterEach } from 'vitest';
+import { afterEach } from '@jest/globals';
 import { cleanup } from '@testing-library/react';
 afterEach(() => cleanup());

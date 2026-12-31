@@ -37,11 +37,12 @@
   ],
   "sideEffects": [
     "*.css",
-    "**/*.css"
+    "**/*.css",
+    "dist/yaml.js"
   ],
   "scripts": {
     "build": "tsc",
-    "test": "vitest run",
+    "test": "node ../../scripts/test-runner.cjs web-embed",
     "prepack": "npm run build"
   },
   "dependencies": {
@@ -87,7 +88,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.3.0",
-    "typescript": "^5.4.0",
-    "vitest": "^1.6.1"
+    "typescript": "^5.4.0"
   }
 }

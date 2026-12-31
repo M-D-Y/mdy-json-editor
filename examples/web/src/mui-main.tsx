@@ -25,7 +25,7 @@ function Root() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <MuiPage mode={mode} onToggleMode={() => setMode(m => (m === 'light' ? 'dark' : 'light'))} />
+      <MuiPage lang="en" mode={mode} onToggleMode={() => setMode(m => (m === 'light' ? 'dark' : 'light'))} />
     </ThemeProvider>
   );
 }

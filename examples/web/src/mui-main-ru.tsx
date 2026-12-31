@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import '@mdy-json-editor/ui/styles.css';
 import './styles.css';
-import MuiPageRu from './MuiPageRu';
+import MuiPage from './MuiPage';
 
 /** Тема приложения: светлая или тёмная; поле следует за ней через theme.vars. */
 function Root() {
@@ -25,7 +25,7 @@ function Root() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <MuiPageRu mode={mode} onToggleMode={() => setMode(m => (m === 'light' ? 'dark' : 'light'))} />
+      <MuiPage lang="ru" mode={mode} onToggleMode={() => setMode(m => (m === 'light' ? 'dark' : 'light'))} />
     </ThemeProvider>
   );
 }

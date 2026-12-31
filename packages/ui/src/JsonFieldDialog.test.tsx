@@ -4,15 +4,15 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from '@jest/globals';
 import { act, fireEvent, render, screen } from './test-rtl.js';
 import { JsonFieldDialog } from './JsonFieldDialog.js';
 
 const text = '{"a": 1, "b": "x"}';
 
 function mount(overrides: Partial<React.ComponentProps<typeof JsonFieldDialog>> = {}) {
-  const onChange = vi.fn();
-  const onClose = vi.fn();
+  const onChange = jest.fn();
+  const onClose = jest.fn();
   const utils = render(
     <JsonFieldDialog open value={text} onChange={onChange} onClose={onClose} title="Edit config" {...overrides} />,
   );
@@ -131,8 +131,8 @@ it('returns focus to the opener when closed', () => {
   opener.textContent = 'Open';
   document.body.appendChild(opener);
   opener.focus();
-  const onChange = vi.fn();
-  const onClose = vi.fn();
+  const onChange = jest.fn();
+  const onClose = jest.fn();
   const { rerender } = render(<JsonFieldDialog open value={text} onChange={onChange} onClose={onClose} />);
   rerender(<JsonFieldDialog open={false} value={text} onChange={onChange} onClose={onClose} />);
   expect(document.activeElement).toBe(opener);

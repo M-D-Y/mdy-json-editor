@@ -1,28 +1,46 @@
-# MDY JSON Editor — руководство по библиотеке
+# MDY JSON Editor — library guide
 
-MDY JSON Editor — React-библиотека для редактирования JSON, JSON Schema и OpenAPI в YAML и JSON. Документ хранится как текст, а табличное и графическое представления работают поверх одной модели. Пользователь может править значения в таблице, переключаться на текст с подсветкой синтаксиса или видеть схему как диаграмму.
+MDY JSON Editor is a React library for editing JSON, JSON Schema and OpenAPI in YAML and JSON. The document is stored as text, and table and graphical views operate on the same model. Users can edit values in the table, switch to syntax-highlighted text, or see the schema as a diagram.
 
-Эта инструкция описывает **возможности и API библиотеки**. Веб-страницы не являются частью библиотечного API: они служат примерами использования. Попробовать компоненты можно в [веб-демо без MUI](<../examples/web/index.html>) или в [MUI-демо](<../examples/web/mui.html>).
+This guide describes **the library capabilities and API**. Try components in the [web demo without MUI](<../examples/web/index.html>) or the [MUI demo](<../examples/web/mui.html>).
 
-## 1. Из каких пакетов собрать приложение
+## 1. Packages for building an application, included in the library
 
-| Пакет | Что предоставляет |
+| Package | What it provides |
 |---|---|
-| `@mdy-json-editor/core` | Модель документа `EditorModel`, `createEditor()`, правки, история, валидация, схема и раскладка графа. Работает без DOM и React. |
-| `@mdy-json-editor/ui` | React-компоненты: `EmbeddedJsonField`, `JsonFieldTrigger`, `JsonFieldDialog`, `SchemaDiagram`, `CodeEditor`, `I18nProvider`. Основные поля доступны через полный вход. |
-| `@mdy-json-editor/ui/embedded-json-field` | Облегчённая точка входа поля без диаграммы и CodeMirror. |
-| `@mdy-json-editor/ui/text` | Отдельный `CodeEditor` на CodeMirror; тяжёлые зависимости текста не входят в основной вход UI. |
-| `@mdy-json-editor/web-embed` | Лёгкий React-редактор JSON: `EmbeddedJsonField`, `registerLocale` и словари `ru`/`en`. Без MUI, YAML, диаграммы и CodeMirror в основном входе. |
-| `@mdy-json-editor/web-embed/yaml` | Опциональный YAML-бэкенд и `createYamlEditor()`. |
+| `@mdy-json-editor/core` | Document model `EditorModel`, `createEditor()`, edits, history, validation, schema and graph layout. Works without DOM or React. |
+| `@mdy-json-editor/ui` | React components: `EmbeddedJsonField`, `JsonFieldTrigger`, `JsonFieldDialog`, `SchemaDiagram`, `CodeEditor`, `I18nProvider`. Main fields are available from the full entry point. |
+| `@mdy-json-editor/ui/embedded-json-field` | Lightweight field entry point without the diagram or CodeMirror. |
+| `@mdy-json-editor/ui/text` | Standalone `CodeEditor` based on CodeMirror; heavy text dependencies are not included in the main UI entry point. |
+| `@mdy-json-editor/web-embed` | Lightweight React JSON editor: `EmbeddedJsonField`, `registerLocale` and `ru`/`en` dictionaries. No MUI, YAML, diagram or CodeMirror in the main entry point. |
+| `@mdy-json-editor/web-embed/yaml` | Optional YAML backend and `createYamlEditor()`. |
 | `@mdy-json-editor/web-embed/dialog` | `JsonFieldDialog`, `JsonFieldTrigger`, `I18nProvider`. |
-| `@mdy-json-editor/web-embed/text` | `CodeEditor` и `errorMarks`; CodeMirror подключается как отдельная зависимость. |
-| `@mdy-json-editor/mui` | Адаптер `JsonTextField`, `JsonInputDialog` и интеграция палитры MUI с CSS-переменными `--jte-*`. |
+| `@mdy-json-editor/web-embed/text` | `CodeEditor` and `errorMarks`; CodeMirror is installed as a separate dependency. |
+| `@mdy-json-editor/mui` | `JsonTextField`, `JsonInputDialog` and integration of the MUI palette with `--jte-*` CSS variables. |
 
-Пакеты этой версии не публикуются в npm: в их манифестах стоит `private: true`. Их можно подключать из локального workspace, tarball или собранных артефактов — по правилам вашего приложения. `web-embed` является фасадом над `ui` и `core`, поэтому основной вход `web-embed` не заменяет полный набор UI. Нужны React и React DOM версии 18 или новее. Для MUI-адаптера MUI и Emotion устанавливаются в приложении. Для CodeMirror требуется отдельно установить его пакеты с peer-зависимостями: `@codemirror/lang-json`, `@codemirror/lang-yaml`, `@codemirror/autocomplete`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/state`, `@codemirror/view`, `@lezer/highlight`.
+## 2. Where to see examples
 
-## 2. Начало работы: основной сценарий
+The web demos are only a visual demonstration of the library API. After `npm run dev:web`, the [Russian web page](<../examples/web/index-ru.html>), [English web page](<../examples/web/index.html>), [Russian MUI example](<../examples/web/mui-ru.html>) and [English MUI example](<../examples/web/mui.html>) are available. To run them without a server, execute `npm run build:web`: the built HTML files open from disk. On the web pages the controlled field, models, YAML, CodeMirror, localization, `JsonFieldTrigger`/`JsonFieldDialog` and `SchemaDiagram` are shown as separate expandable cards; the MUI page demonstrates the adapters, `Drawer` and themes. The source of these examples is in `examples/web/src/`.
 
-Модель документа создаётся в ядре, а компоненты показывают её данные и вносят правки в неё.
+## 3. Pre-integration checks
+
+1. Install the application dependencies and build the required packages (`npm run build:ui`, `npm run build:web-embed`, `npm run build:mui` or a full `npm run build`).
+2. Import only the selected entry points and include their CSS. For YAML, load the YAML entry point before the YAML field first renders.
+3. Create a field with `value`/`onChange` or with a model; check value editing, undo, an error and `readOnly` mode.
+4. Add a dialog and check Apply/OK/Cancel; use `SchemaDiagram` only for JSON Schema and check editing and state persistence. For translation, set `locale`/`messages` or use `I18nProvider`.
+5. For MUI, wrap components in `ThemeProvider` and switch between the light and dark themes. For a custom theme, verify the elements you care about using `--jte-*`.
+
+## 4. Limitations and recommendations
+
+- Keep the document in one model (`createEditor`/`createYamlEditor`) when several views need shared state, Undo/Redo history and programmatic updates. Controlled `value`/`onChange` suits a simple form with external state.
+- Do not use `text` from a subscription as a parallel controlled `value` for the same field: the table works with `editor`. To change the model programmatically, call `model.setText()`, not edit a copy of the string.
+- `CodeEditor` requires CodeMirror dependencies to be installed; `SchemaDiagram` is imported from the full `@mdy-json-editor/ui`, not from the main `web-embed` entry point.
+- `Specified` snapshots, external schemas in the diagram and in-memory profile settings last only for the current session; use your own handlers/model for persistent storage.
+- Use `ThemeProvider` for MUI; non-MUI applications continue to work with `@mdy-json-editor/ui` or `@mdy-json-editor/web-embed` without the MUI and Emotion packages.
+
+## 5. Getting started: the main scenario
+
+The document model is created in the core, and components display its data and apply edits to it.
 
 ```tsx
 import { useState } from 'react';
@@ -36,36 +54,36 @@ export function ConfigEditor() {
 }
 ```
 
-Для простого поля с внешним состоянием тот же компонент можно использовать без ручного создания модели:
+For a simple field with external state, the same component can be used without creating a model manually:
 
 ```tsx
 const [text, setText] = useState('{"name": "demo"}');
 <EmbeddedJsonField value={text} onChange={setText} label="Configuration" locale="en" />;
 ```
 
-`value` — строка документа, а не JavaScript-объект. Управляемое поле создаёт модель из `value`, сообщает о каждом изменении через `onChange(nextText, editor)` и при следующем рендере показывает новое значение. Если страница передаёт модель через `editor`, поле использует её; `value` и `onChange` в таком режиме не нужны. Раскрытие веток и история отмены в обоих случаях принадлежат модели, но управляемое поле не сохраняет их между размонтированием компонента. Для долгоживущего поля используйте модель.
+`value` is a document string, not a JavaScript object. A controlled field creates a model from `value`, reports every change through `onChange(nextText, editor)` and displays the new value on the next render. If the page passes a model through `editor`, the field uses it; `value` and `onChange` are not needed in that mode. Expanded branches and undo history belong to the model in both cases, but a controlled field does not preserve them across component unmount. Use a model for a long-lived field.
 
-### 2.1. Редактирование таблицы
+### 5.1. Table editing
 
-`EmbeddedJsonField` отображает документ таблицей-деревом и вносит минимальную правку в исходный текст. Это сохраняет комментарии и форматирование формата, где они есть, а также порядок нетронутых полей. Поддерживается:
+`EmbeddedJsonField` displays the document as a tree table and applies minimal edits to the source text. This preserves comments and formatting where the format supports them, as well as the order of untouched fields. Supported:
 
-- редактирование значений, ключей и типов в ячейках; `Enter`/`F2` начинают правку, `Tab` переводит к соседнему полю, `Delete` удаляет, `Insert` добавляет;
-- разворачивание и сворачивание узлов, `Expand all`/`Collapse all`, перемещение элементов и краткое представление значений;
-- `Undo`/`Redo`, сообщения об ошибках с позицией и отказ от замены текста на синтаксически невалидный;
-- элементы управления и режимы: `readOnly` разрешает просмотр, но запрещает правки; `disabled` отключает поле; `error`/`helperText` показывают состояние формы; `maxHeight`, `defaultDepth`, `columns` управляют размерами и представлением;
-- внешняя проверка по `schema`, обработчики `onBlur`, `onError`, `onActiveChange`, `onShowText`, `textViewRef`, а также опции `hideUndoRedo`, `hideExpandCollapse`.
+- editing values, keys and types in cells; `Enter`/`F2` start editing, `Tab` moves to the neighboring field, `Delete` deletes, `Insert` adds;
+- expanding and collapsing nodes, `Expand all`/`Collapse all`, moving items and compact value previews;
+- `Undo`/`Redo`, error messages with a position, and refusal to replace text with syntactically invalid content;
+- controls and modes: `readOnly` permits viewing but forbids edits; `disabled` disables the field; `error`/`helperText` show form state; `maxHeight`, `defaultDepth`, `columns` control sizing and presentation;
+- external validation against `schema`, callbacks `onBlur`, `onError`, `onActiveChange`, `onShowText`, `textViewRef`, and options `hideUndoRedo`, `hideExpandCollapse`.
 
-`format="auto"` определяет формат автоматически с учётом зарегистрированного backend; `format="json"`/`"yaml"` задаёт формат явно. Для `schema` можно передать JSON/YAML-строку или объект; ошибки данных и синтаксиса показываются вместе с позицией. `defaultDepth={0}` оставляет дерево свёрнутым. `confirm` позволяет заменить стандартный запрос подтверждения при удалении или смене типа с потерей данных. `readOnly` — именно запрет редактирования, а не удаление данных; `disabled` делает поле недоступным для взаимодействия.
+`format="auto"` detects the format using registered backends; `format="json"`/`"yaml"` selects it explicitly. For `schema`, pass a JSON/YAML string or an object; data and syntax errors are shown with their position. `defaultDepth={0}` leaves the tree collapsed. `confirm` lets you replace the default confirmation prompt when a deletion or type change would lose data. `readOnly` forbids editing rather than removing data; `disabled` makes the field unavailable for interaction.
 
-### 2.2. Модель, правки и интеграция со страницей
+### 5.2. Model, edits and page integration
 
-Модель `EditorModel` — источник текста документа, состояния узлов и истории. Она создаётся через `createEditor({ text, format, schema, defaultDepth, yamlParser })`. У модели есть `text`, `valid`, `subscribe(listener)` для реакции на изменения и `setText(nextText, options)` для программной замены текста. `setText` — способ обновить документ извне. Опция `{ record: false }` меняет текст без добавления шага в историю отмены. `subscribe()` возвращает функцию отписки; её следует вызывать при размонтировании или смене модели. Поскольку таблица, текстовый вид и диаграмма работают с одной моделью, Undo/Redo и координация видов общие.
+The `EditorModel` holds the document text, node state and history. Create it with `createEditor({ text, format, schema, defaultDepth, yamlParser })`. The model has `text`, `valid`, `subscribe(listener)` for reacting to changes and `setText(nextText, options)` for programmatic text replacement. `setText` updates the document from outside. `{ record: false }` changes the text without adding an undo step. `subscribe()` returns an unsubscribe function; call it on unmount or when switching models. Because the table, text view and diagram use the same model, Undo/Redo and view coordination are shared.
 
-Если нужно показать ещё и исходный текст, можно читать `editor.text` по подписке. Это отдельный `useState` в приложении, а не свойство `EmbeddedJsonField` — если передать такой `useState` обратно в поле как управляемый `value`, получится второй канал состояния. Для работы с моделью лучше передавать сам `editor`.
+If you also need to display the source text, you can read `editor.text` from a subscription. Keep that in a separate app `useState`, not as a property of `EmbeddedJsonField` — passing such a `useState` back into the field as controlled `value` creates a second state channel. To work with the model, pass `editor` itself.
 
-## 3. Модальные окна и поля-триггеры
+## 6. Modal dialogs and trigger fields
 
-### 3.1. `JsonFieldDialog`
+### 6.1. `JsonFieldDialog`
 
 ```tsx
 import { JsonFieldDialog } from '@mdy-json-editor/web-embed/dialog';
@@ -80,9 +98,9 @@ import '@mdy-json-editor/web-embed/styles.css';
 />;
 ```
 
-Диалог принимает `open`, `value`, `onChange`, `onClose` и опциональные `title`, `width`, `height`. При открытии он создаёт временную модель из текущего `value`. Кнопка «Применить / Apply» передаёт изменённый текст наружу и оставляет окно открытым; «OK» сохраняет и закрывает; «Отмена / Cancel», `Esc` и щелчок по фону закрывают без сохранения. Пока документ невалиден, Apply и OK недоступны. В `readOnly` доступно только закрытие. При закрытии фокус возвращается на элемент, который открыл окно; `Tab` остаётся внутри диалога. `autoDark` включает следование системной тёмной теме. Остальные свойства поля, например `allowTextToggle`, `textRenderer` и `locale`, могут передаваться диалогу как общие настройки встроенного редактора.
+The dialog accepts `open`, `value`, `onChange`, `onClose` and optional `title`, `width`, `height`. On open, it creates a temporary model from the current `value`. The “Apply” button passes the changed text back and leaves the dialog open; “OK” saves and closes; “Cancel”, `Esc` and clicking the backdrop close without saving. While the document is invalid, Apply and OK are disabled. In `readOnly` mode only closing is available. On close, focus returns to the element that opened the dialog; `Tab` stays inside the dialog. `autoDark` enables following the system dark theme. Other field properties such as `allowTextToggle`, `textRenderer` and `locale` can be passed to the dialog as embedded-editor settings.
 
-### 3.2. `JsonFieldTrigger`
+### 6.2. `JsonFieldTrigger`
 
 ```tsx
 import { JsonFieldTrigger } from '@mdy-json-editor/web-embed/dialog';
@@ -97,11 +115,11 @@ import { JsonFieldTrigger } from '@mdy-json-editor/web-embed/dialog';
 />;
 ```
 
-`JsonFieldTrigger` — однострочное представление или кнопка для открытия редактора. В строке показаны формат и количество строк (например, `JSON · lines: 1342`). `mode="inline"` раскрывает таблицу под строкой, `mode="dialog"` открывает её в модальном окне. Компонент принимает `value`, `onChange`, `label`, `mode`, `title`, `width`, `height`, `readOnly`, `disabled`, `buttonLabel`, `editor`, `fieldProps`, `textViewRef`, `className`. Через `fieldProps` передавайте настройки вложенного `EmbeddedJsonField`, включая `defaultDepth`, `locale` и т.д. Если в `fieldProps` передан `format="yaml"`, YAML-бэкенд всё равно должен быть зарегистрирован заранее. У экземпляра доступен `ref` с `open()` и `close()` для программного управления. В MUI-приложении этот компонент можно использовать рядом с полями MUI.
+`JsonFieldTrigger` is a one-line summary or a button for opening the editor. The line shows the format and line count (for example, `JSON · lines: 1342`). `mode="inline"` expands the table below the line, `mode="dialog"` opens it in a modal window. The component accepts `value`, `onChange`, `label`, `mode`, `title`, `width`, `height`, `readOnly`, `disabled`, `buttonLabel`, `editor`, `fieldProps`, `textViewRef`, `className`. Use `fieldProps` for the nested `EmbeddedJsonField`, including `defaultDepth`, `locale` and so on. If `fieldProps` sets `format="yaml"`, the YAML backend must still be registered beforehand. A `ref` exposes `open()` and `close()` for programmatic control. In a MUI application, this component can be used alongside MUI fields.
 
-## 4. YAML и другие текстовые форматы
+## 7. YAML and other text formats
 
-YAML поставляется отдельной точкой входа. **Импортируйте/регистрируйте её до первого рендера YAML-поля.** Без YAML-импорта `format="auto"` разбирает содержимое как JSON.
+YAML is supplied as a separate entry point. **Import/register it before the YAML field first renders.** Without the YAML import, `format="auto"` parses content as JSON.
 
 ```ts
 import { createYamlEditor } from '@mdy-json-editor/web-embed/yaml';
@@ -111,7 +129,7 @@ const yamlModel = createYamlEditor({ text: 'name: demo\n', defaultDepth: 0 });
 <EmbeddedJsonField editor={yamlModel} format="yaml" />;
 ```
 
-Тот же импорт побочно регистрирует YAML для `createEditor` и `EmbeddedJsonField`. Либо пишите `format="yaml"` у управляемого поля:
+The same import also registers YAML as a side effect for `createEditor` and `EmbeddedJsonField`. Alternatively, set `format="yaml"` on a controlled field:
 
 ```tsx
 import '@mdy-json-editor/web-embed/yaml';
@@ -119,11 +137,11 @@ import '@mdy-json-editor/web-embed/yaml';
 <EmbeddedJsonField value={yamlText} onChange={setYamlText} format="yaml" />;
 ```
 
-`createYamlEditor()` возвращает ту же модель документа `EditorModel`, что и `createEditor()`, включая `text`, `subscribe()` и `setText()`, но с YAML-поддержкой. При редактировании поддерживается сохранение комментариев/отступов YAML-бэкенда. Алиасы YAML и ключи слияния `<<` следует рассматривать как просмотр в текущей версии, а не как обещание сохранять их при любой правке.
+`createYamlEditor()` returns the same `EditorModel` document model as `createEditor()`, including `text`, `subscribe()` and `setText()`, but with YAML support. Edits preserve YAML backend comments/indentation. YAML aliases and `<<` merge keys should be treated as view-only in this version, not as a promise that they survive any edit.
 
-JSONC/JSON-комментарии и порядок ключей поддерживаются JSON-бэкендом. Для кастомного синтаксического backend можно передать `yamlParser` в свойства поля/модели; быстрые альтернативные YAML-парсеры в текущей версии недоступны как отдельная пользовательская настройка.
+JSONC/JSON comments and key order are supported by the JSON backend. For a custom syntax backend, pass `yamlParser` in the field/model props; fast alternative YAML parsers are not available as a separate user setting in this version.
 
-## 5. Текстовый редактор `CodeEditor`
+## 8. Text editor: `CodeEditor`
 
 ```tsx
 import { CodeEditor } from '@mdy-json-editor/web-embed/text';
@@ -132,13 +150,13 @@ import '@mdy-json-editor/web-embed/styles.css';
 <CodeEditor editor={model} readOnly={readOnly} debounceMs={200} ariaLabel="Document source" />;
 ```
 
-`CodeEditor` работает с моделью `EditorModel`, а не со строкой `value`. Он даёт редактирование текста с подсветкой JSON/YAML, номерами строк, сворачиванием и отметками ошибок. Свойства: `editor`, `readOnly`, `debounceMs`, `className`, `ariaLabel`. `debounceMs` задаёт задержку после ввода перед передачей текста модели. Компонент доступен как отдельная точка входа: его CodeMirror-зависимости нужно установить в приложение, они не входят в основной `web-embed`.
+`CodeEditor` works with an `EditorModel`, not a `value` string. It offers syntax-highlighted JSON/YAML text editing, line numbers, code folding and error marks. Props: `editor`, `readOnly`, `debounceMs`, `className`, `ariaLabel`. `debounceMs` sets the delay after input before text is sent to the model. The component is a separate entry point: its CodeMirror dependencies must be installed in the application and are not part of the main `web-embed` entry.
 
-Внутри `EmbeddedJsonField` можно включить переключение на собственный текстовый вид: `allowTextToggle` вместе с `textRenderer={editor => <CodeEditor editor={editor} />}`. Это встроенный режим представления, а не обязательное отдельное поле. Для простого просмотра `CodeEditor` подходит `readOnly`; для редактирования ему нужна та же модель, что и таблице. Текстовый вид доступен и в поле, и в диалоге UI/MUI, если его свойства переданы этим компонентам.
+Inside `EmbeddedJsonField`, you can enable switching to a built-in text view: `allowTextToggle` with `textRenderer={editor => <CodeEditor editor={editor} />}`. This is an embedded view mode, not a required separate field. For simple viewing, `CodeEditor` supports `readOnly`; editing needs the same model as the table. The text view is available in the UI/MUI field and dialog when its props are passed to those components.
 
-## 6. Локализация
+## 9. Localization
 
-Язык по умолчанию — русский, независимо от языка браузера. Отдельные подписи можно перевести на одном компоненте, передав `locale` и `messages`; полностью или частично.
+The default language is Russian, regardless of the browser language. Individual labels can be translated on a single component by passing `locale` and `messages`, either fully or partially.
 
 ```tsx
 <EmbeddedJsonField
@@ -149,7 +167,7 @@ import '@mdy-json-editor/web-embed/styles.css';
 />;
 ```
 
-`locale` — код языка (строка), `messages` — частичный словарь для этого языка. Недостающие ключи берутся из русского словаря. Для всего дерева компонентов оберните его в `I18nProvider` (основной экспорт UI или `/web-embed/dialog`):
+`locale` is the language code (a string), `messages` is a partial dictionary for that language. Missing keys fall back to the Russian dictionary. To apply it to the whole component tree, wrap it in `I18nProvider` (main UI export or `/web-embed/dialog`):
 
 ```tsx
 import { en, registerLocale } from '@mdy-json-editor/web-embed';
@@ -161,11 +179,11 @@ registerLocale('fr', { ...en, 'field.documentType': 'Type de document' });
 </I18nProvider>;
 ```
 
-`registerLocale(code, messages)` регистрирует полный словарь в реестре; его нужно вызвать до рендера соответствующих полей. `messages` и `locale` — React-пропсы, не поля JSON-документа. Провайдер не переводит значения документа и ключи JSON/JSON Schema: речь идёт о подписях компонентов, кнопках, подсказках, ошибках и доступных названиях. `I18nProvider` также принимает `fallback` для базы словаря.
+`registerLocale(code, messages)` registers a full dictionary in the registry; call it before rendering the corresponding fields. `messages` and `locale` are React props, not JSON document fields. The provider does not translate document values or JSON/JSON Schema keys: it covers component labels, buttons, tooltips, errors and accessible names. `I18nProvider` also accepts `fallback` as the base dictionary.
 
-## 7. Дизайн JSON Schema: `SchemaDiagram`
+## 10. JSON Schema design: `SchemaDiagram`
 
-`SchemaDiagram` входит в `@mdy-json-editor/ui`; основной вход `web-embed` диаграмму не содержит. Компонент визуализирует JSON Schema как Design View и редактирует её через ту же модель:
+`SchemaDiagram` is part of `@mdy-json-editor/ui`; the main `web-embed` entry does not include the diagram. It renders JSON Schema as Design View and edits it through the same model:
 
 ```tsx
 import { useState } from 'react';
@@ -179,20 +197,20 @@ export function SchemaDesignView({ schemaJson }: { schemaJson: string }) {
 }
 ```
 
-Основные возможности:
+Main capabilities:
 
-- граф-схема с карточками узлов и связями, дерево полей/структуры, типы, ограничения, описания и значения по умолчанию;
-- инспектор выбранного узла: изменение типа, `title`/`description`, `required`/occurrence, ограничений, `enum`, `examples`, `const`, композиций `allOf`/`anyOf`/`oneOf`, добавление свойств и `items`, удаление и переименование;
-- `Specified` у свойства или определения — признак включения в JSON: снятие убирает элемент из документа, сохраняет его параметры в снимке текущей сессии и показывает неактивную карточку; возврат флага восстанавливает элемент. Снимок не записывается в файл и не переживает перезагрузку страницы;
-- переключение версии JSON Schema (`draft-07`, `2019-09`, `2020-12`), режимы Tree/Table, загрузка и обновление внешних JSON/YAML-схем для `$ref`;
-- настройки размеров/отступов, отображения деталей, описаний, placeholders и профили `Default`/`Compact`/`Detailed`;
-- панорамирование, масштаб, Fit to screen, поиск и экспорт SVG.
+- schema graph with node cards and connections, a field/structure tree, types, constraints, descriptions and default values;
+- selected-node inspector: change type, `title`/`description`, `required`/occurrence, constraints, `enum`, `examples`, `const`, `allOf`/`anyOf`/`oneOf` compositions, add properties and `items`, delete and rename;
+- `Specified` on a property or definition controls inclusion in JSON: clearing it removes the item from the document, keeps its settings in a snapshot for the current session and shows an inactive card; restoring the flag brings the item back. The snapshot is not written to the file and does not survive a page reload;
+- switching JSON Schema version (`draft-07`, `2019-09`, `2020-12`), Tree/Table modes, loading and refreshing external JSON/YAML schemas for `$ref`;
+- settings for sizes/spacing, detail/description/placeholder display, and `Default`/`Compact`/`Detailed` profiles;
+- panning, zoom, Fit to screen, search and SVG export.
 
-Компонент принимает модель `editor` и `height`; внешний вид и файловые действия подключаются пропсами: `settings` и `onSettingsChange` для контролируемых настроек, `onLoadProfile`/`onSaveProfile` (JSON профиля), `onAddExternalSchema`/`onRefreshExternalSchema` (внешний JSON/YAML), `onShowText` (переход к позиции), `onExportSvg`, `onError`, `readOnly`, `locale`, `messages`. Эти обработчики реализует приложение: библиотека не открывает файловые диалоги самостоятельно. Для JSON Schema с поддерживаемой версией правки идут в модель; OpenAPI и неподдерживаемые версии показываются только для просмотра, а пользователь может выбрать поддерживаемую версию. Раскладка и граф доступны и в ядре через `buildSchemaGraph`/`layoutSchemaGraph`, если нужна собственная визуализация.
+The component takes the `editor` model and `height`; appearance and file actions are wired through props: `settings` and `onSettingsChange` for controlled settings, `onLoadProfile`/`onSaveProfile` (profile JSON), `onAddExternalSchema`/`onRefreshExternalSchema` (external JSON/YAML), `onShowText` (jump to a position), `onExportSvg`, `onError`, `readOnly`, `locale`, `messages`. These handlers are implemented by the application: the library does not open file dialogs itself. For JSON Schema in a supported version, edits go into the model; OpenAPI and unsupported versions are view-only, and the user can select a supported version. Layout and graph are also available in the core through `buildSchemaGraph`/`layoutSchemaGraph` for custom visualizations.
 
-## 8. MUI-адаптер
+## 11. MUI adapter
 
-Пакет `@mdy-json-editor/mui` предоставляет MUI-обёртки и должно использоваться внутри `ThemeProvider` приложения. MUI и Emotion не становятся обязательными для не-MUI версии библиотеки.
+The `@mdy-json-editor/mui` package provides MUI wrappers and should be used inside the application's `ThemeProvider`. MUI and Emotion do not become required for the non-MUI version of the library.
 
 ```tsx
 import { ThemeProvider, createTheme } from '@mui/material/styles';
@@ -205,13 +223,13 @@ const theme = createTheme({ palette: { mode: 'light' } });
 </ThemeProvider>;
 ```
 
-**`JsonTextField`** отображается как `TextField`: однострочная сводка формата/числа строк и кнопка в поле открывают таблицу редактора в диалоге. Принимает `value`, `onChange`, `label`, `helperText`, `error`, `readOnly`, `disabled`, `required`, `onBlur`, `dialogTitle`, `size`, `fullWidth`, `className`, а также `editor` и пропсы поля. В `readOnly` открывается только просмотр. **`JsonInputDialog`** — отдельная кнопка для `JsonFieldDialog`; принимает `value`, `onChange`, `title`, `buttonLabel`, `viewButtonLabel`, `variant`, `size`, `disabled`, `readOnly` и остальные свойства диалога. Кнопки внутри диалога работают так же: Apply сохраняет и оставляет открытым, OK сохраняет и закрывает, Cancel/Esc отменяют. **`useJteThemeVars()` / `themeVars(theme)`** передают тему MUI в CSS-переменные `--jte-*`.
+**`JsonTextField`** looks like a `TextField`: a one-line format/line-count summary and a button inside the field open the table editor in a dialog. It accepts `value`, `onChange`, `label`, `helperText`, `error`, `readOnly`, `disabled`, `required`, `onBlur`, `dialogTitle`, `size`, `fullWidth`, `className`, as well as `editor` and field props. In `readOnly` mode only viewing is available. **`JsonInputDialog`** is a standalone button for `JsonFieldDialog`; it accepts `value`, `onChange`, `title`, `buttonLabel`, `viewButtonLabel`, `variant`, `size`, `disabled`, `readOnly` and the remaining dialog props. Dialog buttons work the same: Apply saves and leaves the dialog open, OK saves and closes, Cancel/Esc cancels. **`useJteThemeVars()` / `themeVars(theme)`** pass the MUI theme to `--jte-*` CSS variables.
 
-Для поля с inline-редактором можно использовать `JsonFieldTrigger` из `@mdy-json-editor/ui` или `@mdy-json-editor/web-embed/dialog`: кнопка так же открывает таблицу под полем. Можно расположить `JsonTextField` внутри `Drawer` и работать с тем же состоянием, что и остальные поля. Переключение `mode` в теме MUI меняет палитру контролов; режим только чтения блокирует правки. Состояния открытия диалогов, редактирования и размещения в `Drawer` реализует приложение.
+For an inline-editor field, use `JsonFieldTrigger` from `@mdy-json-editor/ui` or `@mdy-json-editor/web-embed/dialog`: the button opens the table below the field in the same way. `JsonTextField` can be placed inside a `Drawer` and work with the same state as the other fields. Switching `mode` in the MUI theme changes the control palette; read-only mode blocks edits. The application manages dialog open state, editing and drawer placement.
 
-## 9. Темы, стили и встраивание
+## 12. Themes, styles and embedding
 
-Стили подключаются один раз: `@mdy-json-editor/web-embed/styles.css` для web-embed (там находятся и стили диалога/триггера) либо `@mdy-json-editor/ui/styles.css` для UI. Готовые темы: `@mdy-json-editor/web-embed/styles/light.css` и `/styles/dark.css` (аналоги есть в UI). По умолчанию светлая. Тема применяется атрибутом контейнера `data-jte-theme="light"` или `"dark"`; тёмную можно задать и классом `jte-theme-dark`.
+Include the styles once: `@mdy-json-editor/web-embed/styles.css` for web-embed (dialog/trigger styles are included there), or `@mdy-json-editor/ui/styles.css` for UI. Built-in themes: `@mdy-json-editor/web-embed/styles/light.css` and `/styles/dark.css` (equivalents exist in UI). The default is light. Apply a theme with the container attribute `data-jte-theme="light"` or `"dark"`; dark can also be set with the `jte-theme-dark` class.
 
 ```tsx
 <div data-jte-theme="dark">
@@ -219,24 +237,4 @@ const theme = createTheme({ palette: { mode: 'light' } });
 </div>
 ```
 
-Для собственной темы переопределите CSS-переменные `--jte-fg`, `--jte-bg`, `--jte-border`, `--jte-accent`, `--jte-on-accent`, `--jte-head-bg`, `--jte-hover`, `--jte-active` и связанные переменные на контейнере. Поле, таблица, диалог, подсветка и диаграмма используют эти переменные, а не зашитые цвета. У встроенного поля флаг `autoDark` включает следование системной цветовой схеме; без него системная тёмная тема не выбирается автоматически. Встроив библиотеку в обычную веб-страницу, берите `@mdy-json-editor/web-embed` (минимум зависимостей), `@mdy-json-editor/ui/embedded-json-field` (поле без диаграммы и CodeMirror) или полный `@mdy-json-editor/ui` с диаграммой. YAML, диалог и CodeMirror в web-embed подключаются отдельными entry.
-
-## 10. Ограничения и рекомендации
-
-- Храните документ в одной модели (`createEditor`/`createYamlEditor`), если нескольким видам нужны общие состояния, история Undo/Redo и программные обновления. Управляемые `value`/`onChange` подходят для простой формы с внешним состоянием.
-- Не используйте `text` из подписки как параллельный управляемый `value` для того же поля: таблица работает с `editor`. Для программного изменения модели вызовите `model.setText()`, а не редактируйте строку копии.
-- `CodeEditor` требует установленных CodeMirror-зависимостей; `SchemaDiagram` импортируется из полного `@mdy-json-editor/ui`, а не из основного `web-embed`.
-- `Specified`-снимки, внешние схемы в диаграмме и настройки профилей в памяти действуют в текущей сессии; для постоянного хранения используйте свои обработчики/модель.
-- Для MUI используйте `ThemeProvider`; не-MUI приложения продолжают работать с `@mdy-json-editor/ui` или `@mdy-json-editor/web-embed` без пакетов MUI и Emotion.
-
-## 11. Где посмотреть примеры
-
-Веб-демо — только визуальная демонстрация библиотечного API. После `npm run dev:web` доступны [русская веб-страница](<../examples/web/index-ru.html>), [английская веб-страница](<../examples/web/index.html>), [русский MUI-пример](<../examples/web/mui-ru.html>) и [английский MUI-пример](<../examples/web/mui.html>). Для запуска без сервера выполните `npm run build:web`: готовые HTML открываются с диска. На веб-страницах управляемое поле, модели, YAML, CodeMirror, локализация, `JsonFieldTrigger`/`JsonFieldDialog` и `SchemaDiagram` показаны отдельными раскрываемыми карточками; MUI-страница демонстрирует адаптеры, `Drawer` и темы. Исходники этих примеров находятся в `examples/web/src/`.
-
-## 12. Проверка перед подключением
-
-1. Установите зависимости приложения и соберите нужные пакеты (`npm run build:ui`, `npm run build:web-embed`, `npm run build:mui` либо полный `npm run build`).
-2. Импортируйте только выбранные точки входа и подключите их CSS. Для YAML загружайте YAML-entry до первого рендера YAML-поля.
-3. Создайте поле с `value`/`onChange` или с моделью; проверьте правку значения, отмену, ошибку и режим `readOnly`.
-4. Добавьте диалог и проверьте Apply/OK/Cancel; включите `SchemaDiagram` только для JSON Schema и проверьте редактирование и сохранение состояния. Для перевода задайте `locale`/`messages` или `I18nProvider`.
-5. Для MUI оберните компоненты в `ThemeProvider` и переключите светлую/тёмную тему. Для кастомной темы проверьте важные вам элементы через `--jte-*`.
+For a custom theme, override the CSS variables `--jte-fg`, `--jte-bg`, `--jte-border`, `--jte-accent`, `--jte-on-accent`, `--jte-head-bg`, `--jte-hover`, `--jte-active` and related variables on the container. Fields, tables, dialogs, syntax highlighting and the diagram use these variables instead of hardcoded colors. On the embedded field, `autoDark` enables following the system color scheme; without it, the system dark theme is not selected automatically. When embedding the library in a regular web page, use `@mdy-json-editor/web-embed` (minimum dependencies), `@mdy-json-editor/ui/embedded-json-field` (field without diagram or CodeMirror) or the full `@mdy-json-editor/ui` with the diagram. YAML, dialog and CodeMirror in web-embed are connected through separate entry points.

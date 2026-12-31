@@ -4,16 +4,17 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it } from 'vitest';
+import { expect, it } from '@jest/globals';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { render } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { EmbeddedJsonField } from './EmbeddedJsonField.js';
 
-const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
-const darkPreset = readFileSync(join(__dirname, 'styles', 'dark.css'), 'utf8');
-const lightPreset = readFileSync(join(__dirname, 'styles', 'light.css'), 'utf8');
+const sourceRoot = resolve(process.cwd(), 'packages/ui/src');
+const css = readFileSync(join(sourceRoot, 'styles.css'), 'utf8');
+const darkPreset = readFileSync(join(sourceRoot, 'styles', 'dark.css'), 'utf8');
+const lightPreset = readFileSync(join(sourceRoot, 'styles', 'light.css'), 'utf8');
 
 /** Строки правил без блока токенов (до первой закрывающей скобки блока .jte-field/.jte-dialog). */
 function ruleLines(source: string): string[] {
@@ -125,9 +126,9 @@ it('keeps tree guides readable in both themes (contrast >= 3:1)', () => {
     ['dark', darkPreset, ['jte-bg', 'jte-zebra', 'jte-nested-bg', 'jte-hover']],
   ] as const) {
     const guide = token(source, 'jte-tree-guide');
-    expect(guide, `${name}: --jte-tree-guide`).toBeTruthy();
+    expect(guide).toBeTruthy();
     for (const bg of backgrounds) {
-      expect(ratio(guide, token(source, bg)), `${name}: --jte-tree-guide on --${bg}`).toBeGreaterThanOrEqual(3);
+      expect(ratio(guide, token(source, bg))).toBeGreaterThanOrEqual(3);
     }
   }
 });
