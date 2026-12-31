@@ -400,15 +400,15 @@ function AppBody({ initialText, language, onLanguageChange }: AppProps & { langu
       <div className="app-menubar">
         {provider.available && (
           <span className="app-toolbar" role="toolbar" aria-label={tr('app.fileActions')}>
-            <button type="button" className="tool" onClick={() => void open()} title={`${tr('app.open')} (Ctrl+O)`}>
-              {tr('app.open')}
+            <button type="button" className="tool tool-icon" onClick={() => void open()} aria-label={tr('app.open')} title={`${tr('app.open')} (Ctrl+O)`}>
+              📂
             </button>
-            <button type="button" className="tool" onClick={() => void save()} title={`${tr('app.save')} (Ctrl+S)`} disabled={!dirty && filePath !== null}>
-              {tr('app.save')}
+            <button type="button" className="tool tool-icon" onClick={() => void save()} aria-label={tr('app.save')} title={`${tr('app.save')} (Ctrl+S)`} disabled={!dirty && filePath !== null}>
+              💾
             </button>
             <span className="app-split" ref={saveAsMenuRef}>
-              <button type="button" className="tool" onClick={() => void saveAs()} title={`${tr('app.saveAs')} (Ctrl+Shift+S)`}>
-                {tr('app.saveAs')}
+              <button type="button" className="tool tool-icon" onClick={() => void saveAs()} aria-label={tr('app.saveAs')} title={`${tr('app.saveAs')} (Ctrl+Shift+S)`}>
+                📝
               </button>
               <button
                 type="button"
