@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell } from 'electron';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { extensionFor, FILE_FILTERS, formatFromPath, readDocument, writeDocument, type DocFormat } from './files';
@@ -68,17 +68,52 @@ function buildMenu(): void {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+/**
+ * Цвета встроенного заголовка окна (titleBarOverlay) под тему.
+ * Windows: системные кнопки остаются, фон и иконки перекрашиваются;
+ * белая полоса стандартного заголовка исчезает.
+ */
+const OVERLAY_COLORS = {
+  light: { color: '#ffffff', symbolColor: '#1f2328' },
+  dark: { color: '#161b22', symbolColor: '#e6edf3' },
+} as const;
+
+/** Применяет цвета встроенного заголовка к текущей теме (Windows/Linux). */
+function applyTitleBarOverlay(theme: Exclude<MenuTheme, 'system'> | 'dark' | 'light'): void {
+  if (process.platform === 'darwin' || !mainWindow) return;
+  const colors = theme === 'dark' ? OVERLAY_COLORS.dark : OVERLAY_COLORS.light;
+  try {
+    mainWindow.setTitleBarOverlay(colors);
+  } catch {
+    // Не все платформы поддерживают overlay: остаётся стандартный заголовок.
+  }
+}
+
 /** Смена темы: запоминаем, перестраиваем меню и сообщаем окну. */
 function setTheme(theme: AppTheme): void {
   currentTheme = theme;
   buildMenu();
+  if (theme !== 'system') applyTitleBarOverlay(theme);
   send(`view:theme${theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'}` as MenuCommand);
 }
 
 function createWindow(): void {
+  // Встроенный заголовок: системные кнопки остаются, фон следует теме окна.
+  // frame остаётся стандартным; на Windows overlay красит полосу заголовка.
+  const useOverlay = process.platform !== 'darwin';
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
+    ...(useOverlay
+      ? {
+          titleBarStyle: 'hidden' as const,
+          titleBarOverlay: {
+            color: currentTheme === 'dark' ? OVERLAY_COLORS.dark.color : OVERLAY_COLORS.light.color,
+            symbolColor: currentTheme === 'dark' ? OVERLAY_COLORS.dark.symbolColor : OVERLAY_COLORS.light.symbolColor,
+            height: 36,
+          },
+        }
+      : {}),
     // Иконка окна: в разработке — из build/, в собранном приложении — из resources.
     // На Windows — ICO (рекомендация Electron для корректной иконки окна и панели задач).
     icon: app.isPackaged
@@ -261,6 +296,11 @@ app.on('ready', () => {
   currentLanguage = readSettings(app.getPath('userData')).language ?? 'ru';
   buildMenu();
   createWindow();
+  // Системная тема «System» и её смена: overlay следует системной схеме.
+  if (currentTheme === 'system') applyTitleBarOverlay(nativeTheme.shouldUseDarkColors ? 'dark' : 'light');
+  nativeTheme?.on('updated', () => {
+    if (currentTheme === 'system') applyTitleBarOverlay(nativeTheme.shouldUseDarkColors ? 'dark' : 'light');
+  });
 });
 
 app.on('window-all-closed', () => {
