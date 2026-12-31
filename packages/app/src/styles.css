@@ -43,16 +43,82 @@ body {
   background: var(--app-bg);
 }
 
-.app-head {
-  /* Под встроенным заголовком окна (titleBarOverlay): контент не заезжает
-     под системные кнопки; высота overlay передаётся средой как отступ. */
-  padding-top: calc(8px + env(titlebar-area-height, 0px));
+/* Верхний заголовок окна: системные кнопки справа, остальная полоса — drag. */
+.app-titlebar {
+  height: 36px;
+  flex: none;
   display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 8px 14px;
+  align-items: center;
+  -webkit-app-region: drag;
+  app-region: drag;
   background: var(--app-panel);
   border-bottom: 1px solid var(--app-border);
+  /* Справа — ширина системных кнопок Windows + 12px запаса: бейдж файла
+     не наезжает на них даже при сужении окна. */
+  padding-right: calc(100vw - env(titlebar-area-width, calc(100vw - 138px)) + 12px);
+}
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.app-brand svg {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.app-doc-badge {
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+  padding: 2px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--app-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-doc-dirty {
+  color: var(--app-fg);
+  border-color: var(--jte-warning-border, #d4a72c);
+}
+
+.app-dirty-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--jte-warning, #9a6700);
+}
+
+/* Панель инструментов под заголовком: все кнопки в один ряд 32 px. */
+.app-menubar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  background: var(--app-panel);
+  border-bottom: 1px solid var(--app-border);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.app-menubar .tool,
+.app-menubar .format-pick select {
+  height: 28px;
+  white-space: nowrap;
 }
 
 .app-note {
@@ -118,6 +184,88 @@ body {
   background: #f3f4f6;
 }
 
+.tool:disabled {
+  color: #57606a;
+  background: var(--app-panel);
+  cursor: not-allowed;
+}
+
+/* Кнопка-иконка (undo/redo): компактный квадрат с центрированным глифом. */
+.tool-icon {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Сплит-кнопка «Сохранить как»: основная часть + каретка с выпадающим меню. */
+.app-split {
+  position: relative;
+  display: inline-flex;
+}
+
+.app-split .tool:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.tool-caret {
+  min-width: 20px;
+  width: 20px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: none;
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-split-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1000;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-panel);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 24%);
+}
+
+.app-split-menu button {
+  font: inherit;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.app-split-menu button:hover {
+  background: #f3f4f6;
+}
+
+.app-split-hint {
+  color: var(--app-muted);
+  font-size: 11px;
+}
+
 .grid-panel {
   padding: 10px;
 }
@@ -163,12 +311,26 @@ body {
 
 .view-switch {
   display: inline-flex;
-  gap: 4px;
+  /* Segmented control: единая рамка, сегменты без собственных границ. */
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.view-switch .tool {
+  border: none;
+  border-radius: 0;
+  height: 28px;
+}
+
+.view-switch .tool + .tool {
+  border-left: 1px solid var(--app-border);
 }
 
 .view-switch .tool[aria-pressed='true'] {
   background: #e8f0fe;
-  border-color: #4c8bf5;
+  color: #0550ae;
+  font-weight: 600;
 }
 
 /* ─── Тулбар и состояние документа ───────────────────────────────────────── */
@@ -186,15 +348,7 @@ body {
   margin: 0 2px;
 }
 
-.app-doc {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--app-fg);
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* (Бейдж файла переехал в заголовок окна: .app-doc-badge.) */
 
 .app-kind {
   font-size: 12px;
@@ -378,8 +532,21 @@ body {
   color: #e6edf3;
 }
 
+.app[data-jte-theme='dark'] .view-switch .tool[aria-pressed='true'] {
+  border-color: transparent;
+}
+
+.app[data-jte-theme='dark'] .app-split-menu {
+  background: var(--app-panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 55%);
+}
+
+.app[data-jte-theme='dark'] .app-split-menu button:hover {
+  background: #1c2128;
+}
+
 .app[data-jte-theme='dark'] .tool:disabled {
-  color: #6e7681;
+  color: #9198a1;
 }
 
 .app[data-jte-theme='dark'] .format-pick select {

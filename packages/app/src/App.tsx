@@ -16,7 +16,7 @@ import {
   type EditorModel,
   type SchemaDisplaySettings,
 } from '@mdy-json-editor/core';
-import { I18nProvider, EmbeddedJsonField, SchemaDiagram, useT, type LocaleCode, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
+import { AppIcon, I18nProvider, EmbeddedJsonField, SchemaDiagram, useT, type LocaleCode, type TextLocation, type TextViewHandle } from '@mdy-json-editor/ui';
 import { createFileProvider, suggestedName } from './fileProvider';
 import { SettingsDialog, type YamlParserChoice } from './SettingsDialog';
 
@@ -349,6 +349,26 @@ function AppBody({ initialText, language, onLanguageChange }: AppProps & { langu
   };
 
   const kind = editor.documentKind;
+  /** Открыто ли выпадающее меню сплит-кнопки «Сохранить как». */
+  const [saveAsOpen, setSaveAsOpen] = useState(false);
+  const saveAsMenuRef = useRef<HTMLSpanElement | null>(null);
+
+  // Клик вне выпадающего меню или Esc закрывает его.
+  useEffect(() => {
+    if (!saveAsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target as HTMLElement).closest('.app-split')) setSaveAsOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSaveAsOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [saveAsOpen]);
 
   return (
     <div
@@ -363,8 +383,21 @@ function AppBody({ initialText, language, onLanguageChange }: AppProps & { langu
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
     >
-      <header className="app-head">
-        <strong>MDY JSON Editor</strong>
+      {/* Верхний заголовок окна: drag-зона, слева бренд, по центру бейдж файла,
+          справа — зазор под системные кнопки (env(titlebar-area-width)). */}
+      <header className="app-titlebar">
+        <span className="app-brand">
+          <AppIcon />
+          <strong>MDY JSON Editor</strong>
+        </span>
+        <span className={`app-doc-badge${dirty ? ' app-doc-dirty' : ''}`} title={filePath ?? undefined}>
+          {fileName ?? tr('app.untitled')}
+          {dirty && <span className="app-dirty-dot" aria-label={tr('app.unsavedChanges')} />}
+        </span>
+      </header>
+
+      {/* Панель инструментов: файлы, история, формат, режимы, настройки. */}
+      <div className="app-menubar">
         {provider.available && (
           <span className="app-toolbar" role="toolbar" aria-label={tr('app.fileActions')}>
             <button type="button" className="tool" onClick={() => void open()} title={`${tr('app.open')} (Ctrl+O)`}>
@@ -373,22 +406,36 @@ function AppBody({ initialText, language, onLanguageChange }: AppProps & { langu
             <button type="button" className="tool" onClick={() => void save()} title={`${tr('app.save')} (Ctrl+S)`} disabled={!dirty && filePath !== null}>
               {tr('app.save')}
             </button>
-            <button type="button" className="tool" onClick={() => void saveAs()} title={`${tr('app.saveAs')} (Ctrl+Shift+S)`}>
-              {tr('app.saveAs')}
-            </button>
+            <span className="app-split" ref={saveAsMenuRef}>
+              <button type="button" className="tool" onClick={() => void saveAs()} title={`${tr('app.saveAs')} (Ctrl+Shift+S)`}>
+                {tr('app.saveAs')}
+              </button>
+              <button
+                type="button"
+                className="tool tool-caret"
+                aria-haspopup="menu"
+                aria-expanded={saveAsOpen}
+                aria-label={tr('app.saveAs')}
+                title={`${tr('app.saveAs')} (Ctrl+Shift+S)`}
+                onClick={() => setSaveAsOpen(value => !value)}
+              >
+                ▾
+              </button>
+              {saveAsOpen && (
+                <span className="app-split-menu" role="menu">
+                  <button type="button" role="menuitem" onClick={() => { setSaveAsOpen(false); void saveAs(); }}>
+                    {tr('app.saveAs')}
+                    <span className="app-split-hint">Ctrl+Shift+S</span>
+                  </button>
+                </span>
+              )}
+            </span>
             <span className="toolbar-sep" aria-hidden="true" />
-            <button type="button" className="tool" onClick={() => editor.undo()} disabled={!editor.canUndo} title={`${tr('common.undo')} (Ctrl+Z)`}>
-              {tr('common.undo')}
+            <button type="button" className="tool tool-icon" onClick={() => editor.undo()} disabled={!editor.canUndo} aria-label={tr('common.undo')} title={`${tr('common.undo')} (Ctrl+Z)`}>
+              ↩
             </button>
-            <button type="button" className="tool" onClick={() => editor.redo()} disabled={!editor.canRedo} title={`${tr('common.redo')} (Ctrl+Y)`}>
-              {tr('common.redo')}
-            </button>
-            <span className="toolbar-sep" aria-hidden="true" />
-            <button type="button" className="tool" onClick={() => editor.expandAll()} title={tr('app.expandAll')}>
-              {tr('app.expandAll')}
-            </button>
-            <button type="button" className="tool" onClick={() => editor.collapseAll()} title={tr('app.collapseAll')}>
-              {tr('app.collapseAll')}
+            <button type="button" className="tool tool-icon" onClick={() => editor.redo()} disabled={!editor.canRedo} aria-label={tr('common.redo')} title={`${tr('common.redo')} (Ctrl+Y)`}>
+              ↪
             </button>
           </span>
         )}
@@ -426,16 +473,12 @@ function AppBody({ initialText, language, onLanguageChange }: AppProps & { langu
             <option value="yaml">YAML</option>
           </select>
         </label>
-        <span className="app-doc" title={filePath ?? undefined}>
-          {fileName ?? tr('app.untitled')}
-          {dirty ? ' •' : ''}
-        </span>
         {provider.available && (
           <button type="button" className="tool" onClick={() => setSettingsOpen(true)} title={`${tr('app.settingsButton')} (Ctrl+,)`}>
             {tr('app.settingsButton')}
           </button>
         )}
-      </header>
+      </div>
 
       {message && (
         <div className="app-banner" role="alert">
@@ -458,7 +501,6 @@ function AppBody({ initialText, language, onLanguageChange }: AppProps & { langu
               onShowText={showText}
               onActiveChange={setActiveNodeId}
               hideUndoRedo
-              hideExpandCollapse={provider.available}
             />
           </section>
         )}

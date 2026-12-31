@@ -190,6 +190,7 @@
   "app.view.split": "Рядом",
   "app.view.diagram": "Диаграмма",
   "app.format": "Формат",
+  "app.unsavedChanges": "Есть несохранённые изменения",
   "app.untitled": "Без имени",
   "app.fileActions": "Действия с файлом",
   "app.tableView": "Таблица",
