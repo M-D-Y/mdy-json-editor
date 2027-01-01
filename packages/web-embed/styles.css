@@ -76,6 +76,7 @@
   --jte-type-array-bg: #eef3da;
   /* Текст и рамки бейджей типов: контрастнее фона. */
   --jte-type-text: #1f2328;
+  --jte-type-text-muted: #57606a;
   --jte-type-string-border: #9fd3c4;
   --jte-type-number-border: #dcc79a;
   --jte-type-integer-border: #e8a9b1;
@@ -190,6 +191,7 @@
   --jte-type-object-bg: #1d2740;
   --jte-type-array-bg: #2a3318;
   --jte-type-text: #e6edf3;
+  --jte-type-text-muted: #9198a1;
   --jte-type-string-border: #2f6b5c;
   --jte-type-number-border: #6b5a2b;
   --jte-type-integer-border: #7a3a41;
@@ -300,6 +302,7 @@
     --jte-type-object-bg: #1d2740;
     --jte-type-array-bg: #2a3318;
     --jte-type-text: #e6edf3;
+  --jte-type-text-muted: #9198a1;
     --jte-type-string-border: #2f6b5c;
     --jte-type-number-border: #6b5a2b;
     --jte-type-integer-border: #7a3a41;
@@ -774,7 +777,7 @@
   text-transform: lowercase;
   background: var(--jte-type-null-bg);
   border: 1px solid var(--jte-type-null-border);
-  color: var(--jte-type-text);
+  color: var(--jte-type-text-muted, var(--jte-type-text));
 }
 
 .jte-type-string { background: var(--jte-type-string-bg); border-color: var(--jte-type-string-border); }
