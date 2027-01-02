@@ -27,7 +27,7 @@ for (const file of files) {
   const rel = relative(source, file).replaceAll('\\', '/');
   const outfile = join(work, rel.replace(/\.tsx?$/, '.test.cjs'));
   // Bundle everything except Node built-ins and @jest/globals: esbuild interops
-  // ESM-only packages (MUI 7) correctly, while require(esm) under Node 26 does not.
+  // ESM-only packages (MUI 7) correctly, while the require(esm) interop differs between Node versions.
   await build({
     entryPoints: [file],
     outfile,
