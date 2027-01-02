@@ -1400,8 +1400,9 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   {renderCell(node, column)}
                 </div>
               ))}
-              {/* Переключатель List/Table — поверх правого края строки, в покое места не занимает. */}
-              {node.kind === 'array' && !columns.includes('actions') && arrayModeSwitch(node, true)}
+              {/* Переключатель List/Table — у развёрнутых массивов: на свёрнутой (▸)
+                  строке он не нужен, вид таблицы всё равно показывает блок. */}
+              {node.kind === 'array' && node.expanded && !columns.includes('actions') && arrayModeSwitch(node, true)}
               {/* Цветовая полоса глубины — у самого правого края окна. */}
               {node.depth > 0 && (
                 <span className={`jte-depth-bar jte-depth-${node.depth % 6}`} aria-hidden="true" />

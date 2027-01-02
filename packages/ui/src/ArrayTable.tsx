@@ -99,8 +99,8 @@ export function ArrayTable({
   const scalarMode = fields.length === 0;
   const columns = scalarMode ? [VALUE_COLUMN] : fields;
   const items = owner.children.slice(0, limit);
-  const gridStyle = { gridTemplateColumns: `56px repeat(${columns.length}, minmax(140px, 1fr))` };
-  const minWidth = 56 + 140 * columns.length;
+  const gridStyle = { gridTemplateColumns: `56px repeat(${columns.length}, minmax(80px, 160px))` };
+  const minWidth = 56 + 80 * columns.length;
 
   const startEdit = (field: string, column: ArrayColumn, typedChar?: string, itemId?: string) => {
     if (readOnly || editing) return;
@@ -182,7 +182,12 @@ export function ArrayTable({
     } else if (!child) {
       content = <span className="jte-array-missing" />;
     } else if (child.kind === 'value') {
-      content = <span className="jte-value">{displayValue(child.value)}</span>;
+      // Те же цвета типов, что в дереве: string зелёным, number/integer оранжевым.
+      content = (
+        <span className={`jte-value jte-value-${child.valueType}${child.value === null ? ' jte-value-null' : ''}`}>
+          {displayValue(child.value)}
+        </span>
+      );
     } else {
       content = (
         <>
@@ -233,7 +238,14 @@ export function ArrayTable({
   };
 
   return (
-    <div className="jte-array" role="table" aria-label={t('tree.arrayAsTable', { key: owner.key ?? t('type.array') })}>
+    <div
+      className="jte-array"
+      role="table"
+      aria-label={t('tree.arrayAsTable', { key: owner.key ?? t('type.array') })}
+      // Отступ уровня вложенности: слева остаются целыми линии-направляющие родителей,
+      // подтаблица не «разрезает» дерево и не растягивается на всю ширину.
+      style={{ marginLeft: owner.depth * 16 }}
+    >
       <div className="jte-array-inner" style={{ minWidth }}>
         <div role="row" className="jte-array-row jte-array-head" style={gridStyle}>
           <div className="jte-array-index">#</div>
