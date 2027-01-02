@@ -242,6 +242,7 @@
   --jte-zebra: #161c24;
   --jte-guide: #5a6673;
   --jte-tree-guide: #5f6c7a;
+  --jte-mode-inactive: #9198a1;
   --jte-root-bg: #1b2129;
   --jte-toggle-fg: #c9d1d9;
   --jte-row-line: #2f3a46;
@@ -353,6 +354,7 @@
     --jte-zebra: #161c24;
     --jte-guide: #5a6673;
     --jte-tree-guide: #5f6c7a;
+    --jte-mode-inactive: #9198a1;
     --jte-root-bg: #1b2129;
     --jte-toggle-fg: #c9d1d9;
     --jte-row-line: #2f3a46;
@@ -718,6 +720,12 @@
   --jte-tree-guide: var(--jte-on-path-guide);
 }
 
+/* Тёмная тема: контрастный серый для неактивной кнопки переключателя. */
+[data-jte-theme='dark'] .jte-tool.jte-mode-btn,
+.jte-theme-dark .jte-tool.jte-mode-btn {
+  color: #9198a1;
+}
+
 .jte-key-text {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1048,8 +1056,9 @@
   opacity: 1;
 }
 
-.jte-mode-btn {
-  opacity: 0.55;
+.jte-tool.jte-mode-btn {
+  /* Неактивная кнопка переключателя читается: контрастный серый вместо opacity. */
+  color: var(--jte-mode-inactive, #475569);
 }
 
 .jte-mode-btn[aria-pressed="true"] {
@@ -1066,6 +1075,11 @@
 .jte-array {
   overflow-x: auto;
   border-bottom: 1px solid var(--jte-border);
+  /* Подтаблица — отдельный блок: фон отделяет её от строк дерева. */
+  background: var(--jte-bg);
+  border: 1px solid var(--jte-border);
+  border-radius: 4px;
+  margin-bottom: 4px;
 }
 
 .jte-array-inner {

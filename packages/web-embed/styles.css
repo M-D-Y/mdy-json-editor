@@ -127,6 +127,7 @@
   /* Зебра строк и направляющие вложенности. */
   --jte-zebra: #f8f9fa;
   --jte-guide: #d0d0d0;
+  --jte-mode-inactive: #475569;
   /* Направляющие дерева контрастнее разделителей колонок (≥ 3:1 на фонах строк). */
   --jte-tree-guide: #888888;
   --jte-root-bg: #f0f2f5;
@@ -241,6 +242,7 @@
   --jte-type-null-badge-border: #4a5360;
   --jte-zebra: #161c24;
   --jte-guide: #5a6673;
+  --jte-mode-inactive: #9198a1;
   --jte-tree-guide: #5f6c7a;
   --jte-root-bg: #1b2129;
   --jte-toggle-fg: #c9d1d9;
@@ -352,6 +354,7 @@
     --jte-type-null-badge-border: #4a5360;
     --jte-zebra: #161c24;
     --jte-guide: #5a6673;
+  --jte-mode-inactive: #9198a1;
     --jte-tree-guide: #5f6c7a;
     --jte-root-bg: #1b2129;
     --jte-toggle-fg: #c9d1d9;
