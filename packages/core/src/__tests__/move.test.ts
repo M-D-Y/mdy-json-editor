@@ -42,8 +42,8 @@ describe('move', () => {
     expect(moved.id).toBe(idOf(editor, ['b']));
     must(editor.move(moved.id, 'up'));
     expect(editor.text).toBe('{\n  "a": 1,\n  "b": 2,\n  "c": 3\n}');
-    expect(editor.move(idOf(editor, ['a']), 'up')).toMatchObject({ ok: false, error: 'Already at the top' });
-    expect(editor.move(idOf(editor, ['c']), 'down')).toMatchObject({ ok: false, error: 'Already at the bottom' });
+    expect(editor.move(idOf(editor, ['a']), 'up')).toMatchObject({ ok: false, code: 'move-edge', params: { direction: 'up' } });
+    expect(editor.move(idOf(editor, ['c']), 'down')).toMatchObject({ ok: false, code: 'move-edge', params: { direction: 'down' } });
     expect(editor.move(idOf(editor, []), 'down')).toMatchObject({ ok: false });
   });
 
@@ -86,7 +86,7 @@ describe('move', () => {
     expect(editor.redo()).toBe(true);
     expect(editor.text).toBe('{\n  "b": 2,\n  "a": 1\n}');
     const inline = createEditor({ text: '{"a": 1, "b": 2}' });
-    expect(inline.move(idOf(inline, ['a']), 'down')).toMatchObject({ ok: false, error: 'Move is not supported here' });
+    expect(inline.move(idOf(inline, ['a']), 'down')).toMatchObject({ ok: false, code: 'move-unsupported' });
     expect(inline.text).toBe('{"a": 1, "b": 2}');
   });
 });

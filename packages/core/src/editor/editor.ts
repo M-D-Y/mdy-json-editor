@@ -26,6 +26,7 @@ import type {
   TextPosition,
 } from '../document/index.js';
 import { JsonBackend } from '../document/jsonBackend.js';
+import { editError, type EditError, type EditErrorCode } from './editError.js';
 import { YamlBackend } from '../document/yamlBackend.js';
 import { LineIndex } from '../document/lineIndex.js';
 import { applyTextEdit, applyTextEdits, type TextEdit } from '../document/textEdit.js';
@@ -75,16 +76,24 @@ export interface HistoryOptions {
   group?: string;
 }
 
-export type EditResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
+export type EditResult<T = undefined> =
+  | { ok: true; value: T }
+  | { ok: false; code: EditErrorCode; params?: Readonly<Record<string, string | number>>; message?: string };
 
 export interface Selection {
   nodeId: string;
   column: string;
 }
 
-type Coerced = { ok: true; value: EditValue } | { ok: false; error: string };
+type Coerced = { ok: true; value: EditValue } | { ok: false; code: EditErrorCode; params?: Readonly<Record<string, string | number>> };
 
-const fail = <T>(error: string): EditResult<T> => ({ ok: false, error });
+const fail = <T>(code: EditErrorCode, params?: Record<string, string | number>, message?: string): EditResult<T> =>
+  message === undefined ? { ok: false, code, params } : { ok: false, code, params, message };
+
+/** Преобразует ошибку с кодом в результат правки. */
+function failError<T>(error: EditError): EditResult<T> {
+  return { ok: false, code: error.code, params: error.params, message: error.message };
+}
 
 /** Приводит ввод к значению заявленного типа. */
 function coerceValue(input: EditValue): Coerced {
@@ -100,8 +109,8 @@ function coerceValue(input: EditValue): Coerced {
     case 'number':
     case 'integer': {
       const n = typeof raw === 'number' ? raw : Number(String(raw ?? '').trim());
-      if (String(raw ?? '').trim() === '' || !Number.isFinite(n)) return { ok: false, error: 'Not a number' };
-      if (input.valueType === 'integer' && !Number.isInteger(n)) return { ok: false, error: 'Expected an integer' };
+      if (String(raw ?? '').trim() === '' || !Number.isFinite(n)) return { ok: false, code: 'not-number' };
+      if (input.valueType === 'integer' && !Number.isInteger(n)) return { ok: false, code: 'expected-integer' };
       return { ok: true, value: { kind: 'value', valueType: input.valueType, value: n } };
     }
   }
@@ -400,31 +409,31 @@ export class EditorModel {
   setValue(id: string, input: EditValue, options: HistoryOptions = {}): EditResult {
     const node = this._doc.index.get(id);
     const error = this._editableError(node);
-    if (error || !node) return fail(error ?? 'Node not found');
+    if (error || !node) return failError(error ?? editError('node-not-found'));
     const coerced = coerceValue(input);
-    if (!coerced.ok) return fail(coerced.error);
+    if (!coerced.ok) return fail(coerced.code, coerced.params);
     const edit = replaceValueEdit(this._context(), node, this._backend.serializeValue(coerced.value));
     return this._transact([edit], next => {
       const result = next.index.get(id);
       return result && matchesValue(result, coerced.value)
         ? null
-        : { ok: false, error: 'The edit could not be applied' };
+        : { ok: false, code: 'edit-not-applied' };
     }, options);
   }
 
   setKey(id: string, newKey: string, options: HistoryOptions = {}): EditResult<{ id: string }> {
     const node = this._doc.index.get(id);
     const error = this._editableError(node);
-    if (error || !node) return fail(error ?? 'Node not found');
-    if (node.key === null) return fail('Array items do not have keys');
-    if (newKey.trim() === '') return fail('Key must not be empty');
+    if (error || !node) return failError(error ?? editError('node-not-found'));
+    if (node.key === null) return fail('array-items-no-key');
+    if (newKey.trim() === '') return fail('key-empty');
     if (newKey === node.key) return { ok: true, value: { id } };
     const parent = node.parent ?? undefined;
-    if (!parent) return fail('Parent not found');
+    if (!parent) return fail('parent-not-found');
     if (parent.children.some(c => c !== node && c.key === newKey)) {
-      return fail(`Key "${newKey}" already exists`);
+      return fail('key-exists', { key: newKey });
     }
-    if (this._doc.format === 'yaml' && newKey === '<<') return fail('"<<": merge key is reserved');
+    if (this._doc.format === 'yaml' && newKey === '<<') return fail('key-reserved-merge');
     const edit = replaceKeyEdit(node, this._backend.serializeKey(newKey));
     const at = node.index ?? -1;
     return this._transact([edit], next => {
@@ -432,16 +441,16 @@ export class EditorModel {
       const child = result?.children[at];
       return child && child.key === newKey
         ? { ok: true, value: { id: child.id } }
-        : { ok: false, error: 'The edit could not be applied' };
+        : { ok: false, code: 'edit-not-applied' };
     }, options);
   }
 
   remove(id: string, options: HistoryOptions = {}): EditResult {
     const node = this._doc.index.get(id);
     const error = this._editableError(node);
-    if (error || !node) return fail(error ?? 'Node not found');
+    if (error || !node) return failError(error ?? editError('node-not-found'));
     const owner = node.parent;
-    if (!owner) return fail('The root node cannot be removed');
+    if (!owner) return fail('root-remove');
     const ownerId = owner.id;
     const count = owner.children.length;
     const edits = removeNodeEdit(this._context(), node);
@@ -449,7 +458,7 @@ export class EditorModel {
       const parent = next.index.get(ownerId);
       return parent && parent.children.length === count - 1
         ? null
-        : { ok: false, error: 'The edit could not be applied' };
+        : { ok: false, code: 'edit-not-applied' };
     }, options);
   }
 
@@ -457,16 +466,16 @@ export class EditorModel {
   move(id: string, direction: 'up' | 'down', options: HistoryOptions = {}): EditResult<{ id: string }> {
     const node = this._doc.index.get(id);
     const error = this._editableError(node);
-    if (error || !node) return fail(error ?? 'Node not found');
+    if (error || !node) return failError(error ?? editError('node-not-found'));
     const owner = node.parent;
     const index = node.index ?? -1;
-    if (!owner || index < 0) return fail('The root node cannot be moved');
+    if (!owner || index < 0) return fail('root-move');
     const target = direction === 'up' ? index - 1 : index + 1;
-    if (target < 0 || target >= owner.children.length) return fail(direction === 'up' ? 'Already at the top' : 'Already at the bottom');
+    if (target < 0 || target >= owner.children.length) return fail('move-edge', { direction });
     const sibling = owner.children[target];
     // Верхний из двух соседей вырезается и ставится сразу после нижнего.
     const edits = swapNodesEdit(this._context(), direction === 'up' ? sibling : node, direction === 'up' ? node : sibling);
-    if (!edits) return fail('Move is not supported here');
+    if (!edits) return fail('move-unsupported');
     const ownerId = owner.id;
     const key = node.key;
     const source = this._text.slice(node.range.start, node.range.nodeEnd);
@@ -475,7 +484,7 @@ export class EditorModel {
       const moved = parent?.children[target];
       // Для элемента объекта сверяется ключ, для элемента массива — исходный текст значения.
       const same = moved && (key !== null ? moved.key === key : nextText.slice(moved.range.start, moved.range.nodeEnd) === source);
-      return same ? { ok: true, value: { id: moved.id } } : { ok: false, error: 'The edit could not be applied' };
+      return same ? { ok: true, value: { id: moved.id } } : { ok: false, code: 'edit-not-applied' };
     }, options);
   }
 
@@ -492,41 +501,41 @@ export class EditorModel {
   ): EditResult<{ id: string }> {
     const parent = this._doc.index.get(parentId);
     const error = this._editableError(parent);
-    if (error || !parent) return fail(error ?? 'Node not found');
-    if (parent.kind === 'value' && parent.valueType !== 'null') return fail('Cannot add children to a scalar value');
-    if (parent.parent === null && parent.kind === 'value') return fail('Use setValue for the root node');
+    if (error || !parent) return failError(error ?? editError('node-not-found'));
+    if (parent.kind === 'value' && parent.valueType !== 'null') return fail('scalar-children');
+    if (parent.parent === null && parent.kind === 'value') return fail('child-set-value-root');
     const targetKind = parent.kind === 'array' ? 'array' : 'object';
     const isMap = targetKind === 'object';
 
     let key: string | null = null;
     if (isMap) {
       key = child.key ?? '';
-      if (key.trim() === '') return fail('Key must not be empty');
-      if (parent.children.some(c => c.key === key)) return fail(`Key "${key}" already exists`);
-      if (this._doc.format === 'yaml' && key === '<<') return fail('"<<": merge key is reserved');
+      if (key.trim() === '') return fail('key-empty');
+      if (parent.children.some(c => c.key === key)) return fail('key-exists', { key });
+      if (this._doc.format === 'yaml' && key === '<<') return fail('key-reserved-merge');
     } else if (child.key !== undefined) {
-      return fail('Array items do not have keys');
+      return fail('array-items-no-key');
     }
 
     const coerced = coerceValue(child.value);
-    if (!coerced.ok) return fail(coerced.error);
+    if (!coerced.ok) return fail(coerced.code, coerced.params);
     const valueText = this._backend.serializeValue(coerced.value);
     const childLine = isMap ? `${this._backend.serializeKey(key as string)}: ${valueText}` : valueText;
 
     const before = place.beforeId ? this._doc.index.get(place.beforeId) : undefined;
-    if (place.beforeId && (!before || before.parent !== parent)) return fail('Insert position not found');
+    if (place.beforeId && (!before || before.parent !== parent)) return fail('insert-position-not-found');
     const at = before ? (before.index ?? 0) : parent.children.length;
 
     const edits = insertChildEdits(this._context(), parent, childLine, before);
-    if (edits.length === 0) return fail('Cannot insert here');
+    if (edits.length === 0) return fail('cannot-insert');
     return this._transact(edits, next => {
       const result = next.index.get(parentId);
       const added = result?.children[at];
-      if (!result || result.kind !== targetKind || !added) return { ok: false, error: 'The edit could not be applied' };
-      if (isMap && added.key !== key) return { ok: false, error: 'The edit could not be applied' };
+      if (!result || result.kind !== targetKind || !added) return { ok: false, code: 'edit-not-applied' };
+      if (isMap && added.key !== key) return { ok: false, code: 'edit-not-applied' };
       return matchesValue(added, coerced.value)
         ? { ok: true, value: { id: added.id } }
-        : { ok: false, error: 'The edit could not be applied' };
+        : { ok: false, code: 'edit-not-applied' };
     }, options);
   }
 
@@ -573,11 +582,11 @@ export class EditorModel {
   setRequired(id: string, required: boolean, options: HistoryOptions = {}): EditResult {
     const node = this._doc.index.get(id);
     const error = this._editableError(node);
-    if (error || !node) return fail(error ?? 'Node not found');
-    if (!isSchemaKind(this.documentKind.kind)) return fail('Required is available only in schema documents');
-    if (!isSchemaProperty(node, this._schemaNodeSet())) return fail('Not a schema property');
+    if (error || !node) return failError(error ?? editError('node-not-found'));
+    if (!isSchemaKind(this.documentKind.kind)) return fail('required-only-schema');
+    if (!isSchemaProperty(node, this._schemaNodeSet())) return fail('not-schema-property');
     const owner = node.parent?.parent;
-    if (!owner || node.key === null) return fail('Parent schema not found');
+    if (!owner || node.key === null) return fail('parent-schema-missing');
     if (isRequired(node) === required) return { ok: true, value: undefined };
 
     const list = requiredList(node);
@@ -614,8 +623,8 @@ export class EditorModel {
   ): EditResult {
     const node = this._doc.index.get(id);
     const error = this._editableError(node);
-    if (error || !node) return fail(error ?? 'Node not found');
-    if (!isSchemaKind(this.documentKind.kind)) return fail('Schema annotations are available only in schema documents');
+    if (error || !node) return failError(error ?? editError('node-not-found'));
+    if (!isSchemaKind(this.documentKind.kind)) return fail('schema-annotations-only');
 
     if (field === 'format') {
       if (value === null || value.trim() === '') return this._removeChildKey(node, 'format', options);
@@ -625,9 +634,9 @@ export class EditorModel {
     if (field === 'default') {
       if (value === null || value.trim() === '') return this._removeChildKey(node, 'default', options);
       const type = propertyInfoOf(node)?.defaultType ?? null;
-      if (!type) return fail('Default can be set only for scalar-typed properties');
+      if (!type) return fail('default-scalar-properties-only');
       const parsed = parseDefaultInput(value, type);
-      if (!parsed.ok) return fail(parsed.error);
+      if (!parsed.ok) return fail(parsed.code === 'not-number' ? 'not-number' : 'expected-integer');
       const valueType = parsed.value === null ? 'null' : scalarTypeOf(parsed.value);
       return this._setChildScalar(node, 'default', { kind: 'value', valueType, value: parsed.value }, options);
     }
@@ -653,9 +662,9 @@ export class EditorModel {
   setKeyword(id: string, key: string, valueText: string | null, options: HistoryOptions = {}): EditResult<{ id: string }> {
     const node = this._doc.index.get(id);
     const error = this._editableError(node);
-    if (error || !node) return fail(error ?? 'Node not found');
-    if (node.kind !== 'object') return fail('Schema node must be an object');
-    if (key.trim() === '' || key !== key.trim()) return fail('Keyword must not be empty or contain surrounding spaces');
+    if (error || !node) return failError(error ?? editError('node-not-found'));
+    if (node.kind !== 'object') return fail('schema-node-not-object');
+    if (key.trim() === '' || key !== key.trim()) return fail('keyword-empty-or-spaces');
     const child = node.children.find(item => item.key === key);
     if (valueText === null) {
       if (!child) return { ok: true, value: { id } };
@@ -666,24 +675,24 @@ export class EditorModel {
     try {
       parsed = JSON.parse(valueText);
     } catch {
-      return fail('Invalid JSON value');
+      return fail('invalid-json');
     }
     const verify = (next: ParsedDoc): EditResult<{ id: string }> | null => {
       const updated = next.index.get(id)?.children.find(item => item.key === key);
-      if (!updated) return { ok: false, error: 'The edit could not be applied' };
+      if (!updated) return { ok: false, code: 'edit-not-applied' };
       return JSON.stringify(valueOf(updated)) === JSON.stringify(parsed)
         ? { ok: true, value: { id: updated.id } }
-        : { ok: false, error: 'The edit could not be applied' };
+        : { ok: false, code: 'edit-not-applied' };
     };
     if (child) {
       const childError = this._editableError(child);
-      if (childError) return fail(childError);
+      if (childError) return failError<{ id: string }>(childError);
       const edit = replaceValueEdit(this._context(), child, valueText);
       return this._transact([edit], verify, options);
     }
     const line = `${this._backend.serializeKey(key)}: ${valueText}`;
     const edits = insertChildEdits(this._context(), node, line);
-    if (edits.length === 0) return fail('Cannot insert here');
+    if (edits.length === 0) return fail('cannot-insert');
     return this._transact(edits, verify, options);
   }
 
@@ -699,31 +708,31 @@ export class EditorModel {
   ): EditResult<{ id: string }> {
     const parent = this._doc.index.get(parentId);
     const error = this._editableError(parent);
-    if (error || !parent) return fail(error ?? 'Node not found');
-    if (parent.kind !== 'object') return fail('Parent must be an object');
-    if (key.trim() === '') return fail('Key must not be empty');
-    if (this._doc.format === 'yaml' && key === '<<') return fail('"<<": merge key is reserved');
-    if (parent.children.some(child => child.key === key)) return fail(`Key "${key}" already exists`);
+    if (error || !parent) return failError(error ?? editError('node-not-found'));
+    if (parent.kind !== 'object') return fail('parent-not-object');
+    if (key.trim() === '') return fail('key-empty');
+    if (this._doc.format === 'yaml' && key === '<<') return fail('key-reserved-merge');
+    if (parent.children.some(child => child.key === key)) return fail('key-exists', { key });
     let parsed: unknown;
     try {
       parsed = JSON.parse(valueText);
     } catch {
-      return fail('Invalid JSON value');
+      return fail('invalid-json');
     }
     const { beforeId, ...history } = options;
     const before = beforeId ? this._doc.index.get(beforeId) : undefined;
-    if (beforeId && (!before || before.parent !== parent)) return fail('Insert position not found');
+    if (beforeId && (!before || before.parent !== parent)) return fail('insert-position-not-found');
     const line = `${this._backend.serializeKey(key)}: ${valueText}`;
     const edits = insertChildEdits(this._context(), parent, line, before);
-    if (edits.length === 0) return fail('Cannot insert here');
+    if (edits.length === 0) return fail('cannot-insert');
     return this._transact(
       edits,
       next => {
         const updated = next.index.get(parentId)?.children.find(child => child.key === key);
-        if (!updated) return { ok: false, error: 'The edit could not be applied' };
+        if (!updated) return { ok: false, code: 'edit-not-applied' };
         return JSON.stringify(valueOf(updated)) === JSON.stringify(parsed)
           ? { ok: true, value: { id: updated.id } }
-          : { ok: false, error: 'The edit could not be applied' };
+          : { ok: false, code: 'edit-not-applied' };
       },
       history,
     );
@@ -743,9 +752,9 @@ export class EditorModel {
    */
   private _insertArrayWithItem(owner: DocNode, key: string, item: string, options: HistoryOptions): EditResult {
     const parentError = this._editableError(owner);
-    if (parentError) return fail(parentError);
-    if (owner.kind !== 'object') return fail('Parent must be an object');
-    if (owner.children.some(child => child.key === key)) return fail(`Key "${key}" already exists`);
+    if (parentError) return failError(parentError);
+    if (owner.kind !== 'object') return fail('parent-not-object');
+    if (owner.children.some(child => child.key === key)) return fail('key-exists', { key });
     const eol = this._doc.eol;
     const unit = this._doc.indentUnit;
     const itemText = this._backend.serializeValue({ kind: 'value', valueType: 'string', value: item });
@@ -754,13 +763,13 @@ export class EditorModel {
     if (isJson || owner.meta.flow === true) {
       const childLine = `${this._backend.serializeKey(key)}: [${itemText}]`;
       const edits = insertChildEdits(this._context(), owner, childLine);
-      if (edits.length === 0) return fail('Cannot insert here');
+      if (edits.length === 0) return fail('cannot-insert');
       return this._transact(edits, next => {
         const result = next.index.get(owner.id);
         const added = result?.children.find(child => child.key === key);
         return added && added.kind === 'array' && added.children.length === 1
           ? { ok: true, value: undefined }
-          : { ok: false, error: 'The edit could not be applied' };
+          : { ok: false, code: 'edit-not-applied' };
       }, options);
     }
     // Отступ поля берётся у первого существующего ребёнка.
@@ -769,13 +778,13 @@ export class EditorModel {
     const itemIndent = indent + unit;
     const childLine = `${this._backend.serializeKey(key)}:${eol}${itemIndent}- ${itemText}`;
     const edits = insertChildEdits(this._context(), owner, childLine);
-    if (edits.length === 0) return fail('Cannot insert here');
+    if (edits.length === 0) return fail('cannot-insert');
     return this._transact(edits, next => {
       const result = next.index.get(owner.id);
       const added = result?.children.find(child => child.key === key);
       return added && added.kind === 'array' && added.children.length === 1
         ? { ok: true, value: undefined }
-        : { ok: false, error: 'The edit could not be applied' };
+        : { ok: false, code: 'edit-not-applied' };
     }, options);
   }
 
@@ -790,9 +799,9 @@ export class EditorModel {
   private _replaceWithText(id: string, valueText: string, options: HistoryOptions = {}): EditResult {
     const node = this._doc.index.get(id);
     const error = this._editableError(node);
-    if (error || !node) return fail(error ?? 'Node not found');
+    if (error || !node) return failError(error ?? editError('node-not-found'));
     const edit = replaceValueEdit(this._context(), node, valueText);
-    return this._transact([edit], next => (next.index.has(id) ? null : { ok: false, error: 'The edit could not be applied' }), options);
+    return this._transact([edit], next => (next.index.has(id) ? null : { ok: false, code: 'edit-not-applied' }), options);
   }
 
   // ─── История ───────────────────────────────────────────────────────────────
@@ -842,10 +851,10 @@ export class EditorModel {
     this._emit();
   }
 
-  private _editableError(node: DocNode | undefined): string | undefined {
-    if (!this._doc.valid) return 'The document contains syntax errors and cannot be edited';
-    if (!node) return 'Node not found';
-    if (node.readonly) return 'This node is read-only';
+  private _editableError(node: DocNode | undefined): EditError | undefined {
+    if (!this._doc.valid) return editError('document-syntax');
+    if (!node) return editError('node-not-found');
+    if (node.readonly) return editError('node-readonly');
     return undefined;
   }
 
@@ -863,10 +872,10 @@ export class EditorModel {
     try {
       nextText = applyTextEdits(this._text, edits);
     } catch (e) {
-      return fail(e instanceof Error ? e.message : String(e));
+      return fail('other', undefined, e instanceof Error ? e.message : String(e));
     }
     const next = this._backend.parse(nextText);
-    if (!next.valid) return fail('The edit would produce an invalid document');
+    if (!next.valid) return fail('invalid-document');
     const checked = verify(next, nextText);
     if (checked && !checked.ok) return checked;
     const prev = this._text;

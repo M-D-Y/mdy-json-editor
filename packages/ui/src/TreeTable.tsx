@@ -12,6 +12,7 @@ import { ArrayTable, arrayFields, VALUE_COLUMN, type ArrayTableHandle } from './
 import { CellEditor } from './CellEditor.js';
 import { collapsedPreviewOf, displayKey, displayType, displayValue } from './format.js';
 import { useEditor } from './useEditor.js';
+import { useT } from './i18n.js';
 
 export type ColumnId = 'key' | 'type' | 'value' | 'actions' | 'required' | 'format' | 'enum' | 'default';
 /** Колонки свойств схемы (этап 5). */
@@ -257,7 +258,6 @@ function schemaCellText(column: SchemaColumnId, info: SchemaPropertyInfo): strin
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 const browserConfirm = (message: string): boolean => typeof window !== 'undefined' && window.confirm(message);
 
-const editBlockReason = (node: DocNode): string => (node.parent ? 'This node is read-only' : 'The root node cannot be edited here');
 
 /** Можно ли править узел в модели (не корень, не только чтение, документ без ошибок). */
 const canEditNode = (editor: EditorModel, node: DocNode): boolean => Boolean(node.parent) && !node.readonly && editor.valid;
@@ -271,9 +271,9 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     editor,
     columns: columnsProp,
     maxHeight = 360,
-    emptyText = 'No data',
+    emptyText,
     className,
-    ariaLabel = 'Document tree',
+    ariaLabel,
     readOnly = false,
     confirm = browserConfirm,
     onError,
@@ -283,6 +283,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
   ref,
 ) {
   const { rows } = useEditor(editor);
+  const { t, e } = useT();
+  const editBlockReason = (node: DocNode): string => (node.parent ? t('tree.nodeReadOnly') : t('tree.rootCannotEdit'));
   // Колонки Format/Enum/Default появляются, когда среди видимых строк есть свойства схемы;
   // явно переданные columns учитываются как есть.
   const columns = useMemo<readonly ColumnId[]>(() => {
@@ -808,11 +810,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     if (isSchemaColumn(column)) {
       const info = editor.getPropertyInfo(node.id);
       if (!info) {
-        report('Not a schema property');
+        report(t('err.notSchemaProperty'));
         return;
       }
       if (column === 'default' && info.defaultType === null) {
-        report('Default can be edited only for scalar-typed properties');
+        report(t('err.defaultScalarPropertiesOnly'));
         return;
       }
       if (!canEditNode(editor, node)) {
@@ -832,11 +834,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       return;
     }
     if (column === 'key' && node.key === null) {
-      report('Array items do not have keys');
+      report(t('err.arrayItemsNoKey'));
       return;
     }
     if (column === 'value' && node.valueType === 'null') {
-      report('null has nothing to edit: choose another value type');
+      report(t('tree.nullEdit'));
       return;
     }
     setEditing({ rowId: node.id, column, typedChar });
@@ -864,7 +866,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       next ? { beforeId: next.id } : {},
     );
     if (!result.ok) {
-      report(result.error);
+      report(e(result));
       return;
     }
     // Новое поле сразу получает имя: для него открывается редактор ключа.
@@ -876,7 +878,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     const node = activeNode();
     if (!node || !editable) return;
     if (!canEditNode(editor, node)) return report(editBlockReason(node));
-    if (node.children.length > 0 && !confirm(`Delete "${displayKey(node)}" with ${node.children.length} item(s) inside?`)) return;
+    if (node.children.length > 0 && !confirm(t('tree.deleteNested', { key: displayKey(node), count: node.children.length }))) return;
     // Выделение переходит к соседу на том же месте, иначе к родителю.
     const siblings = node.parent?.children ?? [];
     const neighbour = siblings[(node.index ?? 0) + 1]?.id ?? siblings[(node.index ?? 0) - 1]?.id ?? node.parent?.id;
@@ -889,7 +891,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     if (!canEditNode(editor, node)) return report(editBlockReason(node));
     const result = editor.move(node.id, direction);
     if (result.ok) setActive({ rowId: result.value.id, column: active?.column ?? 'value' });
-    else report(result.error);
+    else report(e(result));
   };
 
   useImperativeHandle(ref, () => ({ add, remove, moveUp: () => shift('up'), moveDown: () => shift('down') }));
@@ -1076,8 +1078,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
     <span
       className={`jte-mode${overlay ? ' jte-mode-overlay' : ''}`}
       role="group"
-      aria-label="Show the array as"
-      title={node.kind === 'array' ? undefined : 'Only arrays can be shown as a table'}
+      aria-label={t('tree.showAs')}
+      title={node.kind === 'array' ? undefined : t('tree.onlyArrays')}
       onMouseDown={event => event.stopPropagation()}
     >
       {[false, true].map(table => (
@@ -1090,7 +1092,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           tabIndex={-1}
           onClick={() => setArrayMode(node, table)}
         >
-          {table ? 'Table' : 'List'}
+          {table ? t('tree.table') : t('tree.list')}
         </button>
       ))}
     </span>
@@ -1158,7 +1160,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
               <button
                 type="button"
                 className="jte-toggle jte-toggle-inline"
-                aria-label={node.expanded ? 'Collapse' : 'Expand'}
+                aria-label={node.expanded ? t('tree.collapseNested') : t('tree.expandNested')}
                 aria-expanded={node.expanded}
                 tabIndex={-1}
                 onMouseDown={event => event.stopPropagation()}
@@ -1182,13 +1184,13 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
               >
                 {highlight(displayKey(node))}
               </span>
-              {node.meta.alias && <span className="jte-badge" title={'Alias of ' + node.meta.alias}>alias</span>}
+              {node.meta.alias && <span className="jte-badge" title={t('tree.aliasOf', { alias: node.meta.alias })}>alias</span>}
               {node.meta.anchor && (
-                <span className="jte-badge" title={'Anchor &' + node.meta.anchor}>
+                <span className="jte-badge" title={t('tree.anchor', { anchor: node.meta.anchor })}>
                   &
                 </span>
               )}
-              {node.readonly && !node.meta.alias && <span className="jte-badge" title="Read-only">ro</span>}
+              {node.readonly && !node.meta.alias && <span className="jte-badge" title={t('tree.readOnly')}>ro</span>}
             </>
           )}
         </div>
@@ -1201,8 +1203,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
             <>
               <span className={`jte-type jte-type-${node.valueType}`}>{displayType(node)}</span>
               {node.kind !== 'value' && (
-                <span className="jte-depth-badge" title="Maximum depth of the subtree">
-                  depth: {subtreeMaxDepth.get(node.id) ?? node.depth}
+                <span className="jte-depth-badge" title={t('tree.maxDepth')}>
+                  {t('tree.depthSuffix', { depth: subtreeMaxDepth.get(node.id) ?? node.depth })}
                 </span>
               )}
             </>
@@ -1221,14 +1223,14 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
               <input
                 type="checkbox"
                 className="jte-required-check"
-                aria-label={`Required ${node.key ?? ''}`.trim()}
+                aria-label={t('cell.requiredFor', { key: node.key ?? '' })}
                 checked={info.required}
                 disabled={!editable}
                 tabIndex={-1}
                 onMouseDown={event => event.stopPropagation()}
                 onChange={event => {
                   const result = editor.setRequired(node.id, event.target.checked);
-                  if (!result.ok) report(result.error);
+                  if (!result.ok) report(e(result));
                 }}
               />
             ) : null}
@@ -1261,8 +1263,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
               type="button"
               className="jte-value jte-value-preview jte-preview-btn"
               tabIndex={-1}
-              aria-label={`Expand ${displayKey(node)}`}
-              title="Expand"
+              aria-label={t('tree.expandLabel', { label: displayKey(node) })}
+              title={t('tree.expandNested')}
               onMouseDown={event => event.stopPropagation()}
               onClick={event => {
                 event.stopPropagation();
@@ -1438,8 +1440,8 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
           ref={searchRef}
           type="search"
           className="jte-find-input"
-          placeholder="Find key, value or path (Ctrl+F)"
-          aria-label="Find in document"
+          placeholder={t('tree.search')}
+          aria-label={t('tree.searchDocument')}
           value={query}
           onChange={event => setQuery(event.target.value)}
           onKeyDown={event => {
@@ -1453,11 +1455,11 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
             }
           }}
         />
-        {debouncedQuery.trim() !== '' && <span className="jte-find-count">{matches.length} found</span>}
+        {debouncedQuery.trim() !== '' && <span className="jte-find-count">{t('tree.found', { count: matches.length })}</span>}
         <button
           type="button"
           className="jte-tool"
-          aria-label="Previous match"
+          aria-label={t('tree.previousMatch')}
           disabled={matches.length === 0}
           onClick={() => goToMatch(searchIndex - 1)}
         >
@@ -1466,23 +1468,23 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         <button
           type="button"
           className="jte-tool"
-          aria-label="Next match"
+          aria-label={t('tree.nextMatch')}
           disabled={matches.length === 0}
           onClick={() => goToMatch(searchIndex + 1)}
         >
           ↓
         </button>
         <button type="button" className="jte-tool" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>
-          Filters
+          {t('tree.filters')}
         </button>
         <button
           type="button"
           className="jte-tool"
           aria-pressed={compact}
-          title="Compact rows (26px) instead of comfortable (30px)"
+          title={t('tree.compactHint')}
           onClick={() => setDensity(compact ? 'comfortable' : 'compact')}
         >
-          Compact
+          {t('tree.compact')}
         </button>
       </div>
       {filtersOpen && (
@@ -1495,26 +1497,26 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
             ))}
           </span>
           <label className="jte-filter-option">
-            Depth ≤
+            {t('tree.depth')}
             <input
               type="number"
               min={0}
               value={maxDepth ?? ''}
-              aria-label="Maximum depth"
+              aria-label={t('tree.maxDepthFilter')}
               onChange={event => setMaxDepth(event.target.value === '' ? null : Number(event.target.value))}
             />
           </label>
           <label className="jte-filter-option">
-            Path prefix
-            <input type="text" value={pathPrefix} aria-label="Path prefix" onChange={event => setPathPrefix(event.target.value)} />
+            {t('tree.pathPrefix')}
+            <input type="text" value={pathPrefix} aria-label={t('tree.pathPrefix')} onChange={event => setPathPrefix(event.target.value)} />
           </label>
           <label className="jte-filter-option">
-            Expand to level
+            {t('tree.expandTo')}
             <input
               type="number"
               min={0}
               value={expandLevel}
-              aria-label="Expand to level"
+              aria-label={t('tree.expandToLevel')}
               onChange={event => {
                 setExpandLevel(event.target.value);
                 if (event.target.value !== '') expandToLevel(Number(event.target.value));
@@ -1525,16 +1527,16 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
       )}
       {hasFilters && (
         <div className="jte-filter-banner" role="status">
-          Showing {displayRows.length} of {viewRows.length} nodes
+          {t('tree.showingOf', { shown: displayRows.length, total: viewRows.length })}
           <button type="button" className="jte-tool" onClick={resetFilters}>
-            Reset
+            {t('tree.reset')}
           </button>
         </div>
       )}
       <div
         className="jte-tree"
         role="treegrid"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? t('tree.document')}
         tabIndex={0}
         onKeyDown={onKeyDown}
         onFocus={event => {
@@ -1556,7 +1558,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   className="jte-col-resizer"
                   role="separator"
                   aria-orientation="vertical"
-                  aria-label={`Resize ${column} column`}
+                  aria-label={t('tree.resizeColumn', { column })}
                   tabIndex={0}
                   onPointerDown={event => startResize(event, column)}
                   onDoubleClick={event => {
@@ -1572,7 +1574,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
         </div>
         {displayRows.length === 0 ? (
           <div className="jte-empty" style={{ maxHeight }}>
-            {emptyText}
+            {emptyText ?? t('tree.noData')}
           </div>
         ) : (
           body
@@ -1599,7 +1601,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   setMenu(null);
                 }}
               >
-                Copy path
+                {t('tree.copyPath')}
               </button>
               <button
                 type="button"
@@ -1610,7 +1612,7 @@ export const TreeTable = forwardRef<TreeTableHandle, TreeTableProps>(function Tr
                   setMenu(null);
                 }}
               >
-                Copy value
+                {t('tree.copyValue')}
               </button>
             </div>
           );

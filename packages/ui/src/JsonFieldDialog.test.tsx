@@ -5,7 +5,7 @@
 
 
 import { expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from './test-rtl.js';
 import { JsonFieldDialog } from './JsonFieldDialog.js';
 
 const text = '{"a": 1, "b": "x"}';

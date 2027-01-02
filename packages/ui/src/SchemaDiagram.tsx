@@ -46,6 +46,7 @@ import {
   type ScalarValue,
 } from '@mdy-json-editor/core';
 import { useEditor } from './useEditor.js';
+import { useT, type LocaleCode, type Messages as LocaleMessages } from './i18n.js';
 import { SchemaInspector } from './SchemaInspector.js';
 import { SchemaSettingsDialog } from './SchemaSettingsDialog.js';
 
@@ -85,7 +86,7 @@ export interface SchemaDiagramProps {
   editor: EditorModel;
   /** Высота области диаграммы. */
   height?: string;
-  /** Переход к месту в тексте при выборе узла или кнопке Show in text. */
+  /** Переход к месту в тексте при выборе узла или кнопке {t('schema.node.showInText')}. */
   onShowText?: (path: (string | number)[]) => void;
   /** Обработчик экспорта SVG: получает готовую разметку. */
   onExportSvg?: (svg: string) => void;
@@ -104,6 +105,10 @@ export interface SchemaDiagramProps {
   onAddExternalSchema?: () => Promise<{ name: string; text: string; path?: string | null } | null>;
   /** Повторное чтение внешней схемы (обновление). */
   onRefreshExternalSchema?: (name: string, path?: string | null) => Promise<{ name: string; text: string } | null>;
+  /** Язык интерфейса: по умолчанию русский. */
+  locale?: LocaleCode;
+  /** Словари языков, например { de }; новый язык подключается без правки компонентов. */
+  messages?: Readonly<Record<string, Partial<LocaleMessages>>>;
 }
 
 /** Масштаб по умолчанию и границы. */
@@ -143,6 +148,7 @@ function TypeBadge({
   label: string;
   textAnchor?: 'start' | 'end';
 }) {
+  const { t } = useT();
   const width = badgeWidth(label);
   const left = textAnchor === 'end' ? x - width : x;
   return (
@@ -248,47 +254,48 @@ function ReadOnlyProperties({
   node: SchemaGraphNode;
   onShowText?: (path: (string | number)[]) => void;
 }) {
+  const { t } = useT();
   return (
-    <aside className="jte-schema-props" aria-label="Node properties">
+    <aside className="jte-schema-props" aria-label={t('schema.nodeProperties')}>
       <h3>{node.name}</h3>
       <dl>
-        <dt>Type</dt>
-        <dd>{schemaCardTypeLabel(node)}</dd>
+        <dt>{t('schema.node.typeProperty')}</dt>
+        <dd>{node.type === null ? t('schema.node.noType') : schemaCardTypeLabel(node)}</dd>
         {node.cardinality && (
           <>
-            <dt>Cardinality</dt>
+            <dt>{t('schema.node.cardinalityLabel')}</dt>
             <dd>{node.cardinality}</dd>
           </>
         )}
         {node.constraints.length > 0 && (
           <>
-            <dt>Constraints</dt>
+            <dt>{t('schema.node.constraints')}</dt>
             <dd>{node.constraints.join(', ')}</dd>
           </>
         )}
         {node.enumValues.length > 0 && (
           <>
-            <dt>Enum</dt>
+            <dt>{t('schema.node.enum')}</dt>
             <dd>{enumTitle(node.enumValues)}</dd>
           </>
         )}
         {node.hasDefault && (
           <>
-            <dt>Default</dt>
+            <dt>{t('schema.node.default')}</dt>
             <dd>{node.defaultValue === null ? 'null' : String(node.defaultValue)}</dd>
           </>
         )}
         {node.description && (
           <>
-            <dt>Description</dt>
+            <dt>{t('schema.node.description')}</dt>
             <dd>{node.description}</dd>
           </>
         )}
-        <dt>Path</dt>
+        <dt>{t('schema.node.path')}</dt>
         <dd className="jte-schema-path">{node.schemaPath.join('.')}</dd>
       </dl>
       <button type="button" className="jte-tool" onClick={() => onShowText?.(node.schemaPath)}>
-        Show in text
+        {t('schema.node.showInText')}
       </button>
     </aside>
   );
@@ -304,15 +311,16 @@ function InactiveInspector({
   editable: boolean;
   onRestore: () => void;
 }) {
+  const { t } = useT();
   return (
-    <aside className="jte-schema-props jte-schema-inspector jte-schema-inspector-inactive" aria-label="Node properties">
+    <aside className="jte-schema-props jte-schema-inspector jte-schema-inspector-inactive" aria-label={t('schema.nodeProperties')}>
       <div className="jte-schema-inspector-head">
         <h3>
-          {entry.name} <span className="jte-schema-inactive-tag">inactive</span>
+          {entry.name} <span className="jte-schema-inactive-tag">{t('schema.node.inactive')}</span>
         </h3>
       </div>
       <p className="jte-schema-inactive-note">
-        Not included in the JSON document. Parameters are kept for this session only.
+        {t('schema.node.notInDocument')}
       </p>
       <label className="jte-schema-check">
         <input
@@ -323,28 +331,28 @@ function InactiveInspector({
             if (event.target.checked) onRestore();
           }}
         />
-        <span>Specified</span>
+        <span>{t('schema.node.specified')}</span>
       </label>
-      <section className="jte-schema-section" aria-label="Details">
-        <h4>Details</h4>
+      <section className="jte-schema-section" aria-label={t('schema.inspector.details')}>
+        <h4>{t('schema.inspector.details')}</h4>
         <dl>
-          <dt>Name</dt>
+          <dt>{t('schema.inspector.name')}</dt>
           <dd>{entry.name}</dd>
-          <dt>Type</dt>
-          <dd>{entry.preview.type ?? 'any'}</dd>
+          <dt>{t('schema.node.typeProperty')}</dt>
+          <dd>{entry.preview.type ?? t('schema.node.noType')}</dd>
           {entry.preview.description && (
             <>
-              <dt>Description</dt>
+              <dt>{t('schema.node.description')}</dt>
               <dd>{entry.preview.description}</dd>
             </>
           )}
         </dl>
       </section>
       {entry.preview.constraints.length > 0 && (
-        <section className="jte-schema-section" aria-label="Constraints">
-          <h4>Constraints</h4>
+        <section className="jte-schema-section" aria-label={t('schema.inspector.constraints')}>
+          <h4>{t('schema.inspector.constraints')}</h4>
           <dl>
-            <dt>Constraints</dt>
+            <dt>{t('schema.node.constraints')}</dt>
             <dd>{entry.preview.constraints.join(', ')}</dd>
           </dl>
         </section>
@@ -354,7 +362,7 @@ function InactiveInspector({
 }
 
 /** Диаграмма схемы: Design View для JSON Schema; для OpenAPI и без прав — просмотр. */
-export function SchemaDiagram({
+export function SchemaDiagramInner({
   editor,
   height = '100%',
   onShowText,
@@ -369,6 +377,7 @@ export function SchemaDiagram({
   onRefreshExternalSchema,
 }: SchemaDiagramProps) {
   const { version } = useEditor(editor);
+  const { t, e } = useT();
   const root = editor.getRows()[0] ?? null;
   const docKind = editor.documentKind.kind;
   const isSchema = docKind === 'json-schema';
@@ -769,7 +778,7 @@ export function SchemaDiagram({
       ? removeSchemaDefinition(editor, node.id, { group })
       : removeSchemaProperty(editor, node.id, { group });
     if (!result.ok) {
-      report(result.error);
+      report(e(result));
       return;
     }
     setInactive(prev => [
@@ -783,7 +792,7 @@ export function SchemaDiagram({
   const restoreInactive = (entry: InactiveEntry) => {
     const owner = editor.getNode(entry.ownerDocId);
     if (!owner) {
-      report('Owner schema not found');
+      report(t('schema.error.ownerNotFound'));
       return;
     }
     const group = `schema-restore:${entry.id}:${Date.now()}`;
@@ -794,7 +803,7 @@ export function SchemaDiagram({
       const next = entry.nextKey ? existingMap.children.find(child => child.key === entry.nextKey) : undefined;
       const inserted = editor.insertRawChild(existingMap.id, entry.name, entry.rawValue, { ...history, beforeId: next?.id });
       if (!inserted.ok) {
-        report(inserted.error);
+        report(e(inserted));
         return;
       }
       propertyId = inserted.value.id;
@@ -806,27 +815,27 @@ export function SchemaDiagram({
         const snapshotEditor = createEditor({ text: entry.rawValue, format: 'auto' });
         const snapshotRoot = snapshotEditor.getRows()[0];
         if (!snapshotRoot) {
-          report('The inactive snapshot cannot be read');
+          report(t('schema.error.snapshotUnreadable'));
           return;
         }
         value = plainValueOf(snapshotRoot);
       }
       const created = editor.insertRawChild(owner.id, entry.mapKey, JSON.stringify({ [entry.name]: value }), history);
       if (!created.ok) {
-        report(created.error);
+        report(e(created));
         return;
       }
       const mapId = created.value.id;
       propertyId = editor.getNode(mapId)?.children.find(child => child.key === entry.name)?.id ?? null;
     }
     if (!propertyId) {
-      report('The element could not be restored');
+      report(t('schema.error.restoreFailed'));
       return;
     }
     if (entry.required) {
       const required = editor.setRequired(propertyId, true, history);
       if (!required.ok) {
-        report(required.error);
+        report(e(required));
         return;
       }
     }
@@ -846,7 +855,7 @@ export function SchemaDiagram({
     if (!editable) return;
     const result = addSchemaProperty(editor, parent.docId);
     if (!result.ok) {
-      report(result.error);
+      report(e(result));
       return;
     }
     setSelectedKey(result.value.id);
@@ -857,7 +866,7 @@ export function SchemaDiagram({
     if (!editable) return;
     const result = addSchemaItems(editor, parent.docId);
     if (!result.ok) {
-      report(result.error);
+      report(e(result));
       return;
     }
     setSelectedKey(result.value.id);
@@ -870,7 +879,7 @@ export function SchemaDiagram({
       if (!file) return;
       const parsed = createEditor({ text: file.text, format: 'auto' });
       if (!parsed.valid || !parsed.getRows()[0]) {
-        report(`${file.name}: cannot read the external schema`);
+        report(t('schema.error.externalUnreadable', { name: file.name }));
         return;
       }
       setExternals(prev => [...prev.filter(ext => ext.name !== file.name), { name: file.name, path: file.path ?? null, text: file.text }]);
@@ -886,7 +895,7 @@ export function SchemaDiagram({
       if (!file) return;
       const parsed = createEditor({ text: file.text, format: 'auto' });
       if (!parsed.valid || !parsed.getRows()[0]) {
-        report(`${file.name}: cannot read the external schema`);
+        report(t('schema.error.externalUnreadable', { name: file.name }));
         return;
       }
       setExternals(prev => prev.map(item => (item.name === ext.name ? { ...item, text: file.text } : item)));
@@ -898,7 +907,7 @@ export function SchemaDiagram({
   if (graph.nodes.length === 0) {
     return (
       <div className="jte-schema-diagram jte-schema-empty" style={{ height }}>
-        This document is not a JSON Schema. Open a schema to see the diagram.
+        {t('schema.empty')}
       </div>
     );
   }
@@ -915,20 +924,20 @@ export function SchemaDiagram({
 
   return (
     <div className="jte-schema-diagram" style={{ height }}>
-      <div className="jte-schema-toolbar" role="toolbar" aria-label="Diagram">
+      <div className="jte-schema-toolbar" role="toolbar" aria-label={t('schema.toolbar')}>
         <button type="button" className="jte-tool" onClick={fit}>
-          Fit to screen
+          {t('schema.fit')}
         </button>
-        <button type="button" className="jte-tool" onClick={() => manualZoom(z => Math.min(MAX_ZOOM, z * 1.2))} aria-label="Zoom in">
+        <button type="button" className="jte-tool" onClick={() => manualZoom(z => Math.min(MAX_ZOOM, z * 1.2))} aria-label={t('schema.zoomIn')}>
           +
         </button>
-        <button type="button" className="jte-tool" onClick={() => manualZoom(z => Math.max(MIN_ZOOM, z / 1.2))} aria-label="Zoom out">
+        <button type="button" className="jte-tool" onClick={() => manualZoom(z => Math.max(MIN_ZOOM, z / 1.2))} aria-label={t('schema.zoomOut')}>
           −
         </button>
         <span className="jte-schema-zoom">{Math.round(zoom * 100)}%</span>
         {onExportSvg && (
           <button type="button" className="jte-tool" onClick={exportSvg}>
-            Save as SVG
+            {t('schema.saveSvg')}
           </button>
         )}
         <button
@@ -937,7 +946,7 @@ export function SchemaDiagram({
           aria-pressed={display.showDetails}
           onClick={() => changeSettings({ ...display, showDetails: !display.showDetails })}
         >
-          Details
+          {t('schema.details')}
         </button>
         {editable && (
           <button
@@ -946,17 +955,17 @@ export function SchemaDiagram({
             aria-pressed={display.placeholders}
             onClick={() => changeSettings({ ...display, placeholders: !display.placeholders })}
           >
-            Placeholders
+            {t('schema.placeholders')}
           </button>
         )}
         <button type="button" className="jte-tool" onClick={() => setSettingsOpen(true)}>
-          Settings
+          {t('schema.settings')}
         </button>
         <input
           type="search"
           className="jte-schema-search"
-          placeholder="Find a field"
-          aria-label="Find a field"
+          placeholder={t('schema.find')}
+          aria-label={t('schema.find')}
           value={query}
           onChange={event => setQuery(event.target.value)}
           onKeyDown={event => {
@@ -965,7 +974,7 @@ export function SchemaDiagram({
         />
         {query.trim() !== '' && (
           <span className="jte-schema-hits">
-            {matches.length} {matches.length === 1 ? 'match' : 'matches'}
+            {t('schema.matches', { count: matches.length })}
           </span>
         )}
       </div>
@@ -974,32 +983,31 @@ export function SchemaDiagram({
         <div className="jte-schema-banner" role="alert">
           <span>{banner}</span>
           <button type="button" className="jte-tool" onClick={() => setBanner(null)}>
-            OK
+            {t('common.ok')}
           </button>
         </div>
       )}
       {isSchema && supportedVersion === null && (
         <div className="jte-schema-banner" role="status">
           <span>
-            {schemaCurrentUri ? `Schema version "${schemaCurrentUri}" is not supported for editing. ` : 'The schema version is not specified. '}
-            Choose draft-07, 2019-09 or 2020-12 to edit.
+            {schemaCurrentUri ? t('schema.version.unsupported', { uri: schemaCurrentUri }) : t('schema.version.missing')}
           </span>
         </div>
       )}
 
       <div className="jte-schema-body">
         {isSchema && (
-          <aside className="jte-schema-overview" aria-label="Schema overview">
+          <aside className="jte-schema-overview" aria-label={t('schema.overview')}>
             <div className="jte-schema-overview-head">
-              <h4>Overview</h4>
-              <div className="jte-schema-overview-modes" role="group" aria-label="Overview mode">
+              <h4>{t('schema.overview.short')}</h4>
+              <div className="jte-schema-overview-modes" role="group" aria-label={t('schema.overview.mode')}>
                 <button
                   type="button"
                   className="jte-tool"
                   aria-pressed={overviewMode === 'tree'}
                   onClick={() => setOverviewMode('tree')}
                 >
-                  Tree
+                  {t('schema.overview.tree')}
                 </button>
                 <button
                   type="button"
@@ -1007,25 +1015,25 @@ export function SchemaDiagram({
                   aria-pressed={overviewMode === 'table'}
                   onClick={() => setOverviewMode('table')}
                 >
-                  Table
+                  {t('schema.overview.table')}
                 </button>
               </div>
             </div>
             {root && (
               <label className="jte-schema-version">
-                <span>Document Schema Version</span>
+                <span>{t('schema.version.title')}</span>
                 <select
                   className="jte-schema-select"
-                  aria-label="Document Schema Version"
+                  aria-label={t('schema.version.title')}
                   value={supportedVersion ?? ''}
                   disabled={readOnly || !editor.valid}
                   onChange={event => {
                     if (!event.target.value) return;
                     const result = setSchemaVersion(editor, event.target.value as SchemaVersion);
-                    if (!result.ok) report(result.error);
+                    if (!result.ok) report(e(result));
                   }}
                 >
-                  {supportedVersion === null && <option value="">{schemaCurrentUri ?? 'not specified'}</option>}
+                  {supportedVersion === null && <option value="">{schemaCurrentUri ?? t('schema.version.unknown')}</option>}
                   <option value="draft-07">draft-07</option>
                   <option value="2019-09">2019-09</option>
                   <option value="2020-12">2020-12</option>
@@ -1081,7 +1089,7 @@ export function SchemaDiagram({
                   )}
                 </section>
                 <section className="jte-schema-overview-section">
-                  <h5>External Schemas</h5>
+                  <h5>{t('schema.overview.external')}</h5>
                   {externals.length === 0 && unresolvedExternalRefs.length === 0 && (
                     <span className="jte-schema-overview-empty">—</span>
                   )}
@@ -1105,14 +1113,14 @@ export function SchemaDiagram({
                             <button
                               type="button"
                               className="jte-tool"
-                              aria-label={`Refresh ${ext.name}`}
+                              aria-label={t('schema.overview.refreshName', { name: ext.name })}
                               onClick={event => {
                                 event.preventDefault();
                                 event.stopPropagation();
                                 void refreshExternal(ext);
                               }}
                             >
-                              Refresh
+                              {t('common.refresh')}
                             </button>
                           )}
                         </summary>
@@ -1145,7 +1153,7 @@ export function SchemaDiagram({
                     );
                   })}
                   {unresolvedExternalRefs.map(ref => (
-                    <span key={ref} className="jte-schema-external-ref" title="Not loaded">
+                    <span key={ref} className="jte-schema-external-ref" title={t('schema.overview.notLoaded')}>
                       {ref}
                     </span>
                   ))}
@@ -1155,19 +1163,19 @@ export function SchemaDiagram({
                       className="jte-tool jte-schema-add-external"
                       onClick={() => void addExternal()}
                     >
-                      Add New Schema
+                      {t('schema.overview.addExternal')}
                     </button>
                   )}
                 </section>
               </div>
             ) : (
               <div className="jte-schema-overview-table-wrap">
-                <table className="jte-schema-overview-table" aria-label="Definitions overview">
+                <table className="jte-schema-overview-table" aria-label={t('schema.overview.definitions')}>
                   <thead>
                     <tr>
-                      <th>Name</th>
-                      <th>Comment</th>
-                      <th>Type</th>
+                      <th>{t('schema.overview.name')}</th>
+                      <th>{t('schema.overview.comment')}</th>
+                      <th>{t('schema.overview.type')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1203,7 +1211,7 @@ export function SchemaDiagram({
           ref={svgRef}
           className="jte-schema-canvas"
           role="img"
-          aria-label="Schema diagram"
+          aria-label={t('schema.diagram')}
           onMouseDown={onMouseDown}
           onMouseMove={onMouseMove}
           onMouseUp={onMouseUp}
@@ -1340,7 +1348,7 @@ export function SchemaDiagram({
                   <g
                     className="jte-schema-collapse"
                     role="button"
-                    aria-label="Collapse group"
+                    aria-label={t('schema.group.collapse')}
                     onClick={event => {
                       event.stopPropagation();
                       toggleCollapse(data.key);
@@ -1391,7 +1399,7 @@ export function SchemaDiagram({
                 <g
                   className="jte-schema-collapse"
                   role="button"
-                  aria-label={effectiveCollapsed.has(data.key) || node.collapsed ? 'Expand group' : 'Collapse group'}
+                  aria-label={effectiveCollapsed.has(data.key) || node.collapsed ? t('schema.group.expand') : t('schema.group.collapse')}
                   onClick={event => {
                     event.stopPropagation();
                     toggleCollapse(data.key);
@@ -1413,7 +1421,7 @@ export function SchemaDiagram({
 
               const descriptionStart = node.y + card.baseHeight + CARD_DESC_GAP + CARD_DESC_ASCENT;
               const badge = badgeType(data);
-              const badgeLabel = badge?.label ?? schemaCardTypeLabel(data);
+              const badgeLabel = badge ? (badge.label === 'ref' ? t('schema.node.ref') : badge.label === 'any' ? t('schema.node.noType') : badge.label === 'schema' ? t('schema.node.schema') : badge.label) : schemaCardTypeLabel(data);
               return (
                 <g
                   key={`node-${node.id}`}
@@ -1429,7 +1437,7 @@ export function SchemaDiagram({
                   </text>
                   {isInactive && (
                     <text x={node.x + node.width - 10} y={node.y + 16} textAnchor="end" className="jte-schema-inactive-tag">
-                      inactive
+                      {t('schema.node.inactive')}
                     </text>
                   )}
                   {card.showDetails && card.typeLine !== null && badge && (
@@ -1481,14 +1489,14 @@ export function SchemaDiagram({
               const parent = byId.get(placeholder.parentId);
               if (!parent) return null;
               const isProperty = placeholder.kind === 'property';
-              const label = isProperty ? 'Add Property' : 'Add Items';
+              const label = isProperty ? t('schema.placeholder.property') : t('schema.placeholder.items');
               return (
                 <g
                   key={`placeholder-${placeholder.parentId}-${placeholder.kind}`}
                   className="jte-schema-placeholder"
                   role="button"
                   tabIndex={0}
-                  aria-label={label}
+                  aria-label={isProperty ? t('schema.placeholder.addProperty') : t('schema.placeholder.addItems')}
                   onClick={event => {
                     event.stopPropagation();
                     if (isProperty) addPropertyTo(parent);
@@ -1510,7 +1518,7 @@ export function SchemaDiagram({
                     rx={4}
                   />
                   <text x={placeholder.x + 10} y={placeholder.y + 20} className="jte-schema-placeholder-text">
-                    + {label}
+                    {label}
                   </text>
                 </g>
               );
@@ -1552,3 +1560,5 @@ export function SchemaDiagram({
     </div>
   );
 }
+
+export { SchemaDiagramRoot as SchemaDiagram } from './SchemaDiagramRoot.js';

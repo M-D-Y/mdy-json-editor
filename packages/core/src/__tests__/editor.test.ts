@@ -163,7 +163,7 @@ describe('JSON: round-trip and editing', () => {
     const result = must(editor.setKey(idOf(editor, ['s']), 'renamed'));
     expect(editor.text).toContain('"renamed": "old", // trailing');
     expect(editor.getNode(result.id)?.key).toBe('renamed');
-    expect(editor.setKey(result.id, 'a')).toEqual({ ok: false, error: 'Key "a" already exists' });
+    expect(editor.setKey(result.id, 'a')).toEqual({ ok: false, code: 'key-exists', params: { key: 'a' } });
     expect(editor.setKey(idOf(editor, ['b.c', 1]), 'x')).toMatchObject({ ok: false });
   });
 
@@ -196,7 +196,7 @@ describe('JSON: round-trip and editing', () => {
     expect(editor.diagnostics[0]).toMatchObject({ line: 4, column: 1, severity: 'error' });
     expect(editor.setValue(idOf(editor, ['a']), { kind: 'array' })).toMatchObject({
       ok: false,
-      error: 'The document contains syntax errors and cannot be edited',
+      code: 'document-syntax',
     });
   });
 });

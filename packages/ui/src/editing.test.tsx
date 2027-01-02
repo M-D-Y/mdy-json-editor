@@ -5,7 +5,7 @@
 
 
 import { expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { JsonField } from './JsonField.js';
 import { TreeTable } from './TreeTable.js';

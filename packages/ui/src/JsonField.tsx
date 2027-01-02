@@ -10,6 +10,8 @@ import { Messages } from './Messages.js';
 import { TreeTable, type ColumnId, type TreeTableHandle } from './TreeTable.js';
 import { useEditor } from './useEditor.js';
 import type { TextLocation, TextViewHandle } from './textView.js';
+import { useT, type LocaleCode, type Messages as LocaleMessages } from './i18n.js';
+import { setActiveLocale } from './i18nActive.js';
 
 export interface JsonFieldProps {
   /** Готовая модель (неуправляемый режим). Без неё модель создаётся из value. */
@@ -55,6 +57,10 @@ export interface JsonFieldProps {
   hideUndoRedo?: boolean;
   /** Скрыть кнопки Expand all / Collapse all во встроенной панели (если они уже есть в тулбаре приложения). */
   hideExpandCollapse?: boolean;
+  /** Язык интерфейса поля: по умолчанию русский, независимо от языка системы. */
+  locale?: LocaleCode;
+  /** Словари языков для поля (подключение нового языка без правки компонентов), например `{ de }`. */
+  messages?: Readonly<Record<string, Partial<LocaleMessages>>>;
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -68,7 +74,14 @@ const KIND_LABEL: Record<string, string> = {
  * Встраиваемое поле: таблица документа, сообщения и панель действий.
  * Знает только текст документа — ни файлов, ни окна, ни Electron.
  */
-export function JsonField({
+export function JsonFieldInner(props: JsonFieldProps): ReactNode {
+  // Текущий язык для строк вне React (редактор ячейки, confirm).
+  setActiveLocale(props.locale ?? 'ru');
+  return <JsonFieldBody {...props} />;
+}
+
+/** Внутренняя часть поля: получает перевод через useT из провайдера. */
+function JsonFieldBody({
   editor: external,
   value,
   onChange,
@@ -98,6 +111,7 @@ export function JsonField({
   hideUndoRedo = false,
   hideExpandCollapse = false,
 }: JsonFieldProps): ReactNode {
+  const { t, e } = useT();
   const controlled = external === undefined;
   const [created] = useState<EditorModel | null>(() =>
     external ?? createEditor({ text: value ?? '', format, yamlParser, defaultDepth, schema }),
@@ -138,7 +152,8 @@ export function JsonField({
   const showError = Boolean(error);
   const errorText = typeof error === 'boolean' || error === undefined || error === null ? undefined : (error || undefined);
   const textShown = view === 'text' && textRenderer !== undefined;
-  const kindLabel = KIND_LABEL[kind.kind] ?? kind.kind;
+  const kindKey = `kind.${kind.kind}` as 'kind.empty';
+  const kindLabel = t(kindKey) ?? kind.kind;
   const canShowText = (allowTextToggle && textRenderer !== undefined) || onShowText !== undefined;
 
   /** Переход к позиции: встроенный текстовый вид, иначе — запрос наружу. */
@@ -187,7 +202,7 @@ export function JsonField({
             </span>
           )}
           <span className="jte-field-tools">
-            <span className="jte-kind" title="Document type">
+            <span className="jte-kind" title={t('field.documentType')}>
               {editor.format.toUpperCase()}
               {` · ${kindLabel}`}
               {kind.version ? ` ${kind.version}` : ''}
@@ -198,9 +213,9 @@ export function JsonField({
                 className="jte-tool"
                 onClick={toggleView}
                 disabled={disabled}
-                title={textShown ? 'Show table' : 'Show text'}
+                title={textShown ? t('field.showTable') : t('field.showText')}
               >
-                {textShown ? 'Grid' : 'Text'}
+                {textShown ? t('app.view.grid') : t('app.view.text')}
               </button>
             )}
           </span>
@@ -208,7 +223,7 @@ export function JsonField({
       )}
 
       {!textShown && (
-        <div className="jte-toolbar" role="toolbar" aria-label="Table actions">
+        <div className="jte-toolbar" role="toolbar" aria-label={t('field.tableActions')}>
           {!hideExpandCollapse && (
             <>
               <button
@@ -216,18 +231,18 @@ export function JsonField({
                 className="jte-tool"
                 onClick={() => editor.expandAll()}
                 disabled={disabled || editor.getRows().length === 0}
-                title="Expand all"
+                title={t('field.expandAll')}
               >
-                Expand all
+                {t('field.expandAll')}
               </button>
               <button
                 type="button"
                 className="jte-tool"
                 onClick={() => editor.collapseAll()}
                 disabled={disabled || editor.getRows().length === 0}
-                title="Collapse all"
+                title={t('field.collapseAll')}
               >
-                Collapse all
+                {t('field.collapseAll')}
               </button>
             </>
           )}
@@ -241,18 +256,18 @@ export function JsonField({
                     className="jte-tool"
                     onClick={() => editor.undo()}
                     disabled={disabled || !editor.canUndo}
-                    title="Undo (Ctrl+Z)"
+                    title={t('field.undo')}
                   >
-                    Undo
+                    {t('common.undo')}
                   </button>
                   <button
                     type="button"
                     className="jte-tool"
                     onClick={() => editor.redo()}
                     disabled={disabled || !editor.canRedo}
-                    title="Redo (Ctrl+Y)"
+                    title={t('field.redo')}
                   >
-                    Redo
+                    {t('common.redo')}
                   </button>
                   <span className="jte-toolbar-sep" aria-hidden="true" />
                 </>
@@ -262,25 +277,25 @@ export function JsonField({
                 className="jte-tool"
                 onClick={() => table.current?.add()}
                 disabled={locked || activeId === null}
-                title="Add a field or item (Insert)"
+                title={t('field.add')}
               >
-                Add
+                {t('common.add')}
               </button>
               <button
                 type="button"
                 className="jte-tool"
                 onClick={() => table.current?.remove()}
                 disabled={locked || activeId === null}
-                title="Delete (Delete)"
+                title={t('field.delete')}
               >
-                Delete
+                {t('common.delete')}
               </button>
               <button
                 type="button"
                 className="jte-tool"
                 onClick={() => table.current?.moveUp()}
                 disabled={locked || activeId === null}
-                title="Move up (Alt+↑)"
+                title={t('field.moveUp')}
               >
                 ↑
               </button>
@@ -289,7 +304,7 @@ export function JsonField({
                 className="jte-tool"
                 onClick={() => table.current?.moveDown()}
                 disabled={locked || activeId === null}
-                title="Move down (Alt+↓)"
+                title={t('field.moveDown')}
               >
                 ↓
               </button>
@@ -301,7 +316,7 @@ export function JsonField({
       {editError && (
         <div className="jte-banner" role="alert">
           {editError}
-          <button type="button" className="jte-tool" onClick={() => setEditError(null)} title="Dismiss the message">
+          <button type="button" className="jte-tool" onClick={() => setEditError(null)} title={t('field.dismiss')}>
             OK
           </button>
         </div>
@@ -309,7 +324,7 @@ export function JsonField({
 
       {!editor.valid && (
         <div className="jte-banner" role="alert">
-          The document contains syntax errors. Editing is disabled until they are fixed.
+          {t('field.syntaxErrors')}
         </div>
       )}
 
@@ -321,7 +336,7 @@ export function JsonField({
           editor={editor}
           columns={columns}
           maxHeight={maxHeight}
-          ariaLabel={typeof label === 'string' ? label : 'Document'}
+          ariaLabel={typeof label === 'string' ? label : t('tree.untitled')}
           readOnly={disabled || readOnly}
           confirm={confirm}
           onError={message => {
@@ -343,10 +358,12 @@ export function JsonField({
       {(showError || helperText) && (
         <div className={`jte-help${showError ? ' jte-help-error' : ''}`} role={showError ? 'alert' : undefined}>
           {showError && errorText ? errorText : null}
-          {showError && !errorText ? 'Invalid value' : null}
+          {showError && !errorText ? t('field.invalidValue') : null}
           {!showError && helperText ? helperText : null}
         </div>
       )}
     </div>
   );
 }
+
+export { JsonFieldRoot as JsonField } from './JsonFieldRoot.js';

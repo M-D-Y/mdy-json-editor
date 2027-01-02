@@ -6,7 +6,7 @@
 
 import type { DocNode, EditValue, EditResult, ScalarType, ScalarValue, ValueType } from '@mdy-json-editor/core';
 
-export type ParseResult = { ok: true; value: ScalarValue } | { ok: false; error: string };
+export type ParseResult = { ok: true; value: ScalarValue } | { ok: false; code: 'not-number' | 'expected-integer' };
 
 /** Текст редактора значения → значение заявленного типа. */
 export function parseScalar(text: string, type: ScalarType): ParseResult {
@@ -16,8 +16,8 @@ export function parseScalar(text: string, type: ScalarType): ParseResult {
     case 'integer':
     case 'number': {
       const n = Number(text.trim());
-      if (text.trim() === '' || !Number.isFinite(n)) return { ok: false, error: 'A number is required' };
-      if (type === 'integer' && !Number.isInteger(n)) return { ok: false, error: 'An integer is required' };
+      if (text.trim() === '' || !Number.isFinite(n)) return { ok: false, code: 'not-number' };
+      if (type === 'integer' && !Number.isInteger(n)) return { ok: false, code: 'expected-integer' };
       return { ok: true, value: n };
     }
     case 'boolean':
@@ -77,7 +77,7 @@ export function uniqueKey(node: DocNode | undefined, base: string): string {
 /** Применяет результат правки; при ошибке сообщает её. */
 export function applyEdit(result: EditResult<unknown>, onError?: (message: string) => void): boolean {
   if (result.ok) return true;
-  onError?.(result.error);
+  onError?.(result.code);
   return false;
 }
 

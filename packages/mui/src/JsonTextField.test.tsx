@@ -5,7 +5,7 @@
 
 
 import { expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { JsonTextField } from './JsonTextField.js';
 import { JsonInputDialog } from './JsonInputDialog.js';

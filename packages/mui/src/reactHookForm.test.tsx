@@ -5,7 +5,7 @@
 
 
 import { expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { useForm, Controller } from 'react-hook-form';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import Button from '@mui/material/Button';
@@ -31,6 +31,7 @@ function Form({ onSubmit }: { onSubmit: (values: FormValues) => void }) {
             onChange={field.onChange}
             onBlur={field.onBlur}
             label="Config"
+            locale="en"
             error={fieldState.error?.message}
           />
         )}

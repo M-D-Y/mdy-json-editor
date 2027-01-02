@@ -14,7 +14,7 @@ import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import InputLabel from '@mui/material/InputLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
-import { AppIcon, JsonField, JsonFieldDialog, type JsonFieldProps } from '@mdy-json-editor/ui';
+import { AppIcon, JsonField, JsonFieldDialog, useT, type JsonFieldProps } from '@mdy-json-editor/ui';
 import { useJteThemeVars } from './themeVars.js';
 
 /** Пропсы поля, которые JsonTextField передаёт в JsonField как есть. */
@@ -48,11 +48,11 @@ export interface JsonTextFieldProps extends JsonTextFieldFieldProps {
 }
 
 /** Короткая сводка документа для поля: формат, тип и число строк. */
-function summaryOf(text: string): string {
-  if (text.trim() === '') return 'Empty';
+function summaryLines(text: string): string | null {
+  if (text.trim() === '') return null;
   const lines = text.split('\n').length;
   const format = /^\s*[[{]/.test(text) ? 'JSON' : 'YAML';
-  return `${format} · ${lines} line${lines === 1 ? '' : 's'}`;
+  return `${format} · ${lines}`;
 }
 
 /**
@@ -78,13 +78,20 @@ export function JsonTextField({
   id,
   ...fieldProps
 }: JsonTextFieldProps): ReactNode {
+  const { t } = useT();
   const vars = useJteThemeVars();
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const [open, setOpen] = useState(false);
   const showError = Boolean(error);
   const errorText = typeof error === 'boolean' ? undefined : (error || undefined);
-  const summary = useMemo(() => summaryOf(value), [value]);
+  const summary = useMemo(() => {
+    const base = summaryLines(value);
+    if (base === null) return t('trigger.empty');
+    const [format, lines] = base.split(' · ');
+    const n = Number(lines);
+    return t('trigger.summaryExact', { format, lines, suffix: n === 1 ? 'line' : 'lines' });
+  }, [value, t]);
 
   return (
     <div className={className} style={vars} data-jte-mui="text-field">
@@ -94,15 +101,15 @@ export function JsonTextField({
           id={inputId}
           readOnly
           value={summary}
-          inputProps={{ 'aria-label': typeof label === 'string' ? `${label} (read-only summary)` : 'Document summary' }}
+          inputProps={{ 'aria-label': typeof label === 'string' ? t('trigger.labelSummary', { label }) : t('trigger.summaryLabel') }}
           endAdornment={
             <Button
               size="small"
               variant="text"
               onClick={() => setOpen(true)}
               disabled={disabled}
-              aria-label={readOnly ? 'View' : 'Edit'}
-              title={readOnly ? 'Open the document for viewing' : 'Open the document in a dialog'}
+              aria-label={readOnly ? t('trigger.view') : t('trigger.edit')}
+              title={readOnly ? t('trigger.viewOpen') : t('trigger.editOpen')}
               sx={{ minWidth: 0, px: 1 }}
             >
               <AppIcon />
@@ -116,12 +123,12 @@ export function JsonTextField({
       </FormControl>
       {readOnly ? (
         <Dialog open={open} onClose={() => setOpen(false)} maxWidth="lg" fullWidth aria-labelledby={`${inputId}-title`}>
-          <DialogTitle id={`${inputId}-title`}>{dialogTitle ?? label ?? 'View'}</DialogTitle>
+          <DialogTitle id={`${inputId}-title`}>{dialogTitle ?? label ?? t('trigger.view')}</DialogTitle>
           <DialogContent dividers style={vars}>
             <JsonField editor={editor} value={value} readOnly maxHeight="70vh" label={label} {...fieldProps} />
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setOpen(false)}>Close</Button>
+            <Button onClick={() => setOpen(false)}>{t('common.close')}</Button>
           </DialogActions>
         </Dialog>
       ) : (
@@ -130,7 +137,7 @@ export function JsonTextField({
           value={value}
           onChange={next => onChange?.(next)}
           onClose={() => setOpen(false)}
-          title={dialogTitle ?? label ?? 'Edit'}
+          title={dialogTitle ?? label ?? t('trigger.edit')}
           readOnly={false}
           {...fieldProps}
         />

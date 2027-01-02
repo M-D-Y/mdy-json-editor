@@ -7,7 +7,7 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render } from '@testing-library/react';
+import { render } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { JsonField } from './JsonField.js';
 

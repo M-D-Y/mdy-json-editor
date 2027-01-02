@@ -53,17 +53,20 @@ export interface ElectronApi {
     theme: 'light' | 'dark' | 'system';
     density?: 'comfortable' | 'compact';
     columnWidths?: Record<string, number>;
+    language?: 'ru' | 'en';
   }>;
   writeSettings(settings: {
     yamlParser?: 'yaml' | 'ast';
     theme?: 'light' | 'dark' | 'system';
     density?: 'comfortable' | 'compact';
     columnWidths?: Record<string, number>;
+    language?: 'ru' | 'en';
   }): Promise<{
     yamlParser: 'yaml' | 'ast';
     theme: 'light' | 'dark' | 'system';
     density?: 'comfortable' | 'compact';
     columnWidths?: Record<string, number>;
+    language?: 'ru' | 'en';
   }>;
   onMenuCommand(listener: (command: string) => void): () => void;
   pathForFile(file: File): string;

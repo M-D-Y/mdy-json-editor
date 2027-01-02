@@ -6,6 +6,8 @@
 
 // Меню приложения (§9): нативное меню в main-процессе, команды уходят в renderer.
 import type { MenuItemConstructorOptions } from 'electron';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** Команды меню, которые понимает renderer. */
 export type MenuCommand =
@@ -44,12 +46,38 @@ export interface MenuTemplateOptions {
   devTools: () => void;
   /** Текущая тема: её пункт в меню отмечен. */
   theme?: MenuTheme;
+  /** Язык меню: ru (по умолчанию) или en. */
+  language?: 'ru' | 'en';
   isMac: boolean;
+}
+
+function loadMenuDictionary(language: 'ru' | 'en'): Record<string, string> {
+  const candidates = [
+    join(__dirname, '..', '..', 'locales', `${language}.json`),
+    join(__dirname, 'locales', `${language}.json`),
+    join((process as unknown as { resourcesPath?: string }).resourcesPath ?? '', 'locales', `${language}.json`),
+    join(process.cwd(), '..', 'ui', 'locales', `${language}.json`),
+    join(process.cwd(), 'packages', 'ui', 'locales', `${language}.json`),
+    join(process.cwd(), 'locales', `${language}.json`),
+  ];
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(readFileSync(candidate, 'utf8')) as Record<string, unknown>;
+      const out: Record<string, string> = {};
+      for (const [key, value] of Object.entries(parsed)) if (typeof value === 'string') out[key] = value;
+      return out;
+    } catch {
+      // try next candidate
+    }
+  }
+  return {};
 }
 
 /** Шаблон меню File / Edit / View / Help с акселераторами. */
 export function buildMenuTemplate(options: MenuTemplateOptions): MenuItemConstructorOptions[] {
-  const { send, about, quit, reload, devTools, theme = 'light', isMac } = options;
+  const { send, about, quit, reload, devTools, theme = 'light', isMac, language = 'ru' } = options;
+  const dict = loadMenuDictionary(language);
+  const tr = (key: string, fallback: string): string => dict[key] ?? fallback;
   const command = (id: MenuCommand) => () => send(id);
   const themeItem = (value: MenuTheme, label: string, id: MenuCommand) => ({
     label,
@@ -60,59 +88,59 @@ export function buildMenuTemplate(options: MenuTemplateOptions): MenuItemConstru
   return [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
-      label: 'File',
+      label: tr('app.menu.file', 'File'),
       submenu: [
-        { label: 'Open…', accelerator: 'CmdOrCtrl+O', click: command('file:open') },
+        { label: tr('app.menu.open', 'Open…'), accelerator: 'CmdOrCtrl+O', click: command('file:open') },
         {
-          label: 'Open sample',
+          label: tr('app.menu.openSample', 'Open sample'),
           submenu: [
             { label: 'test-JSON.json (test-data)', click: command('file:sampleTestJson') },
             { label: 'test-SCHEMA.json (test-data)', click: command('file:sampleTestSchema') },
           ],
         },
         { type: 'separator' },
-        { label: 'Save', accelerator: 'CmdOrCtrl+S', click: command('file:save') },
-        { label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S', click: command('file:saveAs') },
+        { label: tr('app.menu.save', 'Save'), accelerator: 'CmdOrCtrl+S', click: command('file:save') },
+        { label: tr('app.menu.saveAs', 'Save As…'), accelerator: 'CmdOrCtrl+Shift+S', click: command('file:saveAs') },
         { type: 'separator' },
-        { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: command('file:settings') },
+        { label: tr('app.menu.settings', 'Settings…'), accelerator: 'CmdOrCtrl+,', click: command('file:settings') },
         { type: 'separator' },
-        { label: 'Exit', accelerator: isMac ? 'Cmd+Q' : 'Alt+F4', click: quit },
+        { label: tr('app.menu.exit', 'Exit'), accelerator: isMac ? 'Cmd+Q' : 'Alt+F4', click: quit },
       ],
     },
     {
-      label: 'Edit',
+      label: tr('app.menu.edit', 'Edit'),
       submenu: [
-        { label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: command('edit:undo') },
-        { label: 'Redo', accelerator: 'CmdOrCtrl+Y', click: command('edit:redo') },
+        { label: tr('app.menu.undo', 'Undo'), accelerator: 'CmdOrCtrl+Z', click: command('edit:undo') },
+        { label: tr('app.menu.redo', 'Redo'), accelerator: 'CmdOrCtrl+Y', click: command('edit:redo') },
         { type: 'separator' },
-        { label: 'Expand All', accelerator: 'CmdOrCtrl+Shift+E', click: command('edit:expandAll') },
-        { label: 'Collapse All', accelerator: 'CmdOrCtrl+Shift+C', click: command('edit:collapseAll') },
+        { label: tr('app.menu.expandAll', 'Expand All'), accelerator: 'CmdOrCtrl+Shift+E', click: command('edit:expandAll') },
+        { label: tr('app.menu.collapseAll', 'Collapse All'), accelerator: 'CmdOrCtrl+Shift+C', click: command('edit:collapseAll') },
       ],
     },
     {
-      label: 'View',
+      label: tr('app.menu.view', 'View'),
       submenu: [
-        { label: 'Grid', accelerator: 'CmdOrCtrl+1', click: command('view:grid') },
-        { label: 'Text', accelerator: 'CmdOrCtrl+2', click: command('view:text') },
-        { label: 'Split', accelerator: 'CmdOrCtrl+3', click: command('view:split') },
-        { label: 'Diagram', accelerator: 'CmdOrCtrl+4', click: command('view:diagram') },
+        { label: tr('app.menu.grid', 'Grid'), accelerator: 'CmdOrCtrl+1', click: command('view:grid') },
+        { label: tr('app.menu.text', 'Text'), accelerator: 'CmdOrCtrl+2', click: command('view:text') },
+        { label: tr('app.menu.split', 'Split'), accelerator: 'CmdOrCtrl+3', click: command('view:split') },
+        { label: tr('app.menu.diagram', 'Diagram'), accelerator: 'CmdOrCtrl+4', click: command('view:diagram') },
         { type: 'separator' },
         {
-          label: 'Theme',
+          label: tr('app.menu.theme', 'Theme'),
           submenu: [
-            themeItem('light', 'Light', 'view:themeLight'),
-            themeItem('dark', 'Dark', 'view:themeDark'),
-            themeItem('system', 'System', 'view:themeSystem'),
+            themeItem('light', tr('app.menu.theme.light', 'Light'), 'view:themeLight'),
+            themeItem('dark', tr('app.menu.theme.dark', 'Dark'), 'view:themeDark'),
+            themeItem('system', tr('app.menu.theme.system', 'System'), 'view:themeSystem'),
           ],
         },
         { type: 'separator' },
-        { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: reload },
-        { label: 'Developer Tools', accelerator: isMac ? 'Alt+Cmd+I' : 'Ctrl+Shift+I', click: devTools },
+        { label: tr('app.menu.reload', 'Reload'), accelerator: 'CmdOrCtrl+R', click: reload },
+        { label: tr('app.menu.devtools', 'Developer Tools'), accelerator: isMac ? 'Alt+Cmd+I' : 'Ctrl+Shift+I', click: devTools },
       ],
     },
     {
-      label: 'Help',
-      submenu: [{ label: 'About MDY JSON Editor', click: about }],
+      label: tr('app.menu.help', 'Help'),
+      submenu: [{ label: tr('app.menu.about', 'About MDY JSON Editor'), click: about }],
     },
   ];
 }
