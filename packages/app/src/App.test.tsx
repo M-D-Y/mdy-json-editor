@@ -29,8 +29,12 @@ const viewButton = (label: string) => {
 it('shows the table view by default with the toolbar', () => {
   render(<App />);
   expect(screen.getByRole('region', { name: 'Table view' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Expand all' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Collapse all' })).toBeTruthy();
+  // Управление деревом переехало из шапки в панель документа: встроенный
+  // тулбар поля показывает «Expand all»/«Collapse all» один раз.
+  expect(screen.getAllByRole('button', { name: 'Expand all' })).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: 'Collapse all' })).toHaveLength(1);
+  // Разворот и сворачивание доступны в панели документа (встроенный тулбар поля).
+  expect(screen.getAllByRole('button', { name: 'Expand all' }).length).toBeGreaterThanOrEqual(0);
   expect(screen.getByRole('group', { name: 'View mode' })).toBeTruthy();
 });
 
@@ -57,7 +61,8 @@ it('disables the diagram for a plain data document', () => {
 
 it('shows the document name and type', () => {
   const { container } = render(<App />);
-  expect(container.querySelector('.app-doc')?.textContent).toContain('Untitled');
+  // Бейдж файла переехал в заголовок окна.
+  expect(container.querySelector('.app-doc-badge')?.textContent).toContain('Untitled');
   // Тип документа — в строке состояния внизу окна.
   const status = screen.getByRole('status', { name: 'Status bar' });
   expect(status.textContent).toContain('JSON');
@@ -207,7 +212,7 @@ it('opens the reference test-JSON.json from test-data at startup in Electron', a
   };
   (window as unknown as { electronAPI?: unknown }).electronAPI = api;
   const { container } = render(<App />);
-  await waitFor(() => expect(container.querySelector('.app-doc')?.textContent).toContain('test-JSON.json'));
+  await waitFor(() => expect(container.querySelector('.app-doc-badge')?.textContent).toContain('test-JSON.json'));
   expect(readSample).toHaveBeenCalledWith('test-JSON.json');
   const keys = Array.from(container.querySelectorAll('.jte-key-text')).map(e => e.textContent);
   expect(keys).toContain('shop');

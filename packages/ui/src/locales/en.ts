@@ -210,6 +210,7 @@ export const en: Messages = {
   'app.view.split': 'Split',
   'app.view.diagram': 'Diagram',
   'app.format': 'Format',
+  'app.unsavedChanges': 'Unsaved changes',
   'app.untitled': 'Untitled',
   'app.fileActions': 'File actions',
   'app.tableView': 'Table view',
