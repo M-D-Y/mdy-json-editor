@@ -23,7 +23,7 @@ export const ru = {
   'common.redo': 'Повторить',
   'common.readOnly': 'Только чтение',
 
-  // JsonField и тулбар
+  // EmbeddedJsonField и тулбар
   'field.documentType': 'Тип документа',
   'field.tableActions': 'Действия таблицы',
   'field.expandAll': 'Развернуть всё',

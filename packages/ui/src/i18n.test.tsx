@@ -4,9 +4,9 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it } from 'vitest';
+import { expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
-import { JsonField } from './JsonField.js';
+import { EmbeddedJsonField } from './EmbeddedJsonField.js';
 import { formatEditError, getLocaleMessages, I18nProvider, registerLocale } from './i18n.js';
 import { en, ru } from './locales/index.js';
 
@@ -22,9 +22,9 @@ it('Russian and English dictionaries have the same complete set of non-empty key
 });
 
 it('Russian is the default and English is available through the locale prop', () => {
-  const { rerender } = render(<JsonField value={'{"a": 1}'} />);
+  const { rerender } = render(<EmbeddedJsonField value={'{"a": 1}'} />);
   expect(screen.getByTitle('Тип документа')).toBeTruthy();
-  rerender(<JsonField locale="en" value={'{"a": 1}'} />);
+  rerender(<EmbeddedJsonField locale="en" value={'{"a": 1}'} />);
   expect(screen.getByTitle('Document type')).toBeTruthy();
 });
 
@@ -32,12 +32,12 @@ it('new languages are dictionaries without component changes', () => {
   const de = { ...en, 'field.documentType': 'Dokumenttyp' } as typeof en;
   registerLocale('de', de);
   expect(getLocaleMessages('de')['field.documentType']).toBe('Dokumenttyp');
-  const { getByTitle } = render(<JsonField locale="de" value={'{"a": 1}'} />);
+  const { getByTitle } = render(<EmbeddedJsonField locale="de" value={'{"a": 1}'} />);
   expect(getByTitle('Dokumenttyp')).toBeTruthy();
 });
 
 it('I18nProvider overrides the default locale for the whole tree', () => {
-  render(<I18nProvider locale="en"><JsonField value={'{"a": 1}'} /></I18nProvider>);
+  render(<I18nProvider locale="en"><EmbeddedJsonField value={'{"a": 1}'} /></I18nProvider>);
   expect(screen.getByTitle('Document type')).toBeTruthy();
 });
 

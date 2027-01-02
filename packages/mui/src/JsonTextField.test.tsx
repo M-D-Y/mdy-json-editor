@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from '@jest/globals';
 import { fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { JsonTextField } from './JsonTextField.js';
@@ -33,7 +33,7 @@ it('shows an error and helper text like TextField', () => {
 });
 
 it('opens the dialog and passes the edited text through onChange', () => {
-  const onChange = vi.fn();
+  const onChange = jest.fn();
   mount(<JsonTextField value={text} label="Config" onChange={onChange} />);
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
   const dialog = screen.getByRole('dialog');
@@ -51,7 +51,7 @@ it('opens the dialog and passes the edited text through onChange', () => {
 });
 
 it('opens a read-only dialog with a single Close button', async () => {
-  const onChange = vi.fn();
+  const onChange = jest.fn();
   mount(<JsonTextField value={text} label="Config" onChange={onChange} readOnly />);
   fireEvent.click(screen.getByRole('button', { name: 'View' }));
   const dialog = screen.getByRole('dialog');
@@ -69,7 +69,7 @@ it('disables the control when disabled', () => {
 });
 
 it('JsonInputDialog opens the field dialog from its own button', () => {
-  const onChange = vi.fn();
+  const onChange = jest.fn();
   mount(<JsonInputDialog value={text} onChange={onChange} title="Edit config" />);
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
   expect(screen.getByRole('dialog', { name: 'Edit config' })).toBeTruthy();

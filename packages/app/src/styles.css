@@ -44,6 +44,9 @@ body {
 }
 
 .app-head {
+  /* Под встроенным заголовком окна (titleBarOverlay): контент не заезжает
+     под системные кнопки; высота overlay передаётся средой как отступ. */
+  padding-top: calc(8px + env(titlebar-area-height, 0px));
   display: flex;
   align-items: baseline;
   gap: 16px;

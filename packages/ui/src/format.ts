@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import type { DocNode, ScalarValue } from '@mdy-json-editor/core';
+import type { DocNode, ScalarValue } from '@mdy-json-editor/core/document/types';
 
 /** Отображаемое имя строки: ключ, индекс элемента или обозначение корня. */
 export function displayKey(node: DocNode): string {

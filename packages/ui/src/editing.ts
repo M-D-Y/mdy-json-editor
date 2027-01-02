@@ -4,7 +4,8 @@
 // see the LICENSE file for the full text.
 
 
-import type { DocNode, EditValue, EditResult, ScalarType, ScalarValue, ValueType } from '@mdy-json-editor/core';
+import type { DocNode, EditValue, ScalarType, ScalarValue, ValueType } from '@mdy-json-editor/core/document/types';
+import type { EditResult } from '@mdy-json-editor/core/editor/editor';
 
 export type ParseResult = { ok: true; value: ScalarValue } | { ok: false; code: 'not-number' | 'expected-integer' };
 

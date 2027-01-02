@@ -23,6 +23,13 @@ set "TOTAL=5"
 set "FAIL_MSG="
 set "FAIL_HINT="
 
+rem The script may run outside a developer shell without Node on PATH (for example,
+rem from Explorer). Find Node installed via fnm and add it to PATH for this run.
+set "PATHSAVE=%PATH%"
+set "NODEEXE="
+for /f "delims=" %%v in ('"%USERPROFILE%\AppData\Roaming\fnm\aliases\default\node.exe" -v 2^>nul') do set "NODEEXE=%USERPROFILE%\AppData\Roaming\fnm\aliases\default\node.exe"
+if defined NODEEXE set "PATH=%USERPROFILE%\AppData\Roaming\fnm\aliases\default;%PATH%"
+
 set "MODE=auto"
 if /I "%~1"=="--build" set "MODE=build"
 if /I "%~1"=="--no-build" set "MODE=none"
@@ -39,14 +46,37 @@ echo   ===============
 echo.
 
 call :step 1 "Checking the environment"
-if not exist "%ROOT%\node_modules" (
-  set "FAIL_MSG=Dependencies are not installed."
-  set "FAIL_HINT=Run npm install in the repository root first."
+rem No node_modules or no Electron binary: install dependencies automatically.
+set "NEED_INSTALL=0"
+if not exist "%ROOT%\node_modules" set "NEED_INSTALL=1"
+if not exist "%ELECTRON%" set "NEED_INSTALL=1"
+if not defined NODEEXE (
+  set "FAIL_MSG=Node.js is not found on this computer."
+  set "FAIL_HINT=Install Node.js 23+ from nodejs.org or via fnm: fnm install 23"
   goto :fail
 )
+if "%NEED_INSTALL%"=="1" (
+  echo        Installing dependencies ^(npm install^)...
+  call npm install --no-audit --no-fund
+  if errorlevel 1 (
+    set "FAIL_MSG=npm install failed."
+    set "FAIL_HINT=Run npm install in the repository root manually to see the error."
+    goto :fail
+  )
+)
 if not exist "%ELECTRON%" (
-  set "FAIL_MSG=Electron is not installed: %ELECTRON%"
-  set "FAIL_HINT=Run npm install in the repository root first."
+  rem Electron's postinstall can be skipped by npm policy: run its installer directly.
+  echo        Fetching the Electron binary...
+  call node node_modules\electron\install.js
+  if errorlevel 1 (
+    set "FAIL_MSG=Electron binary download failed."
+    set "FAIL_HINT=Check the network access to github.com and run npm install again."
+    goto :fail
+  )
+)
+if not exist "%ROOT%\node_modules" (
+  set "FAIL_MSG=Dependencies are not installed."
+  set "FAIL_HINT=Run npm install in the repository root manually to see the error."
   goto :fail
 )
 call :ok "Electron found"

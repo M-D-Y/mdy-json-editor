@@ -4,8 +4,9 @@
 // see the LICENSE file for the full text.
 
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from '@jest/globals';
 import { createEditor, type EditorModel } from '../editor/index.js';
+import '../yaml.js';
 
 /** Ключи (или индексы) видимых строк — компактный снимок таблицы. */
 function visible(editor: EditorModel): string[] {

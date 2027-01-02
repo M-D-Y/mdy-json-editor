@@ -5,12 +5,13 @@
 
 // Поле с JSON/YAML-содержимым и маленькой кнопкой «⋯» справа внутри поля.
 // Кнопка открывает редактор:
-//  - 'inline' — тот же JsonField прямо под полем (пример 1);
+//  - 'inline' — тот же EmbeddedJsonField прямо под полем (пример 1);
 //  - 'dialog' — JsonFieldDialog на весь экран (пример 2).
 import { forwardRef, useId, useImperativeHandle, useMemo, useState, type ReactNode, type RefObject } from 'react';
-import type { EditorModel } from '@mdy-json-editor/core';
+import type { EditorModel } from '@mdy-json-editor/core/editor/editor';
 import { useT } from './i18n.js';
-import { JsonField, type JsonFieldProps } from './JsonField.js';
+import { EmbeddedJsonField } from './EmbeddedJsonFieldRoot.js';
+import type { EmbeddedJsonFieldProps } from './EmbeddedJsonField.js';
 import { JsonFieldDialog } from './JsonFieldDialog.js';
 import { AppIcon } from './icons.js';
 import type { TextViewHandle } from './textView.js';
@@ -32,8 +33,8 @@ export interface JsonFieldTriggerProps {
   /** Только просмотр: редактирование недоступно. */
   readOnly?: boolean;
   disabled?: boolean;
-  /** Пропсы JsonField для инлайнового вида. */
-  fieldProps?: Partial<Omit<JsonFieldProps, 'value' | 'onChange'>>;
+  /** Пропсы EmbeddedJsonField для инлайнового вида. */
+  fieldProps?: Partial<Omit<EmbeddedJsonFieldProps, 'value' | 'onChange'>>;
   /** Ширина/высота модального окна. */
   width?: string;
   height?: string;
@@ -90,7 +91,7 @@ export const JsonFieldTrigger = forwardRef<JsonFieldTriggerHandle, JsonFieldTrig
   }, [value, editor]);
 
   const field = (
-    <JsonField
+    <EmbeddedJsonField
       {...fieldProps}
       editor={editor}
       value={editor ? undefined : value}

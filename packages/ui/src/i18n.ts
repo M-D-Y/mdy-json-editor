@@ -9,7 +9,7 @@
 // подключаются регистрацией словаря или пропом messages: правки компонентов не нужны.
 
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
-import type { EditErrorCode } from '@mdy-json-editor/core';
+import type { EditErrorCode } from '@mdy-json-editor/core/editor/editError';
 import { DEFAULT_MESSAGES, en, ru, type Messages, type MessageKey } from './locales/index.js';
 import { formatEditError } from './formatError.js';
 

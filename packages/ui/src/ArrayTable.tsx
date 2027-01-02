@@ -5,7 +5,8 @@
 
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DocNode, EditorModel } from '@mdy-json-editor/core';
+import type { DocNode } from '@mdy-json-editor/core/document/types';
+import type { EditorModel } from '@mdy-json-editor/core/editor/editor';
 import { CellEditor } from './CellEditor.js';
 import { displayValue, previewOf } from './format.js';
 import { NestedTree } from './NestedTree.js';

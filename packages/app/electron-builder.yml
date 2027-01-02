@@ -2,7 +2,7 @@
 appId: com.mdy-json-editor.app
 productName: MDY JSON Editor
 copyright: Copyright 2026 Muratov Dmitry
-electronVersion: 33.4.11
+electronVersion: 38.8.6
 publish:
   provider: github
   owner: M-D-Y

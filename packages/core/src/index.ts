@@ -5,5 +5,6 @@
 
 
 // @mdy-json-editor/core — кроссплатформенная библиотека-ядро без DOM и Node.js
+import './yaml.js';
 export * from './document/index.js';
 export * from './editor/index.js';

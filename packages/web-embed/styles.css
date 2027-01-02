@@ -1,0 +1,2409 @@
+/*
+ * Copyright 2026 Muratov Dmitry
+ * SPDX-License-Identifier: Apache-2.0
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * see the LICENSE file for the full text.
+ */
+
+
+/*
+ * MDY JSON Editor — стили поля.
+ *
+ * Тема задаётся только переменными --jte-*: цвета в правилах не задаются напрямую.
+ * По умолчанию тема светлая. Тема выбирается атрибутом на контейнере:
+ *   data-jte-theme="light" | "dark" | "<своё имя>"
+ * Своя тема — это свой CSS с теми же переменными (см. styles/dark.css как пример).
+ * Системная тёмная тема включается только опцией autoDark у поля (класс jte-auto-dark).
+ */
+
+/*
+ * Светлая тема — значения по умолчанию.
+ * Объявлены на :root, а не на .jte-field: иначе они перекрыли бы переменные,
+ * заданные темой на контейнере (data-jte-theme, .jte-theme-dark, своя тема),
+ * и поле не унаследовало бы тёмные значения.
+ */
+:root {
+  --jte-font: inherit;
+  --jte-font-size: 13px;
+  --jte-fg: #1f2328;
+  --jte-muted: #656d76;
+  --jte-border: #d0d7de;
+  --jte-bg: #ffffff;
+  --jte-head-bg: #f6f8fa;
+  --jte-hover: #f3f4f6;
+  --jte-active: #e8f0fe;
+  --jte-active-border: #4c8bf5;
+  --jte-accent: #0969da;
+  --jte-on-accent: #ffffff;
+  --jte-error: #cf222e;
+  --jte-error-bg: #ffebe9;
+  --jte-warning: #9a6700;
+  --jte-warning-bg: #fff8c5;
+  --jte-warning-border: #d4a72c;
+  /* Каждый тип — свой цвет, отличный от остальных. */
+  --jte-type-string: #157960;
+  --jte-type-number: #a17317;
+  --jte-type-integer: #bf222f;
+  --jte-type-boolean: #812bab;
+  --jte-type-null: #6a707c;
+  --jte-type-object: #183daa;
+  /* Подсветка синтаксиса в текстовом виде: работает в любой теме. */
+  --jte-syntax-key: #0550ae;
+  --jte-syntax-string: #0a7d32;
+  --jte-syntax-number: #b5651d;
+  --jte-syntax-literal: #8250df;
+  --jte-syntax-comment: #656d76;
+  --jte-syntax-punctuation: #57606a;
+  /* Полоса глубины: шесть приглушённых цветов по depth % 6. */
+  --jte-depth-0: #0550ae;
+  --jte-depth-1: #7d4e00;
+  --jte-depth-2: #116329;
+  --jte-depth-3: #a40e26;
+  --jte-depth-4: #6639ba;
+  --jte-depth-5: #424a53;
+  /* Подсветка пути выбранного узла. */
+  --jte-on-path-bg: #eef4fb;
+  --jte-on-path-guide: #0969da;
+  --jte-search-mark-bg: #fff3a3;
+  --jte-type-array: #608613;
+  /* Мягкие фоны бейджей типов. */
+  --jte-type-string-bg: #e3f4ef;
+  --jte-type-number-bg: #f6efdc;
+  --jte-type-integer-bg: #fbe4e6;
+  --jte-type-boolean-bg: #f0e6f8;
+  --jte-type-null-bg: #eceef1;
+  --jte-type-object-bg: #e3e9fb;
+  --jte-type-array-bg: #eef3da;
+  /* Текст и рамки бейджей типов: контрастнее фона. */
+  --jte-type-text: #1f2328;
+  --jte-type-string-border: #9fd3c4;
+  --jte-type-number-border: #dcc79a;
+  --jte-type-integer-border: #e8a9b1;
+  --jte-type-boolean-border: #cdb3e0;
+  --jte-type-null-border: #c6ccd3;
+  --jte-type-object-border: #a9bbf0;
+  --jte-type-array-border: #c3d18a;
+  /* Диаграмма схемы: вторичный текст, бейджи, сетка, карточки и связи. */
+  --jte-schema-text: #4b5563;
+  --jte-schema-subtle: #5a6472;
+  --jte-schema-dot: #e2e8f0;
+  --jte-schema-card-bg: #ffffff;
+  --jte-schema-header-bg: #f3f6fb;
+  --jte-schema-card-shadow: drop-shadow(0 1px 2px rgb(15 23 42 / 16%));
+  --jte-schema-selected-bg: #eef5ff;
+  --jte-schema-selected-shadow: drop-shadow(0 0 0 rgb(15 23 42 / 0%)) drop-shadow(0 2px 4px rgb(9 105 218 / 28%));
+  --jte-schema-edge: #7a8694;
+  --jte-schema-edge-dim: #c2ccd6;
+  --jte-schema-ref-line: #0969da;
+  --jte-schema-placeholder-stroke: #7d8b9a;
+  --jte-schema-placeholder-text: #3f4b59;
+  --jte-schema-placeholder-bg: #f7f9fc;
+  --jte-schema-dim-opacity: 0.78;
+  --jte-type-number-badge-bg: #e3f1e0;
+  --jte-type-number-badge-text: #2a6b3c;
+  --jte-type-number-badge-border: #a9d2b0;
+  --jte-type-any-badge-bg: #fdebd8;
+  --jte-type-any-badge-text: #9a4b0e;
+  --jte-type-any-badge-border: #e7b787;
+  --jte-type-object-badge-bg: #ece9fd;
+  --jte-type-object-badge-text: #5b3cb0;
+  --jte-type-object-badge-border: #beb2ee;
+  --jte-type-array-badge-bg: #e6f0d6;
+  --jte-type-array-badge-text: #4a6b17;
+  --jte-type-array-badge-border: #b8cf86;
+  --jte-type-integer-badge-bg: #e3ebfd;
+  --jte-type-integer-badge-text: #1f4fa8;
+  --jte-type-integer-badge-border: #a9bdec;
+  --jte-type-string-badge-bg: #dff2ea;
+  --jte-type-string-badge-text: #14624f;
+  --jte-type-string-badge-border: #97cec0;
+  --jte-type-boolean-badge-bg: #f1e6fa;
+  --jte-type-boolean-badge-text: #6b2f95;
+  --jte-type-boolean-badge-border: #cdb3e0;
+  --jte-type-null-badge-bg: #e9edf2;
+  --jte-type-null-badge-text: #475467;
+  --jte-type-null-badge-border: #c2cad4;
+  /* Зебра строк и направляющие вложенности. */
+  --jte-zebra: #f8f9fa;
+  --jte-guide: #d0d0d0;
+  /* Направляющие дерева контрастнее разделителей колонок (≥ 3:1 на фонах строк). */
+  --jte-tree-guide: #888888;
+  --jte-root-bg: #f0f2f5;
+  --jte-toggle-fg: #555555;
+  --jte-row-line: #f0f0f0;
+  --jte-row-line-strong: #e5e5e5;
+  --jte-nested-bg: #fcfcfd;
+  --jte-type-icon: #8b949e;
+  --jte-shadow: 0 18px 48px rgb(15 23 42 / 28%);
+  --jte-backdrop: rgb(15 23 42 / 45%);
+  --jte-radius: 6px;
+  --jte-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* Тёмная тема: явный выбор атрибутом или классом. */
+[data-jte-theme='dark'],
+.jte-theme-dark {
+  --jte-fg: #e6edf3;
+  --jte-muted: #9198a1;
+  --jte-border: #3d444d;
+  --jte-bg: #0d1117;
+  --jte-head-bg: #161b22;
+  --jte-hover: #1c2128;
+  --jte-active: #1f3a5f;
+  --jte-active-border: #4493f8;
+  --jte-accent: #4493f8;
+  --jte-on-accent: #0d1117;
+  --jte-error: #f85149;
+  --jte-error-bg: #3d1d1d;
+  --jte-warning: #d29922;
+  --jte-warning-bg: #3d2f0d;
+  --jte-warning-border: #9e6a03;
+  --jte-type-string: #5ec9b4;
+  --jte-type-number: #e0b652;
+  --jte-type-integer: #ee8b93;
+  --jte-type-boolean: #cda0e3;
+  --jte-type-null: #9da3af;
+  --jte-type-object: #7d98e8;
+  --jte-type-array: #bfe689;
+  /* Подсветка синтаксиса для тёмной темы. */
+  --jte-syntax-key: #79c0ff;
+  --jte-syntax-string: #7ee787;
+  --jte-syntax-number: #ffa657;
+  --jte-syntax-literal: #d2a8ff;
+  --jte-syntax-comment: #8b949e;
+  --jte-syntax-punctuation: #a5b1bd;
+  /* Полоса глубины для тёмной темы. */
+  --jte-depth-0: #79c0ff;
+  --jte-depth-1: #ffd166;
+  --jte-depth-2: #7ee787;
+  --jte-depth-3: #ff8a80;
+  --jte-depth-4: #d2a8ff;
+  --jte-depth-5: #a5b1bd;
+  --jte-on-path-bg: #142133;
+  --jte-on-path-guide: #79c0ff;
+  --jte-search-mark-bg: #6b5a00;
+  --jte-type-string-bg: #17332e;
+  --jte-type-number-bg: #33290f;
+  --jte-type-integer-bg: #3a2124;
+  --jte-type-boolean-bg: #2e2338;
+  --jte-type-null-bg: #23272d;
+  --jte-type-object-bg: #1d2740;
+  --jte-type-array-bg: #2a3318;
+  --jte-type-text: #e6edf3;
+  --jte-type-string-border: #2f6b5c;
+  --jte-type-number-border: #6b5a2b;
+  --jte-type-integer-border: #7a3a41;
+  --jte-type-boolean-border: #5a4468;
+  --jte-type-null-border: #3d444d;
+  --jte-type-object-border: #33456f;
+  --jte-type-array-border: #4d5c2c;
+  /* Диаграмма схемы в тёмной теме. */
+  --jte-schema-text: #c6d0da;
+  --jte-schema-subtle: #a9b4c0;
+  --jte-schema-dot: #1b2430;
+  --jte-schema-card-bg: #161b22;
+  --jte-schema-header-bg: #1d2632;
+  --jte-schema-card-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+  --jte-schema-selected-bg: #1a2a3e;
+  --jte-schema-selected-shadow: drop-shadow(0 0 0 rgb(0 0 0 / 0%)) drop-shadow(0 2px 4px rgb(68 147 248 / 40%));
+  --jte-schema-edge: #6f7c8a;
+  --jte-schema-edge-dim: #2f3a46;
+  --jte-schema-ref-line: #4493f8;
+  --jte-schema-placeholder-stroke: #738394;
+  --jte-schema-placeholder-text: #c3cedb;
+  --jte-schema-placeholder-bg: #141b24;
+  --jte-schema-dim-opacity: 0.74;
+  --jte-type-number-badge-bg: #1c3326;
+  --jte-type-number-badge-text: #86d39a;
+  --jte-type-number-badge-border: #2f6445;
+  --jte-type-any-badge-bg: #3d2b17;
+  --jte-type-any-badge-text: #f0b06a;
+  --jte-type-any-badge-border: #7a5229;
+  --jte-type-object-badge-bg: #2a2347;
+  --jte-type-object-badge-text: #b9a4f5;
+  --jte-type-object-badge-border: #5a4a94;
+  --jte-type-array-badge-bg: #263315;
+  --jte-type-array-badge-text: #b9d97a;
+  --jte-type-array-badge-border: #52682a;
+  --jte-type-integer-badge-bg: #1e2e4d;
+  --jte-type-integer-badge-text: #8fb4f2;
+  --jte-type-integer-badge-border: #3a5586;
+  --jte-type-string-badge-bg: #17332e;
+  --jte-type-string-badge-text: #6fd1bc;
+  --jte-type-string-badge-border: #2f6b5c;
+  --jte-type-boolean-badge-bg: #2e2338;
+  --jte-type-boolean-badge-text: #d7a9ec;
+  --jte-type-boolean-badge-border: #5a4468;
+  --jte-type-null-badge-bg: #23272d;
+  --jte-type-null-badge-text: #b0b8c4;
+  --jte-type-null-badge-border: #4a5360;
+  --jte-zebra: #161c24;
+  --jte-guide: #5a6673;
+  --jte-tree-guide: #5f6c7a;
+  --jte-root-bg: #1b2129;
+  --jte-toggle-fg: #c9d1d9;
+  --jte-row-line: #2f3a46;
+  --jte-row-line-strong: #576372;
+  --jte-nested-bg: #121821;
+  --jte-type-icon: #8b949e;
+  --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
+  --jte-backdrop: rgb(0 0 0 / 60%);
+}
+
+/* Системная тёмная тема — только при явной опции autoDark (класс jte-auto-dark). */
+@media (prefers-color-scheme: dark) {
+  .jte-auto-dark:not([data-jte-theme='light']) {
+    --jte-fg: #e6edf3;
+    --jte-muted: #9198a1;
+    --jte-border: #3d444d;
+    --jte-bg: #0d1117;
+    --jte-head-bg: #161b22;
+    --jte-hover: #1c2128;
+    --jte-active: #1f3a5f;
+    --jte-active-border: #4493f8;
+    --jte-accent: #4493f8;
+    --jte-on-accent: #0d1117;
+    --jte-error: #f85149;
+    --jte-error-bg: #3d1d1d;
+    --jte-warning: #d29922;
+    --jte-warning-bg: #3d2f0d;
+    --jte-warning-border: #9e6a03;
+    --jte-type-string: #5ec9b4;
+    --jte-type-number: #e0b652;
+    --jte-type-integer: #ee8b93;
+    --jte-type-boolean: #cda0e3;
+    --jte-type-null: #9da3af;
+    --jte-type-object: #7d98e8;
+    --jte-type-array: #bfe689;
+    /* Подсветка синтаксиса для системной тёмной темы. */
+    --jte-syntax-key: #79c0ff;
+    --jte-syntax-string: #7ee787;
+    --jte-syntax-number: #ffa657;
+    --jte-syntax-literal: #d2a8ff;
+    --jte-syntax-comment: #8b949e;
+    --jte-syntax-punctuation: #a5b1bd;
+    /* Полоса глубины для системной тёмной темы. */
+    --jte-depth-0: #79c0ff;
+    --jte-depth-1: #ffd166;
+    --jte-depth-2: #7ee787;
+    --jte-depth-3: #ff8a80;
+    --jte-depth-4: #d2a8ff;
+    --jte-depth-5: #a5b1bd;
+    --jte-on-path-bg: #142133;
+    --jte-on-path-guide: #79c0ff;
+    --jte-search-mark-bg: #6b5a00;
+    --jte-type-string-bg: #17332e;
+    --jte-type-number-bg: #33290f;
+    --jte-type-integer-bg: #3a2124;
+    --jte-type-boolean-bg: #2e2338;
+    --jte-type-null-bg: #23272d;
+    --jte-type-object-bg: #1d2740;
+    --jte-type-array-bg: #2a3318;
+    --jte-type-text: #e6edf3;
+    --jte-type-string-border: #2f6b5c;
+    --jte-type-number-border: #6b5a2b;
+    --jte-type-integer-border: #7a3a41;
+    --jte-type-boolean-border: #5a4468;
+    --jte-type-null-border: #3d444d;
+    --jte-type-object-border: #33456f;
+    --jte-type-array-border: #4d5c2c;
+    /* Диаграмма схемы в системной тёмной теме. */
+    --jte-schema-text: #c6d0da;
+    --jte-schema-subtle: #a9b4c0;
+    --jte-schema-dot: #1b2430;
+    --jte-schema-card-bg: #161b22;
+    --jte-schema-header-bg: #1d2632;
+    --jte-schema-card-shadow: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+    --jte-schema-selected-bg: #1a2a3e;
+    --jte-schema-selected-shadow: drop-shadow(0 0 0 rgb(0 0 0 / 0%)) drop-shadow(0 2px 4px rgb(68 147 248 / 40%));
+    --jte-schema-edge: #6f7c8a;
+    --jte-schema-edge-dim: #2f3a46;
+    --jte-schema-ref-line: #4493f8;
+    --jte-schema-placeholder-stroke: #738394;
+    --jte-schema-placeholder-text: #c3cedb;
+    --jte-schema-placeholder-bg: #141b24;
+    --jte-schema-dim-opacity: 0.74;
+    --jte-type-number-badge-bg: #1c3326;
+    --jte-type-number-badge-text: #86d39a;
+    --jte-type-number-badge-border: #2f6445;
+    --jte-type-any-badge-bg: #3d2b17;
+    --jte-type-any-badge-text: #f0b06a;
+    --jte-type-any-badge-border: #7a5229;
+    --jte-type-object-badge-bg: #2a2347;
+    --jte-type-object-badge-text: #b9a4f5;
+    --jte-type-object-badge-border: #5a4a94;
+    --jte-type-array-badge-bg: #263315;
+    --jte-type-array-badge-text: #b9d97a;
+    --jte-type-array-badge-border: #52682a;
+    --jte-type-integer-badge-bg: #1e2e4d;
+    --jte-type-integer-badge-text: #8fb4f2;
+    --jte-type-integer-badge-border: #3a5586;
+    --jte-type-string-badge-bg: #17332e;
+    --jte-type-string-badge-text: #6fd1bc;
+    --jte-type-string-badge-border: #2f6b5c;
+    --jte-type-boolean-badge-bg: #2e2338;
+    --jte-type-boolean-badge-text: #d7a9ec;
+    --jte-type-boolean-badge-border: #5a4468;
+    --jte-type-null-badge-bg: #23272d;
+    --jte-type-null-badge-text: #b0b8c4;
+    --jte-type-null-badge-border: #4a5360;
+    --jte-zebra: #161c24;
+    --jte-guide: #5a6673;
+    --jte-tree-guide: #5f6c7a;
+    --jte-root-bg: #1b2129;
+    --jte-toggle-fg: #c9d1d9;
+    --jte-row-line: #2f3a46;
+    --jte-row-line-strong: #576372;
+    --jte-nested-bg: #121821;
+    --jte-type-icon: #8b949e;
+    --jte-shadow: 0 18px 48px rgb(0 0 0 / 60%);
+    --jte-backdrop: rgb(0 0 0 / 60%);
+  }
+}
+
+.jte-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: var(--jte-font-size) / 1.4 var(--jte-font);
+  color: var(--jte-fg);
+}
+
+.jte-field-head,
+.jte-toolbar,
+.jte-field-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jte-field-head {
+  justify-content: space-between;
+}
+
+.jte-label {
+  font-weight: 600;
+}
+
+.jte-required {
+  color: var(--jte-error);
+}
+
+.jte-kind {
+  color: var(--jte-muted);
+  font-size: 12px;
+}
+
+.jte-tool {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  cursor: pointer;
+}
+
+.jte-tool:hover:not(:disabled) {
+  background: var(--jte-hover);
+}
+
+.jte-tool:disabled {
+  color: var(--jte-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.jte-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--jte-radius);
+  background: var(--jte-error-bg);
+  color: var(--jte-error);
+}
+
+.jte-toolbar-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--jte-border);
+}
+
+.jte-help {
+  color: var(--jte-muted);
+  font-size: 12px;
+}
+
+.jte-help-error,
+.jte-field-error .jte-label {
+  color: var(--jte-error);
+}
+
+.jte-field-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ─── Таблица ─────────────────────────────────────────────────────────────── */
+
+.jte-table {
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  overflow: hidden;
+}
+
+.jte-field-error .jte-table {
+  border-color: var(--jte-error);
+}
+
+.jte-tree {
+  outline: none;
+}
+
+.jte-tree:focus-visible {
+  box-shadow: 0 0 0 2px var(--jte-active-border);
+}
+
+.jte-header {
+  background: var(--jte-head-bg);
+  border-bottom: 1px solid var(--jte-row-line-strong);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--jte-fg);
+  text-transform: capitalize;
+}
+
+.jte-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* Стебель узла позиционируется от ячейки. */
+  position: relative;
+  /* Тонкий разделитель колонок во всех строках. */
+  border-right: 1px solid var(--jte-guide);
+}
+
+/* Type — фиксированная колонка: бейдж прижат к левому краю, отступ вложенности его не сдвигает. */
+.jte-cell-type {
+  padding-left: 6px;
+}
+
+.jte-cell:last-child {
+  border-right: none;
+}
+
+.jte-header .jte-cell {
+  border-right: 1px solid var(--jte-border);
+}
+
+.jte-header .jte-cell:last-child {
+  border-right: none;
+}
+
+.jte-header-cell {
+  position: relative;
+}
+
+/* Ручка изменения ширины колонки: тянется мышью, двигается стрелками с клавиатуры. */
+.jte-col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.jte-col-resizer:hover {
+  background: var(--jte-active-border);
+  opacity: 0.5;
+}
+
+.jte-col-resizer:focus-visible {
+  outline: 2px solid var(--jte-active-border);
+  outline-offset: -2px;
+}
+
+.jte-row {
+  /* Горизонтальный разделитель рисует .jte-row-sep от границы уровня, не пересекая отступы. */
+  position: relative;
+  font-family: var(--jte-mono);
+  line-height: 1.5;
+}
+
+/* Единый разделитель всех строк: начинается после отступа и колонки стрелки. */
+.jte-row-sep {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--jte-row-line);
+  pointer-events: none;
+}
+
+/* Вложенные строки — очень лёгкий оттенок фона, блок читается как единое целое. */
+.jte-row-nested {
+  background: var(--jte-nested-bg);
+}
+
+/* Зебра по родителю: класс назначается строке, активная строка и hover важнее. */
+.jte-row-zebra {
+  background: var(--jte-zebra);
+}
+
+.jte-row:hover {
+  background: var(--jte-hover);
+}
+
+/* Ховер подсвечивает всю строку целиком — Key, Type, Value читаются как одна сущность. */
+.jte-row:hover .jte-cell {
+  background: transparent;
+}
+
+.jte-row-active {
+  background: var(--jte-active);
+}
+
+/* Корень — как заголовок таблицы. */
+.jte-row-root {
+  background: var(--jte-root-bg);
+  font-weight: 600;
+  border-top: 1px solid var(--jte-border);
+}
+
+.jte-row-root:hover {
+  background: var(--jte-hover);
+}
+
+.jte-cell-active {
+  box-shadow: inset 0 0 0 2px var(--jte-active-border);
+  border-radius: 3px;
+}
+
+.jte-row-readonly .jte-key-text {
+  color: var(--jte-muted);
+  font-style: italic;
+}
+
+.jte-indent {
+  flex: none;
+}
+
+/*
+ * Левая часть строки: отступ (guides + branch) и колонка стрелки 16px.
+ * Внутри нет gap, поэтому центр колонки стрелки совпадает с линией уровня.
+ */
+.jte-leading {
+  flex: none;
+  display: flex;
+  align-self: stretch;
+  gap: 0;
+}
+
+/* Направляющие вложенности: тонкие вертикальные линии на каждый уровень отступа. */
+/* guides и branch идут одним блоком без gap, чтобы все линии были на сетке 16px. */
+.jte-indent-wrap {
+  flex: none;
+  display: flex;
+  align-self: stretch;
+  gap: 0;
+}
+
+.jte-indent-guides {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  /* Линии идут до конца блока строки, а не обрываются по высоте текста. */
+  min-height: 100%;
+}
+
+/*
+ * Одна направляющая уровня. Рисуется отдельным элементом: линия продолжается,
+ * только пока у ребёнка предка на этом уровне есть более поздние соседи.
+ * Поэтому под последним ребёнком (уголок └) его потомки линию не получают.
+ */
+.jte-indent-guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--jte-tree-guide);
+}
+
+/*
+ * Ветка последнего уровня: вертикаль родителя и горизонтальный отвод к узлу.
+ * Горизонталь начинается на x вертикали (8px) и доходит до колонки стрелки (16px),
+ * поэтому линии соединяются в уголок └.
+ */
+.jte-indent-branch {
+  flex: none;
+  align-self: stretch;
+  width: 16px;
+  background-image: linear-gradient(to right, var(--jte-tree-guide) 0, var(--jte-tree-guide) 1px, transparent 1px);
+  background-position: 8px 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* Последний ребёнок: вертикаль обрывается на середине строки, дальше идёт отвод. */
+.jte-indent-branch-last {
+  background-image:
+    linear-gradient(to right, var(--jte-tree-guide) 0, var(--jte-tree-guide) 1px, transparent 1px),
+    linear-gradient(to right, transparent 8px, var(--jte-tree-guide) 8px, var(--jte-tree-guide) 16px, transparent 16px);
+  background-position: 8px 0, 0 0;
+  background-size: 100% 50%, 100% 1px;
+  background-repeat: no-repeat, no-repeat;
+  background-position-y: 0, 50%;
+}
+
+/*
+ * Стебель узла: линия вниз от стрелки раскрытого узла. Начинается от центра стрелки
+ * и идёт до конца строки; у детей её продолжают их branch/guides.
+ */
+.jte-indent-stem {
+  /* Не участвует в потоке: иначе сдвигал бы ветку детей на свою ширину. */
+  position: absolute;
+  top: 50%;
+  bottom: 0;
+  width: 1px;
+  background: var(--jte-tree-guide);
+}
+
+/* Полоса глубины: 3px у самого правого края окна (строки), цвет зависит от уровня. */
+.jte-depth-bar {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  pointer-events: none;
+}
+
+/* Кнопки List/Table не заходят на полосу глубины у правого края окна. */
+.jte-cell-actions {
+  padding-right: 14px;
+}
+
+.jte-depth-0 { background: var(--jte-depth-0); }
+.jte-depth-1 { background: var(--jte-depth-1); }
+.jte-depth-2 { background: var(--jte-depth-2); }
+.jte-depth-3 { background: var(--jte-depth-3); }
+.jte-depth-4 { background: var(--jte-depth-4); }
+.jte-depth-5 { background: var(--jte-depth-5); }
+
+/* Предки выбранного узла: подсвечен фон и ярче направляющие. */
+.jte-row-on-path {
+  background: var(--jte-on-path-bg);
+}
+
+.jte-row-on-path .jte-indent-guides,
+.jte-row-on-path .jte-indent-branch,
+.jte-row-on-path .jte-indent-stem {
+  --jte-tree-guide: var(--jte-on-path-guide);
+}
+
+.jte-key-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Ключи не липнут к разделителю. */
+  padding-left: 2px;
+}
+
+/* Индекс элемента массива — приглушённый, чтобы отличался от ключей полей. */
+.jte-key-index {
+  color: var(--jte-muted);
+}
+
+/* Иконка типа перед ключом: {} object, [] array, # числа, T строка. */
+.jte-type-icon {
+  flex: none;
+  width: 16px;
+  color: var(--jte-type-icon);
+  font-size: 10px;
+  text-align: center;
+  opacity: 0.9;
+}
+
+/* Стрелка раскрытия в колонке Key — компактная, стоит перед иконкой типа. */
+/* Стрелка в колонке Key должна перекрывать размеры базовой кнопки .jte-toggle. */
+.jte-toggle-inline,
+.jte-toggle.jte-toggle-inline {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  /* Шеврон крупнее прежнего на 50% (14px → 21px); колонка и сетка остаются 16px. */
+  font-size: 21px;
+  line-height: 1;
+  border-radius: 3px;
+}
+
+/* У листьев колонка стрелки пустая — резервирует место, чтобы ключи соседей выровнялись. */
+.jte-toggle-spacer {
+  pointer-events: none;
+}
+
+.jte-type {
+  /* Плашка: мягкая заливка, тонкая рамка, тёмный текст, моноширинный, скругление 2px. */
+  display: inline-block;
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  padding: 0 7px;
+  margin-left: 4px;
+  min-width: 64px;
+  text-align: center;
+  border-radius: 2px;
+  text-transform: lowercase;
+  background: var(--jte-type-null-bg);
+  border: 1px solid var(--jte-type-null-border);
+  color: var(--jte-type-text);
+}
+
+.jte-type-string { background: var(--jte-type-string-bg); border-color: var(--jte-type-string-border); }
+.jte-type-number { background: var(--jte-type-number-bg); border-color: var(--jte-type-number-border); }
+.jte-type-integer { background: var(--jte-type-integer-bg); border-color: var(--jte-type-integer-border); }
+.jte-type-boolean { background: var(--jte-type-boolean-bg); border-color: var(--jte-type-boolean-border); }
+.jte-type-null { background: var(--jte-type-null-bg); border-color: var(--jte-type-null-border); }
+.jte-type-object { background: var(--jte-type-object-bg); border-color: var(--jte-type-object-border); }
+.jte-type-array { background: var(--jte-type-array-bg); border-color: var(--jte-type-array-border); }
+
+/* Бейдж максимальной глубины поддерева у контейнеров: depth: N рядом с типом. */
+.jte-depth-badge {
+  flex: none;
+  font-family: var(--jte-mono);
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 4px;
+  border-radius: 2px;
+  color: var(--jte-muted);
+  background: var(--jte-hover);
+  border: 1px solid var(--jte-row-line-strong);
+  white-space: nowrap;
+}
+
+/* Компактная плотность: строки 26px и уменьшенные бейджи типов. */
+.jte-compact .jte-cell {
+  height: 26px;
+}
+
+.jte-compact .jte-type {
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 5px;
+  min-width: 56px;
+}
+
+.jte-compact .jte-depth-badge {
+  font-size: 9px;
+  line-height: 12px;
+  padding: 0 3px;
+}
+
+.jte-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Значение начинается сразу после Type с небольшим отступом. */
+  padding-left: 10px;
+}
+
+/* Значения — всегда слева сразу после Type; числа не прижимаются к правому краю. */
+.jte-value-integer,
+.jte-value-number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Подсветка значений по типу: строка, число, boolean, null различаются цветом. */
+.jte-value-string {
+  color: var(--jte-syntax-string);
+}
+
+.jte-value-integer,
+.jte-value-number {
+  color: var(--jte-syntax-number);
+}
+
+.jte-value-boolean {
+  color: var(--jte-syntax-literal);
+}
+
+.jte-value-null {
+  color: var(--jte-muted);
+  font-style: italic;
+}
+
+.jte-value-preview {
+  color: var(--jte-muted);
+}
+
+/* Свёрнутый контейнер: превью — кнопка раскрытия, выглядит как текст, но кликабельна. */
+.jte-preview-btn {
+  font: inherit;
+  font-family: var(--jte-mono);
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--jte-muted);
+}
+
+.jte-preview-btn:hover {
+  color: var(--jte-fg);
+  text-decoration: underline;
+}
+
+/* Стрелка раскрытия в превью — заметнее остального текста. */
+.jte-preview-btn::first-letter {
+  color: var(--jte-toggle-fg);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.jte-badge {
+  flex: none;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  border: 1px solid var(--jte-warning-border);
+}
+
+.jte-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  /* Шеврон крупнее прежнего на 50% (15px → 22.5px). */
+  font-size: 22.5px;
+  line-height: 1;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--jte-toggle-fg);
+  cursor: pointer;
+}
+
+.jte-toggle:hover {
+  background: var(--jte-accent);
+  color: var(--jte-on-accent);
+}
+
+.jte-cell-expand {
+  justify-content: center;
+  padding: 0;
+  /* Пустая колонка раскрытия не рисует лишнюю сквозную линию слева. */
+  border-right: none;
+}
+
+.jte-empty {
+  padding: 16px;
+  color: var(--jte-muted);
+  text-align: center;
+}
+
+/* ─── Сообщения ───────────────────────────────────────────────────────────── */
+
+.jte-messages {
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.jte-msg {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.jte-msg:last-child {
+  border-bottom: none;
+}
+
+.jte-msg-button {
+  cursor: pointer;
+}
+
+.jte-msg-button:hover {
+  background: var(--jte-hover);
+}
+
+.jte-msg-sev {
+  flex: none;
+  font-weight: 600;
+}
+
+.jte-msg-error { color: var(--jte-error); }
+.jte-msg-warning { color: var(--jte-warning); }
+
+.jte-msg-pos {
+  flex: none;
+  color: var(--jte-muted);
+  font-family: var(--jte-mono);
+}
+
+/* ─── Редактор ячейки ────────────────────────────────────────────────────── */
+
+.jte-editor-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.jte-editor {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  font: inherit;
+  color: inherit;
+  padding: 0 4px;
+  border: 1px solid var(--jte-active-border);
+  border-radius: 3px;
+  background: var(--jte-bg);
+  outline: none;
+}
+
+.jte-input-error {
+  border-color: var(--jte-error);
+}
+
+.jte-type-select {
+  width: auto;
+  font-size: 11px;
+}
+
+.jte-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+/* ─── Массив объектов в виде таблицы ─────────────────────────────────────── */
+
+.jte-mode {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  /* Переключатель List/Table — контекстное действие: видно при наведении или у активной строки. */
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+/* Overlay-панель List/Table: поверх правого края строки, в покое места не занимает. */
+.jte-mode-overlay {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  bottom: 0;
+  align-items: center;
+  margin-left: 0;
+  padding-left: 6px;
+  background: inherit;
+  pointer-events: none;
+}
+
+.jte-row:hover .jte-mode-overlay,
+.jte-row:focus-within .jte-mode-overlay,
+.jte-row-active .jte-mode-overlay {
+  pointer-events: auto;
+}
+
+.jte-row:hover .jte-mode,
+.jte-row:focus-within .jte-mode,
+.jte-row-active .jte-mode {
+  opacity: 1;
+}
+
+.jte-mode-btn {
+  opacity: 0.55;
+}
+
+.jte-mode-btn[aria-pressed="true"] {
+  background: var(--jte-accent);
+  border-color: var(--jte-accent);
+  color: var(--jte-on-accent);
+  opacity: 1;
+}
+
+.jte-block-table > .jte-row:hover {
+  background: transparent;
+}
+
+.jte-array {
+  overflow-x: auto;
+  border-bottom: 1px solid var(--jte-border);
+}
+
+.jte-array-inner {
+  font-family: var(--jte-mono);
+}
+
+.jte-array-row {
+  display: grid;
+  align-items: center;
+  height: 28px;
+}
+
+.jte-array-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--jte-head-bg);
+  border-bottom: 1px solid var(--jte-border);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--jte-muted);
+}
+
+.jte-array-row:hover {
+  background: var(--jte-hover);
+}
+
+.jte-array-cell,
+.jte-array-index {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-right: 1px solid var(--jte-border);
+}
+
+.jte-array-cell:last-child {
+  border-right: none;
+}
+
+.jte-array-cell-editable {
+  cursor: text;
+}
+
+.jte-array-index {
+  justify-content: flex-end;
+  color: var(--jte-muted);
+  cursor: default;
+  user-select: none;
+}
+
+.jte-array-missing {
+  width: 100%;
+  border-bottom: 1px dashed var(--jte-border);
+}
+
+.jte-array-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--jte-border);
+}
+
+/* Пустой массив в табличном виде. */
+.jte-array-empty {
+  padding: 10px 8px;
+  color: var(--jte-muted);
+  font-size: 12px;
+}
+
+/* ─── Вложенное дерево значения под строкой таблицы массива ──────────────── */
+
+.jte-array-row {
+  min-height: 28px;
+}
+
+.jte-array-item {
+  height: auto;
+}
+
+.jte-nested-btn {
+  flex: none;
+  padding: 0 4px;
+  /* Шеврон крупнее прежнего на 50% (12px → 18px). */
+  font-size: 18px;
+  line-height: 22px;
+}
+
+.jte-nested-wrap {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px dashed var(--jte-border);
+  background: var(--jte-head-bg);
+}
+
+.jte-nested {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.jte-nested-tree {
+  outline: none;
+  font-family: var(--jte-mono);
+}
+
+.jte-nested-row {
+  border-bottom: 1px solid transparent;
+  font-size: 12px;
+}
+
+.jte-nested-cell {
+  height: 26px;
+  padding: 0 6px;
+}
+
+.jte-nested-row .jte-key-text {
+  white-space: nowrap;
+}
+
+/* ─── Колонка Required ───────────────────────────────────────────────────── */
+
+.jte-required-check {
+  margin: 0;
+  cursor: pointer;
+}
+
+.jte-required-check:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* ─── Текстовый вид (entry ./text, CodeMirror) ────────────────────────────── */
+
+.jte-code {
+  height: 100%;
+  min-height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+}
+
+.jte-code .cm-editor {
+  height: 100%;
+}
+
+/* ─── Модальное окно поля (JsonFieldDialog) ───────────────────────────────── */
+
+.jte-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2vh 3vw;
+  background: var(--jte-backdrop);
+}
+
+.jte-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: 100%;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  border: 1px solid var(--jte-border);
+  border-radius: calc(var(--jte-radius) + 2px);
+  box-shadow: var(--jte-shadow);
+  outline: none;
+  font: var(--jte-font-size) / 1.4 var(--jte-font);
+}
+
+.jte-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--jte-border);
+}
+
+.jte-dialog-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.jte-dialog-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  overflow: auto;
+}
+
+.jte-dialog-field {
+  flex: 1;
+  min-height: 0;
+}
+
+.jte-dialog-field .jte-table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.jte-dialog-field .jte-tree {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.jte-dialog-field .jte-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.jte-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--jte-border);
+}
+
+.jte-dialog-note {
+  margin-right: auto;
+  color: var(--jte-error);
+  font-size: 12px;
+}
+
+.jte-dialog-primary {
+  background: var(--jte-accent);
+  border-color: var(--jte-accent);
+  color: var(--jte-on-accent);
+}
+
+.jte-dialog-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--jte-accent) 85%, var(--jte-fg));
+}
+
+/* ─── Поле с кнопкой (JsonFieldTrigger) ───────────────────────────────────── */
+
+.jte-trigger {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Поле ввода со сводкой содержимого и кнопкой «⋯» внутри, справа. */
+.jte-trigger-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  min-height: 30px;
+}
+
+.jte-trigger-input:focus-within {
+  border-color: var(--jte-active-border);
+}
+
+.jte-trigger-input-disabled {
+  opacity: 0.6;
+}
+
+.jte-trigger-text {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--jte-fg);
+  font: inherit;
+  font-family: var(--jte-mono);
+  font-size: 12px;
+  padding: 4px 0;
+}
+
+.jte-trigger-dots {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--jte-muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jte-trigger-dots:hover:not(:disabled) {
+  background: var(--jte-hover);
+  color: var(--jte-fg);
+}
+
+.jte-trigger-dots:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.jte-trigger-body {
+  width: 100%;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  padding: 6px;
+}
+
+/* ─── Диаграмма схемы (пакет add-schema-view) ─────────────────────────────── */
+
+.jte-schema-diagram {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  background: var(--jte-bg);
+  overflow: hidden;
+}
+
+.jte-schema-empty {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--jte-muted);
+  font-size: 13px;
+}
+
+.jte-schema-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+  flex-wrap: wrap;
+}
+
+/* Достаточно крупные мишени в тулбаре диаграммы (десктоп: 32–40 px). */
+.jte-schema-toolbar .jte-tool {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.jte-schema-zoom,
+.jte-schema-hits {
+  font-size: 11px;
+  color: var(--jte-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.jte-schema-search {
+  margin-left: auto;
+  font: inherit;
+  font-size: 12px;
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 1px solid var(--jte-border);
+  border-radius: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+}
+
+@media (max-width: 720px) {
+  .jte-schema-toolbar .jte-tool {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .jte-schema-search {
+    min-height: 36px;
+    flex: 1 1 140px;
+  }
+  .jte-schema-overview {
+    flex-basis: 168px;
+  }
+  .jte-schema-inspector {
+    width: 260px;
+  }
+}
+
+.jte-schema-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.jte-schema-canvas {
+  flex: 1;
+  min-width: 0;
+  cursor: grab;
+  /* Еле заметные точки вместо пунктирной сетки: не спорят с рамками блоков. */
+  background-image: radial-gradient(var(--jte-schema-dot) 1px, transparent 1.6px);
+  background-size: 18px 18px;
+  background-position: -1px -1px;
+  background-color: var(--jte-bg);
+}
+
+.jte-schema-canvas:active {
+  cursor: grabbing;
+}
+
+.jte-schema-group rect {
+  fill: var(--jte-nested-bg);
+  stroke: var(--jte-guide);
+  stroke-width: 1;
+}
+
+.jte-schema-group-label {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  fill: var(--jte-schema-text);
+  font-weight: 600;
+}
+
+.jte-schema-collapse {
+  cursor: pointer;
+}
+
+.jte-schema-collapse rect {
+  fill: var(--jte-schema-header-bg);
+  stroke: var(--jte-schema-placeholder-stroke);
+  stroke-width: 1.2;
+}
+
+.jte-schema-collapse text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--jte-fg);
+  pointer-events: none;
+}
+
+/* Увеличенная область клика для − / + вокруг заголовка группы. */
+.jte-schema-collapse-hit {
+  fill: transparent;
+}
+
+.jte-schema-node {
+  cursor: pointer;
+}
+
+.jte-schema-node > rect {
+  fill: var(--jte-schema-card-bg);
+  stroke: var(--jte-type-null-badge-border);
+  stroke-width: 1;
+  filter: var(--jte-schema-card-shadow);
+}
+
+.jte-schema-node-object > rect { stroke: var(--jte-type-object-badge-border); }
+.jte-schema-node-array > rect { stroke: var(--jte-type-array-badge-border); }
+.jte-schema-node-scalar > rect { stroke: var(--jte-type-string-badge-border); }
+
+.jte-schema-node-ref > rect {
+  stroke: var(--jte-schema-ref-line);
+}
+
+.jte-schema-node-header > rect {
+  fill: var(--jte-schema-header-bg);
+}
+
+.jte-schema-node.jte-schema-selected > rect {
+  fill: var(--jte-schema-selected-bg);
+  stroke: var(--jte-accent);
+  stroke-width: 2.4;
+  filter: var(--jte-schema-selected-shadow);
+}
+
+.jte-schema-node.jte-schema-selected > .jte-schema-name {
+  font-weight: 700;
+}
+
+.jte-schema-dim {
+  opacity: var(--jte-schema-dim-opacity);
+  transition: opacity 120ms ease;
+}
+
+.jte-schema-name {
+  font-family: var(--jte-mono);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--jte-fg);
+}
+
+.jte-schema-type {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  fill: var(--jte-schema-text);
+}
+
+.jte-schema-line {
+  font-family: var(--jte-mono);
+  font-size: 10px;
+  fill: var(--jte-schema-text);
+}
+
+.jte-schema-edge {
+  fill: none;
+  stroke: var(--jte-schema-edge);
+  stroke-width: 2;
+}
+
+.jte-schema-edge-ref {
+  stroke: var(--jte-schema-ref-line);
+  stroke-width: 2.4;
+}
+
+.jte-schema-edge-dim {
+  stroke: var(--jte-schema-edge-dim);
+  opacity: 0.8;
+}
+
+.jte-schema-arrow {
+  fill: var(--jte-schema-edge);
+}
+
+.jte-schema-arrow-ref {
+  fill: var(--jte-schema-ref-line);
+}
+
+.jte-schema-node-ref {
+  cursor: pointer;
+}
+
+/* Цветовые бейджи типов: integer — синий, number — зелёный, object — фиолетовый, any — оранжевый. */
+.jte-schema-badge {
+  stroke-width: 0.8;
+}
+
+.jte-schema-badge-text {
+  font-family: var(--jte-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.jte-schema-badge-object {
+  fill: var(--jte-type-object-badge-bg);
+  stroke: var(--jte-type-object-badge-border);
+}
+
+.jte-schema-badge-object + .jte-schema-badge-text {
+  fill: var(--jte-type-object-badge-text);
+}
+
+.jte-schema-badge-array {
+  fill: var(--jte-type-array-badge-bg);
+  stroke: var(--jte-type-array-badge-border);
+}
+
+.jte-schema-badge-array + .jte-schema-badge-text {
+  fill: var(--jte-type-array-badge-text);
+}
+
+.jte-schema-badge-integer {
+  fill: var(--jte-type-integer-badge-bg);
+  stroke: var(--jte-type-integer-badge-border);
+}
+
+.jte-schema-badge-integer + .jte-schema-badge-text {
+  fill: var(--jte-type-integer-badge-text);
+}
+
+.jte-schema-badge-number {
+  fill: var(--jte-type-number-badge-bg);
+  stroke: var(--jte-type-number-badge-border);
+}
+
+.jte-schema-badge-number + .jte-schema-badge-text {
+  fill: var(--jte-type-number-badge-text);
+}
+
+.jte-schema-badge-string {
+  fill: var(--jte-type-string-badge-bg);
+  stroke: var(--jte-type-string-badge-border);
+}
+
+.jte-schema-badge-string + .jte-schema-badge-text {
+  fill: var(--jte-type-string-badge-text);
+}
+
+.jte-schema-badge-boolean {
+  fill: var(--jte-type-boolean-badge-bg);
+  stroke: var(--jte-type-boolean-badge-border);
+}
+
+.jte-schema-badge-boolean + .jte-schema-badge-text {
+  fill: var(--jte-type-boolean-badge-text);
+}
+
+.jte-schema-badge-null {
+  fill: var(--jte-type-null-badge-bg);
+  stroke: var(--jte-type-null-badge-border);
+}
+
+.jte-schema-badge-null + .jte-schema-badge-text {
+  fill: var(--jte-type-null-badge-text);
+}
+
+.jte-schema-badge-any {
+  fill: var(--jte-type-any-badge-bg);
+  stroke: var(--jte-type-any-badge-border);
+}
+
+.jte-schema-badge-any + .jte-schema-badge-text {
+  fill: var(--jte-type-any-badge-text);
+}
+
+.jte-schema-node:hover > rect {
+  stroke-width: 1.8;
+}
+
+.jte-schema-node-header:hover > rect {
+  stroke-width: 1.6;
+}
+
+.jte-schema-props {
+  flex: none;
+  width: 260px;
+  padding: 10px 12px;
+  border-left: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+  overflow: auto;
+  font-size: 12px;
+}
+
+.jte-schema-props h3 {
+  margin: 0 0 8px;
+  font-family: var(--jte-mono);
+  font-size: 13px;
+}
+
+.jte-schema-props dl {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 4px 8px;
+  margin: 0 0 10px;
+}
+
+.jte-schema-props dt {
+  color: var(--jte-muted);
+}
+
+.jte-schema-props dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-path {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+}
+
+/* Карточки диаграммы: крупнее и читаемее. */
+.jte-schema-name {
+  font-size: 13px;
+}
+
+.jte-schema-type {
+  font-size: 11.5px;
+}
+
+.jte-schema-line {
+  font-size: 10.5px;
+}
+
+/* Рамка группы — отдельный слой под карточками. */
+.jte-schema-group-frame {
+  fill: var(--jte-nested-bg);
+  stroke: var(--jte-guide);
+  stroke-width: 1;
+}
+
+/* ─── Design View: Overview, инспектор, настройки, плейсхолдеры ───────────── */
+
+.jte-schema-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--jte-warning-border);
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  font-size: 12px;
+}
+
+.jte-schema-banner[role='alert'] {
+  border-bottom-color: var(--jte-error);
+  background: var(--jte-error-bg);
+  color: var(--jte-error);
+}
+
+.jte-schema-overview {
+  flex: 0 0 210px;
+  min-width: 0;
+  overflow: auto;
+  padding: 8px;
+  border-right: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+  font-size: 12px;
+}
+
+.jte-schema-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.jte-schema-overview-head h4 {
+  margin: 0;
+  font-size: 11px;
+  color: var(--jte-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.jte-schema-overview-modes {
+  display: flex;
+  gap: 2px;
+}
+
+.jte-schema-version {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 10px;
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-input,
+.jte-schema-select,
+.jte-schema-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  border: 1px solid var(--jte-border);
+  border-radius: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+}
+
+.jte-schema-input:disabled,
+.jte-schema-select:disabled,
+.jte-schema-textarea:disabled {
+  opacity: 0.6;
+}
+
+.jte-schema-overview-section {
+  margin-bottom: 10px;
+}
+
+.jte-schema-overview-section h5 {
+  margin: 0 0 4px;
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--jte-muted);
+}
+
+.jte-schema-overview-item {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--jte-fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.jte-schema-overview-item:hover:not(:disabled) {
+  background: var(--jte-hover);
+}
+
+.jte-schema-overview-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.jte-schema-overview-text {
+  cursor: default;
+}
+
+.jte-schema-overview-empty {
+  display: block;
+  padding: 2px 4px;
+  color: var(--jte-muted);
+}
+
+.jte-schema-external {
+  margin: 2px 0 6px;
+}
+
+.jte-schema-external summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--jte-fg);
+}
+
+.jte-schema-external summary > span {
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-external-ref {
+  display: block;
+  margin: 2px 0;
+  color: var(--jte-warning);
+  font-family: var(--jte-mono);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-add-external {
+  margin-top: 4px;
+}
+
+.jte-schema-overview-table-wrap {
+  overflow-x: auto;
+}
+
+.jte-schema-overview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.jte-schema-overview-table th,
+.jte-schema-overview-table td {
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--jte-border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-overview-table th {
+  color: var(--jte-muted);
+  font-weight: 600;
+}
+
+.jte-schema-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  padding: 10px 12px;
+}
+
+.jte-schema-inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.jte-schema-inspector-head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.jte-schema-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.jte-schema-inspector .jte-tool {
+  font-size: 11px;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jte-schema-inspector .jte-schema-danger {
+  border-color: var(--jte-error);
+  color: var(--jte-error);
+}
+
+.jte-schema-section {
+  padding-top: 8px;
+  border-top: 1px solid var(--jte-border);
+}
+
+.jte-schema-section h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.jte-schema-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.jte-schema-section-head h4 {
+  margin: 0;
+}
+
+.jte-schema-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jte-schema-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jte-schema-field-label {
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-textarea {
+  min-height: 38px;
+  resize: vertical;
+}
+
+.jte-schema-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.jte-schema-check input {
+  margin: 0;
+  min-width: 18px;
+  min-height: 18px;
+}
+
+.jte-schema-add-facet {
+  width: auto;
+  max-width: 110px;
+}
+
+.jte-schema-facets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jte-schema-facet-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jte-schema-composition-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.jte-schema-composition-count {
+  font-family: var(--jte-mono);
+  color: var(--jte-muted);
+}
+
+.jte-schema-composition-actions {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.jte-schema-facets-empty::after {
+  content: 'No additional parameters';
+  color: var(--jte-muted);
+  font-size: 11px;
+}
+
+.jte-schema-inspector-inactive .jte-schema-inactive-note {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  font-size: 11px;
+}
+
+/* Рамки свойств: Required — сплошная, Optional — пунктирная. */
+.jte-schema-node.jte-schema-required > rect {
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+
+/* Карточки со сплошными границами; пунктир остаётся только у плейсхолдеров и неактивных. */
+.jte-schema-node.jte-schema-optional > rect {
+  stroke-dasharray: none;
+}
+
+/* Неактивная карточка (Specified снят): серая и пунктирная. */
+.jte-schema-node.jte-schema-inactive > rect {
+  fill: var(--jte-head-bg);
+  stroke: var(--jte-muted);
+  stroke-dasharray: 2 2;
+}
+
+.jte-schema-inactive-tag {
+  font-family: var(--jte-mono);
+  font-size: 9px;
+  font-weight: 600;
+  fill: var(--jte-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.jte-schema-description {
+  font-family: var(--jte-mono);
+  font-size: 10.5px;
+  fill: var(--jte-schema-text);
+}
+
+/* Карточка выбирается целиком, а кнопка сворачивания сохраняет свой вид. */
+.jte-schema-node.jte-schema-selected > rect {
+  stroke: var(--jte-accent);
+  stroke-width: 2;
+}
+
+.jte-schema-node .jte-schema-collapse rect {
+  fill: var(--jte-schema-header-bg);
+  stroke: var(--jte-schema-placeholder-stroke);
+  stroke-width: 1.2;
+  stroke-dasharray: none;
+}
+
+.jte-schema-placeholder {
+  cursor: pointer;
+  outline: none;
+}
+
+.jte-schema-placeholder rect {
+  fill: var(--jte-schema-placeholder-bg);
+  stroke: var(--jte-schema-placeholder-stroke);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+
+.jte-schema-placeholder:hover rect,
+.jte-schema-placeholder:focus rect {
+  fill: var(--jte-active);
+  stroke: var(--jte-accent);
+  stroke-width: 1.8;
+}
+
+.jte-schema-placeholder-text {
+  font-family: var(--jte-mono);
+  font-size: 11px;
+  fill: var(--jte-schema-placeholder-text);
+  user-select: none;
+}
+
+.jte-schema-placeholder:hover .jte-schema-placeholder-text,
+.jte-schema-placeholder:focus .jte-schema-placeholder-text {
+  fill: var(--jte-fg);
+  font-weight: 600;
+}
+
+/* Ссылка $ref на карточке: цветовая кодировка и тонкая стрелка вперёд. */
+.jte-schema-ref-line {
+  font-family: var(--jte-mono);
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--jte-schema-ref-line);
+}
+
+/* Карточка не «уходит в серый» полностью: непрозрачность из токена --jte-schema-dim-opacity. */
+.jte-schema-node.jte-schema-dim > rect,
+.jte-schema-node.jte-schema-dim .jte-schema-badge {
+  opacity: 1;
+}
+
+.jte-schema-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.jte-schema-modal {
+  width: min(640px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+  border: 1px solid var(--jte-border);
+  border-radius: 8px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.jte-schema-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+}
+
+.jte-schema-modal-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.jte-schema-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  font-size: 12px;
+}
+
+.jte-schema-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--jte-border);
+  border-radius: 6px;
+}
+
+.jte-schema-settings-group legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.jte-schema-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jte-schema-settings-row > span:first-child {
+  min-width: 110px;
+}
+
+.jte-schema-settings-value {
+  min-width: 42px;
+  color: var(--jte-muted);
+  font-family: var(--jte-mono);
+  text-align: right;
+}
+
+.jte-schema-settings-group input[type='range'] {
+  flex: 1;
+  min-width: 120px;
+}
+
+.jte-schema-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.jte-schema-profile-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ─── Поиск и фильтры (пакет dark-theme-gaps) ─────────────────────────────── */
+/* Контекстное меню строки: копирование пути и значения. */
+.jte-context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+  border: 1px solid var(--jte-border);
+  border-radius: var(--jte-radius);
+  box-shadow: var(--jte-shadow);
+}
+
+.jte-context-item {
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.jte-context-item:hover,
+.jte-context-item:focus-visible {
+  background: var(--jte-accent);
+  color: var(--jte-on-accent);
+  outline: none;
+}
+
+.jte-find-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+}
+
+.jte-find-input {
+  flex: 0 1 320px;
+  min-width: 120px;
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 6px;
+  border: 1px solid var(--jte-border);
+  border-radius: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+}
+
+.jte-find-count {
+  font-size: 11px;
+  color: var(--jte-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.jte-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--jte-border);
+  background: var(--jte-head-bg);
+  font-size: 12px;
+  color: var(--jte-muted);
+}
+
+.jte-filter-group {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.jte-filter-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.jte-filter-option input[type='number'],
+.jte-filter-option input[type='text'] {
+  width: 72px;
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 4px;
+  border: 1px solid var(--jte-border);
+  border-radius: 4px;
+  background: var(--jte-bg);
+  color: var(--jte-fg);
+}
+
+.jte-filter-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--jte-warning-border);
+  background: var(--jte-warning-bg);
+  color: var(--jte-warning);
+  font-size: 12px;
+}
+
+/* Подсветка найденной подстроки. */
+.jte-search-mark {
+  background: var(--jte-search-mark-bg);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* Строки, содержащие совпадения. */
+.jte-row-match {
+  background: color-mix(in srgb, var(--jte-warning-bg) 60%, transparent);
+}
+
+.jte-row-match-current {
+  outline: 1px solid var(--jte-warning-border);
+  outline-offset: -1px;
+}

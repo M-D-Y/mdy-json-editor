@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
 import { TreeTable } from './TreeTable.js';
@@ -60,8 +60,7 @@ it('finds a value, counts matches and reveals collapsed ancestors', async () => 
   fireEvent.keyDown(tree, { key: 'f', ctrlKey: true });
   const search = screen.getByLabelText('Find in document');
   fireEvent.change(search, { target: { value: 'needle' } });
-  await new Promise(resolve => setTimeout(resolve, 200));
-  expect(screen.getByText('1 found')).toBeTruthy();
+  await waitFor(() => expect(screen.getByText('1 found')).toBeTruthy());
   fireEvent.keyDown(search, { key: 'Enter' });
   // Предки развёрнуты, совпадение подсвечено.
   expect(container.querySelector('.jte-row-match-current')).toBeTruthy();
@@ -278,7 +277,7 @@ it('toggles compact density with 26px rows and remembers the choice', () => {
 });
 
 it('copies the path and value from the row context menu', () => {
-  const writeText = vi.fn().mockResolvedValue(undefined);
+  const writeText = jest.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   const { container } = mount();
   const rowOf = (key: string) =>
@@ -312,7 +311,7 @@ it('shows the maximum subtree depth for containers', () => {
 
 it('keeps the path and the collapsed heading when an ancestor of the active row is collapsed', () => {
   const editor = createEditor({ text });
-  const onActiveChange = vi.fn();
+  const onActiveChange = jest.fn();
   const { container } = render(<TreeTable editor={editor} onActiveChange={onActiveChange} />);
   const tree = container.querySelector('[role="treegrid"]') as HTMLElement;
   fireEvent.focus(tree);
@@ -349,8 +348,8 @@ it('expands to a level N and collapses deeper nodes', () => {
 });
 
 it('keeps density and column widths in Electron settings instead of localStorage', async () => {
-  const writeSettings = vi.fn().mockResolvedValue({});
-  const readSettings = vi.fn().mockResolvedValue({
+  const writeSettings = jest.fn().mockResolvedValue({});
+  const readSettings = jest.fn().mockResolvedValue({
     yamlParser: 'yaml',
     theme: 'light',
     density: 'compact',

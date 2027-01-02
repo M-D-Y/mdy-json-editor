@@ -21,7 +21,7 @@ const outFile = join(root, 'THIRD_PARTY_LICENSES');
 const checkOnly = process.argv.includes('--check');
 
 /** Пакеты, чьи production-зависимости входят в распространяемую библиотеку. */
-const PACKAGES = ['packages/core', 'packages/ui', 'packages/mui', 'packages/app', 'examples/web'];
+const PACKAGES = ['packages/core', 'packages/ui', 'packages/mui', 'packages/app', 'examples/web', 'packages/web-embed'];
 
 /** Лицензии, допустимые для зависимостей проекта. */
 const ALLOWED = new Set([

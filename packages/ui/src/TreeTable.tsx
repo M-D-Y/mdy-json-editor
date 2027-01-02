@@ -6,7 +6,11 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { formatPath, scalarToken, type DocNode, type EditorModel, type SchemaPropertyInfo } from '@mdy-json-editor/core';
+import { formatPath } from '@mdy-json-editor/core/document/path';
+import { scalarToken } from '@mdy-json-editor/core/editor/schema';
+import type { DocNode } from '@mdy-json-editor/core/document/types';
+import type { EditorModel } from '@mdy-json-editor/core/editor/editor';
+import type { SchemaPropertyInfo } from '@mdy-json-editor/core/editor/schema';
 import { applyEdit, uniqueKey } from './editing.js';
 import { ArrayTable, arrayFields, VALUE_COLUMN, type ArrayTableHandle } from './ArrayTable.js';
 import { CellEditor } from './CellEditor.js';

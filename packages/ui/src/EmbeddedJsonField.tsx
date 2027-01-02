@@ -5,7 +5,9 @@
 
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createEditor, errorsToDiagnostics, type Diagnostic, type DocFormat, type EditorModel, type YamlParser } from '@mdy-json-editor/core';
+import { createEditor, type EditorModel, type YamlParser } from '@mdy-json-editor/core/editor/editor';
+import { errorsToDiagnostics } from '@mdy-json-editor/core/editor/validation';
+import type { Diagnostic, DocFormat } from '@mdy-json-editor/core/document/types';
 import { Messages } from './Messages.js';
 import { TreeTable, type ColumnId, type TreeTableHandle } from './TreeTable.js';
 import { useEditor } from './useEditor.js';
@@ -13,7 +15,7 @@ import type { TextLocation, TextViewHandle } from './textView.js';
 import { useT, type LocaleCode, type Messages as LocaleMessages } from './i18n.js';
 import { setActiveLocale } from './i18nActive.js';
 
-export interface JsonFieldProps {
+export interface EmbeddedJsonFieldProps {
   /** Готовая модель (неуправляемый режим). Без неё модель создаётся из value. */
   editor?: EditorModel;
   /** Текст документа в управляемом режиме. */
@@ -74,14 +76,14 @@ const KIND_LABEL: Record<string, string> = {
  * Встраиваемое поле: таблица документа, сообщения и панель действий.
  * Знает только текст документа — ни файлов, ни окна, ни Electron.
  */
-export function JsonFieldInner(props: JsonFieldProps): ReactNode {
+export function EmbeddedJsonFieldInner(props: EmbeddedJsonFieldProps): ReactNode {
   // Текущий язык для строк вне React (редактор ячейки, confirm).
   setActiveLocale(props.locale ?? 'ru');
-  return <JsonFieldBody {...props} />;
+  return <EmbeddedJsonFieldBody {...props} />;
 }
 
 /** Внутренняя часть поля: получает перевод через useT из провайдера. */
-function JsonFieldBody({
+function EmbeddedJsonFieldBody({
   editor: external,
   value,
   onChange,
@@ -110,7 +112,7 @@ function JsonFieldBody({
   onActiveChange,
   hideUndoRedo = false,
   hideExpandCollapse = false,
-}: JsonFieldProps): ReactNode {
+}: EmbeddedJsonFieldProps): ReactNode {
   const { t, e } = useT();
   const controlled = external === undefined;
   const [created] = useState<EditorModel | null>(() =>
@@ -366,4 +368,5 @@ function JsonFieldBody({
   );
 }
 
-export { JsonFieldRoot as JsonField } from './JsonFieldRoot.js';
+
+export { EmbeddedJsonFieldRoot as EmbeddedJsonField } from './EmbeddedJsonFieldRoot.js';

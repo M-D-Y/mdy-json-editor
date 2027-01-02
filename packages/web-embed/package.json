@@ -1,0 +1,96 @@
+{
+  "name": "@mdy-json-editor/web-embed",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lightweight embedded JSON field for React web applications",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./dialog": {
+      "import": "./dist/dialog.js",
+      "types": "./dist/dialog.d.ts"
+    },
+    "./yaml": {
+      "import": "./dist/yaml.js",
+      "types": "./dist/yaml.d.ts"
+    },
+    "./text": {
+      "import": "./dist/text.js",
+      "types": "./dist/text.d.ts"
+    },
+    "./styles.css": "./styles.css",
+    "./styles/light.css": "./styles/light.css",
+    "./styles/dark.css": "./styles/dark.css"
+  },
+  "files": [
+    "dist",
+    "styles.css",
+    "styles",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": [
+    "*.css",
+    "**/*.css",
+    "dist/yaml.js"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node ../../scripts/test-runner.cjs web-embed",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@mdy-json-editor/core": "*",
+    "@mdy-json-editor/ui": "*"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "@codemirror/lang-json": {
+      "optional": true
+    },
+    "@codemirror/lang-yaml": {
+      "optional": true
+    },
+    "@codemirror/autocomplete": {
+      "optional": true
+    },
+    "@codemirror/commands": {
+      "optional": true
+    },
+    "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@codemirror/view": {
+      "optional": true
+    },
+    "@lezer/highlight": {
+      "optional": true
+    },
+    "codemirror": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=23.0.0"
+  }
+}

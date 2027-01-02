@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import type { Diagnostic } from '@mdy-json-editor/core';
+import type { Diagnostic } from '@mdy-json-editor/core/document/types';
 import { useT } from './i18n.js';
 
 export interface MessagesProps {

@@ -15,6 +15,30 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# The script may run outside a developer shell without Node on PATH. Find Node
+# installed via fnm (user installation) and add it to PATH for this run.
+PATHSAVE="$PATH"
+NODEEXE=""
+USERPROFILE_WIN="${USERPROFILE:-}"
+for candidate in \
+  "$HOME/.local/share/fnm/aliases/default/node" \
+  "$HOME/AppData/Roaming/fnm/aliases/default/node.exe" \
+  "/mnt/c/Users/${USER:-user}/AppData/Roaming/fnm/aliases/default/node.exe" \
+  "$HOME/.fnm/aliases/default/node"; do
+  if [ -x "$candidate" ]; then NODEEXE="$candidate"; break; fi
+done
+if [ -n "$NODEEXE" ]; then
+  PATH="$(dirname "$NODEEXE"):$PATH"
+  export PATH
+fi
+if [ -n "$NODEEXE" ] && ! command -v node >/dev/null 2>&1; then
+  # Add the detected Node directory to PATH: WSL can execute Windows .exe via interop.
+  PATH="$(dirname "$NODEEXE"):$PATH"
+  export PATH
+fi
+NODE_BIN="$(command -v node || true)"
+[ -n "$NODE_BIN" ] || NODE_BIN="$NODEEXE"
+
 APP="packages/app"
 MAIN="$APP/dist-electron/main.js"
 INDEX="$APP/dist/index.html"
@@ -59,8 +83,26 @@ esac
 printf '\n  MDY JSON Editor\n  ===============\n\n'
 
 step 1 "Checking the environment"
-[ -d "$ROOT/node_modules" ] || fail "Dependencies are not installed." "Run npm install in the repository root first."
-[ -n "$ELECTRON" ] || fail "Electron is not installed." "Run npm install in the repository root first."
+[ -d "$ROOT/node_modules" ] && [ -n "$ELECTRON" ] && NEED_INSTALL=0 || NEED_INSTALL=1
+if [ -z "$NODE_BIN" ]; then
+  fail "Node.js is not found on this computer." "Install Node.js 23+ (https://nodejs.org) or via fnm: fnm install 23"
+fi
+if [ "$NEED_INSTALL" = "1" ]; then
+  printf '       Installing dependencies (npm install)...\n'
+  npm install --no-audit --no-fund || fail "npm install failed." "Run npm install in the repository root manually to see the error."
+fi
+if [ -z "$ELECTRON" ]; then
+  # Electron's postinstall can be skipped by npm policy: run its installer directly.
+  printf '       Fetching the Electron binary...\n'
+  "$NODE_BIN" node_modules/electron/install.js || fail "Electron binary download failed." "Check the network access to github.com and run npm install again."
+fi
+for candidate in \
+  "$ROOT/node_modules/electron/dist/electron.exe" \
+  "$ROOT/node_modules/electron/dist/electron" \
+  "$ROOT/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"; do
+  if [ -f "$candidate" ]; then ELECTRON="$candidate"; break; fi
+done
+[ -n "$ELECTRON" ] || fail "Electron is not installed." "Run npm install in the repository root manually to see the error."
 ok "Electron found"
 
 step 2 "Checking whether a rebuild is needed"

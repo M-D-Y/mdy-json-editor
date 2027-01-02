@@ -16,7 +16,7 @@ const EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js', '.css']);
 
 /** Файлы и каталоги, которые не трогаем. */
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-electron', 'release', 'coverage']);
-const SKIP_FILES = new Set(['vite-env.d.ts']);
+const SKIP_FILES = new Set(['assets.d.ts']);
 
 const MARKER = 'SPDX-License-Identifier: Apache-2.0';
 

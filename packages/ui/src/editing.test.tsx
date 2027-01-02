@@ -4,10 +4,10 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from '@jest/globals';
 import { act, fireEvent, render, screen } from './test-rtl.js';
 import { createEditor } from '@mdy-json-editor/core';
-import { JsonField } from './JsonField.js';
+import { EmbeddedJsonField } from './EmbeddedJsonField.js';
 import { TreeTable } from './TreeTable.js';
 
 const text = '{"a": 1, "b": "text", "c": {"d": true, "e": null}, "list": [1, 2]}';
@@ -101,7 +101,7 @@ it('renames a key and reports duplicates', () => {
 });
 
 it('changes the scalar type and asks before discarding children', () => {
-  const confirm = vi.fn(() => true);
+  const confirm = jest.fn(() => true);
   const { editor, tree, toColumn, step, container } = mount({ confirm });
   // a: 1 (integer) → string
   toColumn('type');
@@ -130,7 +130,7 @@ it('changes the scalar type and asks before discarding children', () => {
 });
 
 it('deletes with confirmation for containers, inserts after the active scalar, moves with Alt+arrows', () => {
-  const confirm = vi.fn(() => true);
+  const confirm = jest.fn(() => true);
   const { editor, tree, container, errors } = mount({ confirm });
   // a: 1 — скаляр, удаляется без вопроса
   fireEvent.keyDown(tree, { key: 'Delete' });
@@ -184,10 +184,10 @@ it('opens no editor for null, array keys and the root, and respects readOnly', (
   void editor;
 });
 
-it('JsonField enables the toolbar buttons for the active row and shows edit errors', () => {
+it('EmbeddedJsonField enables the toolbar buttons for the active row and shows edit errors', () => {
   const editor = createEditor({ text });
   const seen: string[] = [];
-  const { container } = render(<JsonField editor={editor} onError={m => seen.push(m)} />);
+  const { container } = render(<EmbeddedJsonField editor={editor} onError={m => seen.push(m)} />);
   const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
   expect(button('Add').disabled).toBe(true);
 

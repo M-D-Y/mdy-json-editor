@@ -4,8 +4,9 @@
 // see the LICENSE file for the full text.
 
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from '@jest/globals';
 import { createEditor } from '../editor/index.js';
+import '../yaml.js';
 import {
   draftOf,
   errorsToDiagnostics,

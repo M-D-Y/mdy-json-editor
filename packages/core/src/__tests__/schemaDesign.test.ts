@@ -7,7 +7,7 @@
 // Тесты графа и раскладки для Design View (стабильные ключи, контейнеры,
 // определения, внешние ссылки, настройки отображения, плейсхолдеры).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from '@jest/globals';
 import { createEditor, type DocNode } from '../editor/index.js';
 import { buildSchemaGraph, constraintsOf, type SchemaGraph } from '../editor/schemaGraph.js';
 import {

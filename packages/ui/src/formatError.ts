@@ -8,7 +8,7 @@
 // Ядро возвращает EditErrorCode; словарь даёт шаблон с {key}/{direction}/{count},
 // UI подставляет параметры. Сырой message (ошибки applyTextEdits и т.п.) — как есть.
 
-import type { EditErrorCode } from '@mdy-json-editor/core';
+import type { EditErrorCode } from '@mdy-json-editor/core/editor/editError';
 import type { Messages } from './locales/index.js';
 
 type Vars = Readonly<Record<string, string | number>>;

@@ -23,6 +23,11 @@ for (const prop of ['clientWidth', 'offsetWidth', 'scrollWidth'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 800 });
 }
 
+// jsdom reports mouse events; keep MouseEvent properties for pointer-event handlers.
+if (typeof window.PointerEvent === 'undefined') {
+  Object.defineProperty(window, 'PointerEvent', { configurable: true, value: window.MouseEvent });
+}
+
 // В этом окружении jsdom localStorage может отсутствовать (Node без --localstorage-file) —
 // подменяем его простым хранилищем в памяти, чтобы проверять запоминание настроек.
 class MemoryStorage {
@@ -55,7 +60,7 @@ try {
 }
 
 // Без globals Testing Library не размонтирует деревья между тестами.
-import { afterEach } from 'vitest';
+import { afterEach } from '@jest/globals';
 import { cleanup } from '@testing-library/react';
 afterEach(() => {
   cleanup();

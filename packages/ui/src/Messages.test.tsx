@@ -4,7 +4,7 @@
 // see the LICENSE file for the full text.
 
 
-import { expect, it } from 'vitest';
+import { expect, it } from '@jest/globals';
 import { render, screen } from './test-rtl.js';
 import { Messages } from './Messages.js';
 

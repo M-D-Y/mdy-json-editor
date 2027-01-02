@@ -1,0 +1,18 @@
+/*
+ * Copyright 2026 Muratov Dmitry
+ * SPDX-License-Identifier: Apache-2.0
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * see the LICENSE file for the full text.
+ */
+
+/* Dialog and trigger styles, in addition to @mdy-json-editor/ui/styles.css. */
+.jte-dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: var(--jte-backdrop); }
+.jte-dialog { display: flex; flex-direction: column; max-width: 96vw; max-height: 96vh; overflow: hidden; border: 1px solid var(--jte-border); border-radius: calc(var(--jte-radius) + 2px); background: var(--jte-bg); color: var(--jte-fg); box-shadow: var(--jte-shadow); outline: none; }
+.jte-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--jte-border); background: var(--jte-head-bg); }
+.jte-dialog-title { margin: 0; font-size: 15px; font-weight: 600; }
+.jte-dialog-body { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+.jte-dialog-body .jte-field { border: 0; }
+.jte-dialog-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--jte-border); background: var(--jte-head-bg); }
+.jte-dialog-note { margin-right: auto; font-size: 12px; color: var(--jte-error); }
+.jte-dialog-primary { border-color: var(--jte-accent); background: var(--jte-accent); color: var(--jte-on-accent); }
+.jte-dialog-primary:hover:not(:disabled) { filter: brightness(0.95); }

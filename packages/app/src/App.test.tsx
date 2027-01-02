@@ -6,7 +6,7 @@
 
 // UI-тесты десктопного окна: переключатель видов, тулбар, доступность диаграммы.
 
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from '@jest/globals';
 import { cleanup } from '@testing-library/react';
 import { fireEvent, render, screen, waitFor, within } from './test-rtl.js';
 import { readFileSync } from 'node:fs';
@@ -77,7 +77,7 @@ it('opens the settings dialog from the toolbar', () => {
 
 it('shows the diagram for the reference schema', () => {
   // Эталонная схема из test-data: диаграмма должна строиться в окне приложения.
-  const schema = readFileSync(resolve(process.cwd(), '../../test-data/test-SCHEMA.json'), 'utf8');
+  const schema = readFileSync(resolve(process.cwd(), 'test-data/test-SCHEMA.json'), 'utf8');
   const editor = createEditor({ text: schema });
   const { container } = render(<SchemaDiagram editor={editor} />);
   // При открытии все группы свёрнуты: видна только карточка корня.
@@ -120,7 +120,7 @@ it('applies the theme from settings to the whole window', async () => {
 });
 
 it('reads the saved language from settings and switches labels at runtime', async () => {
-  const writeSettings = vi.fn().mockResolvedValue({ yamlParser: 'yaml', theme: 'light', language: 'en' });
+  const writeSettings = jest.fn().mockResolvedValue({ yamlParser: 'yaml', theme: 'light', language: 'en' });
   const api = {
     openFile: async () => null,
     readFile: async () => ({ path: '', name: '', text: '', format: null }),
@@ -185,7 +185,7 @@ it('shows Expand all and Collapse all only once when the app toolbar is availabl
 });
 
 it('opens the reference test-JSON.json from test-data at startup in Electron', async () => {
-  const readSample = vi.fn().mockResolvedValue({
+  const readSample = jest.fn().mockResolvedValue({
     path: 'C:/repo/test-data/test-JSON.json',
     name: 'test-JSON.json',
     text: '{"shop": [{"name": "A"}]}',
@@ -274,26 +274,26 @@ it('connects the diagram to Electron files for external schemas and display prof
   const refreshed = JSON.stringify({
     definitions: { Address: { type: 'object', properties: { town: { type: 'string' } } } },
   });
-  const openFile = vi.fn().mockResolvedValueOnce({
+  const openFile = jest.fn().mockResolvedValueOnce({
     path: 'C:/schemas/common.json',
     name: 'common.json',
     text: external,
     format: 'json',
   });
-  const readFile = vi.fn().mockResolvedValue({
+  const readFile = jest.fn().mockResolvedValue({
     path: 'C:/schemas/common.json',
     name: 'common.json',
     text: refreshed,
     format: 'json',
   });
-  const saveFileAs = vi.fn().mockResolvedValue({ path: 'C:/schemas/schema-display.json', name: 'schema-display.json' });
+  const saveFileAs = jest.fn().mockResolvedValue({ path: 'C:/schemas/schema-display.json', name: 'schema-display.json' });
   const api = {
     openFile,
     readFile,
-    readSample: vi.fn().mockResolvedValue(null),
-    saveFile: vi.fn(),
+    readSample: jest.fn().mockResolvedValue(null),
+    saveFile: jest.fn(),
     saveFileAs,
-    saveDiagramSvg: vi.fn(),
+    saveDiagramSvg: jest.fn(),
     reportSaveResult: () => undefined,
     setDirty: () => undefined,
     readSettings: async () => ({ yamlParser: 'yaml' as const, theme: 'light' as const }),
