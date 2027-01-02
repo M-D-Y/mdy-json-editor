@@ -5,9 +5,9 @@
 
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor } from '../editor/index.js';
-import { buildSchemaGraph } from '../editor/schemaGraph.js';
-import { contains, layoutSchemaGraph, overlaps } from '../editor/schemaLayout.js';
+import { createEditor } from './editor/index.js';
+import { buildSchemaGraph } from './editor/schemaGraph.js';
+import { contains, layoutSchemaGraph, overlaps } from './editor/schemaLayout.js';
 
 const SCHEMA = JSON.stringify({
   $schema: 'http://json-schema.org/draft-07/schema#',

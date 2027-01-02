@@ -5,9 +5,9 @@
 
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor, type EditorModel } from '../editor/index.js';
-import '../yaml.js';
-import { detectFormat, formatPath } from '../document/index.js';
+import { createEditor, type EditorModel } from './editor/index.js';
+import './yaml.js';
+import { detectFormat, formatPath } from './document/index.js';
 
 const json = `{\r
   // header comment\r

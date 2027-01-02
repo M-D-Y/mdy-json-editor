@@ -5,10 +5,10 @@
 
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor, type EditorModel } from '../editor/index.js';
-import '../yaml.js';
-import { formatPath } from '../document/index.js';
-import { isSchemaProperty, propertyInfoOf, resolveRef, schemaNodes, schemaRoots, schemaTypeLabel } from '../editor/schema.js';
+import { createEditor, type EditorModel } from './editor/index.js';
+import './yaml.js';
+import { formatPath } from './document/index.js';
+import { isSchemaProperty, propertyInfoOf, resolveRef, schemaNodes, schemaRoots, schemaTypeLabel } from './editor/schema.js';
 
 function idOf(editor: EditorModel, path: (string | number)[]): string {
   const root = editor.getRows()[0];

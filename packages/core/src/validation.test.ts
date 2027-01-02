@@ -5,8 +5,8 @@
 
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor } from '../editor/index.js';
-import '../yaml.js';
+import { createEditor } from './editor/index.js';
+import './yaml.js';
 import {
   draftOf,
   errorsToDiagnostics,
@@ -15,7 +15,7 @@ import {
   validateOpenApiStructure,
   validateSchemaDocument,
   valueOf,
-} from '../editor/validation.js';
+} from './editor/validation.js';
 
 describe('validation helpers', () => {
   it('reads the draft from $schema', () => {

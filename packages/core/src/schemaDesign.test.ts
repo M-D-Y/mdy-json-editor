@@ -8,8 +8,8 @@
 // определения, внешние ссылки, настройки отображения, плейсхолдеры).
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor, type DocNode } from '../editor/index.js';
-import { buildSchemaGraph, constraintsOf, type SchemaGraph } from '../editor/schemaGraph.js';
+import { createEditor, type DocNode } from './editor/index.js';
+import { buildSchemaGraph, constraintsOf, type SchemaGraph } from './editor/schemaGraph.js';
 import {
   DEFAULT_SCHEMA_DISPLAY,
   SCHEMA_DISPLAY_PRESETS,
@@ -22,7 +22,7 @@ import {
   schemaCardLayout,
   schemaCardTypeLabel,
   serializeSchemaDisplayProfile,
-} from '../editor/schemaLayout.js';
+} from './editor/schemaLayout.js';
 
 const DRAFT7 = 'http://json-schema.org/draft-07/schema#';
 

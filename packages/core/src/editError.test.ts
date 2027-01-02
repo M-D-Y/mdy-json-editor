@@ -7,8 +7,8 @@
 // Ошибки операций редактора возвращают код и параметры, а не английский текст (пакет i18n).
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor } from '../editor/index.js';
-import '../yaml.js';
+import { createEditor } from './editor/index.js';
+import './yaml.js';
 import {
   addSchemaProperty,
   addSchemaItems,
@@ -18,8 +18,8 @@ import {
   setSchemaKeyword,
   setSchemaType,
   setSchemaVersion,
-} from '../editor/schemaEdit.js';
-import { parseDefaultInput } from '../editor/schema.js';
+} from './editor/schemaEdit.js';
+import { parseDefaultInput } from './editor/schema.js';
 
 describe('edit error codes', () => {
   it('returns codes for editor operations instead of message text', () => {

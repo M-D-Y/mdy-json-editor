@@ -5,10 +5,10 @@
 
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor, type EditorModel } from '../editor/index.js';
-import '../yaml.js';
-import { formatPath } from '../document/index.js';
-import { scalarToken } from '../editor/index.js';
+import { createEditor, type EditorModel } from './editor/index.js';
+import './yaml.js';
+import { formatPath } from './document/index.js';
+import { scalarToken } from './editor/index.js';
 
 /** Идентификатор узла по пути (через дерево, включая свёрнутые узлы). */
 function idOf(editor: EditorModel, path: (string | number)[]): string {

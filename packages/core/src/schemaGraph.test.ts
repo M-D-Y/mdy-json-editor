@@ -5,8 +5,8 @@
 
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor } from '../editor/index.js';
-import { buildSchemaGraph, cardinalityOf, constraintsOf, enumLabel } from '../editor/schemaGraph.js';
+import { createEditor } from './editor/index.js';
+import { buildSchemaGraph, cardinalityOf, constraintsOf, enumLabel } from './editor/schemaGraph.js';
 
 function graphOf(source: string) {
   const editor = createEditor({ text: source });

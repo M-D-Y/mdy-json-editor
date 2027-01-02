@@ -5,8 +5,8 @@
 
 
 import { describe, expect, it } from '@jest/globals';
-import { createEditor, type EditorModel } from '../editor/index.js';
-import '../yaml.js';
+import { createEditor, type EditorModel } from './editor/index.js';
+import './yaml.js';
 
 /** Ключи (или индексы) видимых строк — компактный снимок таблицы. */
 function visible(editor: EditorModel): string[] {

@@ -11,9 +11,9 @@ import { describe, expect, it } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { createEditor } from '../editor/index.js';
-import { buildSchemaGraph } from '../editor/schemaGraph.js';
-import { layoutSchemaGraph, overlaps } from '../editor/schemaLayout.js';
+import { createEditor } from './editor/index.js';
+import { buildSchemaGraph } from './editor/schemaGraph.js';
+import { layoutSchemaGraph, overlaps } from './editor/schemaLayout.js';
 
 // От packages/core/src/__tests__ до корня репозитория — четыре уровня вверх.
 const REFERENCE = resolve(process.cwd(), 'test-data/test-JSON.json');

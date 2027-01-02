@@ -7,7 +7,7 @@
 // Тесты операций редактирования JSON Schema для Design View.
 
 import { describe, expect, it } from '@jest/globals';
-import type { DocNode } from '../document/index.js';
+import type { DocNode } from './document/index.js';
 import {
   addSchemaBranch,
   addSchemaItems,
@@ -20,8 +20,8 @@ import {
   setSchemaKeyword,
   setSchemaType,
   setSchemaVersion,
-} from '../editor/schemaEdit.js';
-import { createEditor, type EditorModel } from '../editor/index.js';
+} from './editor/schemaEdit.js';
+import { createEditor, type EditorModel } from './editor/index.js';
 
 const DRAFT7 = 'http://json-schema.org/draft-07/schema#';
 
